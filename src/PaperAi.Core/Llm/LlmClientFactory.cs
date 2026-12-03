@@ -57,9 +57,15 @@ public sealed class LlmModelLister(HttpClient http) : ILlmModelLister
     /// <summary>Model identifiers with prices, where the provider publishes them (OpenRouter, OpenCode).</summary>
     public async Task<IReadOnlyList<ModelInfo>> ListModelDetailsAsync(string baseUrl, string? apiKey, CancellationToken ct)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, baseUrl.TrimEnd('/') + "/models");
+        // Anthropic serves /models from its native API rather than the OpenAI compatibility layer: it takes a
+        // version header and pages 20 models by default (up to 1000).
+        var anthropic = IsAnthropic(baseUrl);
+        var url = baseUrl.TrimEnd('/') + "/models" + (anthropic ? "?limit=1000" : "");
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
         if (!string.IsNullOrEmpty(apiKey))
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+        if (anthropic)
+            request.Headers.TryAddWithoutValidation("anthropic-version", AnthropicVersion);
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(TimeSpan.FromSeconds(30));
@@ -80,13 +86,29 @@ public sealed class LlmModelLister(HttpClient http) : ILlmModelLister
         using (response)
         {
             if (!response.IsSuccessStatusCode)
-                throw new LlmException($"The model provider returned HTTP {(int)response.StatusCode} for the model list.");
+            {
+                // The provider's own explanation; the request (key, headers) is never part of the message.
+                var body = await response.Content.ReadAsStringAsync(ct);
+                if (body.Length > 600)
+                    body = body[..600] + "…";
+                var status = (int)response.StatusCode;
+                throw new LlmException(string.IsNullOrWhiteSpace(body)
+                    ? $"The model provider returned HTTP {status} for the model list."
+                    : $"The model provider returned HTTP {status} for the model list: {body.Trim()}");
+            }
 
             await using var stream = await response.Content.ReadAsStreamAsync(ct);
             using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
             return ParseModels(doc.RootElement);
         }
     }
+
+    /// <summary>Value of the <c>anthropic-version</c> header for Anthropic's model list.</summary>
+    internal const string AnthropicVersion = "2023-06-01";
+
+    private static bool IsAnthropic(string baseUrl) =>
+        Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri)
+        && string.Equals(uri.Host, "api.anthropic.com", StringComparison.OrdinalIgnoreCase);
 
     internal static IReadOnlyList<ModelInfo> ParseModels(JsonElement root)
     {

@@ -18,7 +18,7 @@ public static class ProviderPresets
         new("openrouter", "OpenRouter", "https://openrouter.ai/api/v1", true, "https://openrouter.ai/keys"),
         new("ollama", "Ollama", "http://localhost:11434/v1", false, null),
         new("opencode", "OpenCode", "https://opencode.ai/inference/openai/v1", true, "https://opencode.ai"),
-        new("anthropic", "Anthropic", "https://api.anthropic.com/v1", true, "https://console.anthropic.com/settings/keys"),
+        new("anthropic", "Anthropic", "https://api.anthropic.com/v1", true, "https://platform.claude.com/settings/keys"),
         new(Custom, "Custom address", "", false, null),
     ];
 
