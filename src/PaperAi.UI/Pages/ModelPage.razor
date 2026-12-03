@@ -44,14 +44,20 @@
       <section class="card">
         <h2 class="card-title">@L["ModelPage_ContentTitle"]</h2>
         <Field Label="@L["ModelPage_IssueLanguage"]" For="issue-language" Help="@L["ModelPage_IssueLanguageHelp"]">
-          <select id="issue-language" class="input-short" disabled="@_saving" @bind:get="_issueLanguage" @bind:set="SetIssueLanguage">
-            <option value="ru">@L["Language_ru"]</option>
-            <option value="en">@L["Language_en"]</option>
-            @if (_issueLanguage is not ("ru" or "en"))
+          <div class="language-field">
+            <input id="issue-language" class="input-short" list="issue-languages" autocomplete="off" disabled="@_saving"
+                   @bind:get="_issueLanguage" @bind:set="SetIssueLanguage" @bind:event="onchange" />
+            <datalist id="issue-languages">
+              @foreach (var lang in IssueLanguages.Suggested)
+              {
+                <option value="@lang">@IssueLanguages.DisplayName(lang)</option>
+              }
+            </datalist>
+            @if (IssueLanguages.IsKnown(_issueLanguage))
             {
-              <option value="@_issueLanguage">@_issueLanguage</option>
+              <span class="muted">@IssueLanguages.DisplayName(_issueLanguage)</span>
             }
-          </select>
+          </div>
         </Field>
         <Field Label="@L["ModelPage_Rubrics"]" For="rubrics" Help="@L["ModelPage_RubricsHelp"]" Error="@_rubricsError">
           <textarea id="rubrics" rows="10" disabled="@_saving" @bind="_rubrics" @bind:event="oninput" @bind:after="MarkChanged"></textarea>
@@ -155,7 +161,7 @@
     private void SetIssueLanguage(string? value)
     {
         var previous = _issueLanguage;
-        _issueLanguage = string.IsNullOrWhiteSpace(value) ? previous : value;
+        _issueLanguage = string.IsNullOrWhiteSpace(value) ? previous : IssueLanguages.Normalize(value);
         if (_issueLanguage == previous)
             return;
         if (TextLines.SameLines(_rubrics, DefaultContent.Rubrics(previous)))

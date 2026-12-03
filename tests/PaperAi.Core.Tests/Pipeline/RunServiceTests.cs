@@ -240,6 +240,29 @@ public class RunServiceTests
         Assert.Equal(RunStatus.Succeeded, (await first).Status);
     }
 
+    [Fact]
+    public async Task Rubric_names_are_shown_in_the_issue_language_when_the_model_gives_them()
+    {
+        using var h = new PipelineHarness();
+        h.RubricTitle = rubric => rubric == "Политика" ? "Політика" : null;
+        await h.AddSourceAsync("https://a.example/rss", "A",
+            Make.News("1", Now.AddHours(-1), "Главное [rubric=Политика] [imp=5]", title: "Главное"),
+            Make.News("2", Now.AddHours(-2), "Ещё [rubric=Политика] [imp=2]", title: "Ещё"),
+            Make.News("3", Now.AddHours(-3), "Наука [rubric=Наука] [imp=2]", title: "Наука"));
+
+        var issue = (await h.RunAsync()).Issue!;
+
+        Assert.Equal("Політика", issue.Lead!.Rubric);
+        Assert.Equal(["Політика", "Наука"], issue.Sections.Select(s => s.Rubric));
+    }
+
+    [Theory]
+    [InlineData("  «Політика» ", "Політика")]
+    [InlineData("", null)]
+    [InlineData("line one\nline two", null)]
+    public void Rubric_title_must_be_one_short_line(string value, string? expected) =>
+        Assert.Equal(expected, RubricComposer.CleanTitle(value));
+
     private static List<string> AllTitles(RunOutcome o) =>
         o.Issue!.Sections.SelectMany(s => s.Notes).Select(n => n.Title).Prepend(o.Issue.Lead!.Title).ToList();
 }

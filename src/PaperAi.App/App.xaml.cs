@@ -76,6 +76,7 @@ public partial class App : Application
                 return;
             }
 
+            _logger.LogInformation("Storage ready; opening the main window");
             var window = new MainWindow(_services);
             window.Closed += (_, _) => Shutdown(ExitCodes.Ok);
             window.Show();

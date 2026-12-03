@@ -10,6 +10,10 @@
       <span class="spinner" aria-hidden="true"></span>
       @(Runs.IsCancelling ? L["Run_Stopping"] : L["RunIndicator_Running"])
     </span>
+    @if (progress is not null)
+    {
+      <span class="run-indicator-step">@L["Run_StepOf", Array.IndexOf(RunSteps.Stages, progress.Stage) + 1, RunSteps.Stages.Length]</span>
+    }
     <span class="run-indicator-stage">
       @(progress is null ? L["RunStage_Starting"] : RunText.Stage(L, progress.Stage))
       @if (progress is { Total: > 0 })

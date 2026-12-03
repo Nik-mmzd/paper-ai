@@ -133,6 +133,11 @@ try {
     $w.Dispose()
     Write-Host "Wrote $Output ($($images.Count) sizes: $($frames.Keys -join ', '))"
 
+    # A PNG for places that cannot read .ico frames well (the WPF splash screen).
+    $pngPath = [IO.Path]::ChangeExtension($Output, $null).TrimEnd('.') + '-256.png'
+    $frames[256].Save($pngPath, [System.Drawing.Imaging.ImageFormat]::Png)
+    Write-Host "Wrote $pngPath"
+
     if ($Preview) {
         # Each size at 1x and enlarged 4x (nearest neighbour), on a light and a dark background.
         $sheet = [System.Drawing.Bitmap]::new(1500, 760)

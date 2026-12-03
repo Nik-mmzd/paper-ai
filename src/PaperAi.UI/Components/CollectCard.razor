@@ -12,6 +12,7 @@
   {
     var progress = Runs.Progress;
     <div class="collect-running">
+      <RunSteps Current="progress?.Stage" />
       <div class="collect-status">
         <span class="spinner" aria-hidden="true"></span>
         <strong>@(Runs.IsCancelling ? L["Run_Stopping"] : progress is null ? L["RunStage_Starting"] : RunText.Stage(L, progress.Stage))</strong>

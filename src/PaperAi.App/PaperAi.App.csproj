@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <Resource Include="Assets\paperai.ico" />
+    <Resource Include="Assets\paperai-256.png" />
   </ItemGroup>
 
   <ItemGroup>

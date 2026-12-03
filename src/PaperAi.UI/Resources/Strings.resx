@@ -247,7 +247,7 @@
     <value>Language of the issue</value>
   </data>
   <data name="ModelPage_IssueLanguageHelp" xml:space="preserve">
-    <value>The issue is written in this language, whatever the language of the sources.</value>
+    <value>The issue is written in this language, whatever the language of the sources. Pick one or type any language: a code (uk) or a name. Headings of the printed issue are built in for English, Russian and Ukrainian; other languages get English headings.</value>
   </data>
   <data name="ModelPage_LimitsHelp" xml:space="preserve">
     <value>They keep the work fast and the cost low. The defaults suit most people.</value>
@@ -482,6 +482,12 @@
   </data>
   <data name="RunStage_Starting" xml:space="preserve">
     <value>Starting…</value>
+  </data>
+  <data name="Run_StepOf" xml:space="preserve">
+    <value>Step {0} of {1}</value>
+  </data>
+  <data name="Run_Steps" xml:space="preserve">
+    <value>Steps of the run</value>
   </data>
   <data name="Run_Cancel" xml:space="preserve">
     <value>Stop</value>

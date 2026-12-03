@@ -4,9 +4,16 @@
         xmlns:blazor="clr-namespace:Microsoft.AspNetCore.Components.WebView.Wpf;assembly=Microsoft.AspNetCore.Components.WebView.Wpf"
         xmlns:ui="clr-namespace:PaperAi.UI;assembly=PaperAi.UI"
         Title="Paper AI" Icon="Assets/paperai.ico" Height="760" Width="1120" MinHeight="480" MinWidth="720">
-  <blazor:BlazorWebView x:Name="WebView" HostPage="wwwroot\index.html">
-    <blazor:BlazorWebView.RootComponents>
-      <blazor:RootComponent Selector="#app" ComponentType="{x:Type ui:Routes}" />
-    </blazor:BlazorWebView.RootComponents>
-  </blazor:BlazorWebView>
+  <Grid>
+    <!-- Shown from the first frame until WebView2 paints; index.html continues with the same picture. -->
+    <StackPanel x:Name="Splash" HorizontalAlignment="Center" VerticalAlignment="Center">
+      <Image Source="Assets/paperai-256.png" Width="72" Height="72" RenderOptions.BitmapScalingMode="HighQuality" />
+      <ProgressBar x:Name="SplashProgress" IsIndeterminate="True" Width="120" Height="3" Margin="0,22,0,0" BorderThickness="0" />
+    </StackPanel>
+    <blazor:BlazorWebView x:Name="WebView" HostPage="wwwroot\index.html">
+      <blazor:BlazorWebView.RootComponents>
+        <blazor:RootComponent Selector="#app" ComponentType="{x:Type ui:Routes}" />
+      </blazor:BlazorWebView.RootComponents>
+    </blazor:BlazorWebView>
+  </Grid>
 </Window>

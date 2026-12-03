@@ -1,0 +1,27 @@
+@* All steps of a run: done ones ticked, the current one highlighted, the rest still ahead. *@
+<ol class="run-steps" aria-label="@L["Run_Steps"]">
+  @for (var i = 0; i < Stages.Length; i++)
+  {
+    var state = StateOf(i);
+    <li class="run-step @state" aria-current="@(state == "active" ? "step" : null)">
+      <span class="run-step-mark" aria-hidden="true">@(state == "done" ? "✓" : (i + 1).ToString(CultureInfo.InvariantCulture))</span>
+      <span class="run-step-name">@RunText.Stage(L, Stages[i])</span>
+    </li>
+  }
+</ol>
+
+@code {
+    /// <summary>Steps in the order the pipeline goes through them.</summary>
+    public static readonly RunStage[] Stages = Enum.GetValues<RunStage>();
+
+    /// <summary>The step in progress; <c>null</c> before the first progress report.</summary>
+    [Parameter] public RunStage? Current { get; set; }
+
+    private string StateOf(int index)
+    {
+        if (Current is not { } current)
+            return "pending";
+        var position = Array.IndexOf(Stages, current);
+        return index < position ? "done" : index == position ? "active" : "pending";
+    }
+}

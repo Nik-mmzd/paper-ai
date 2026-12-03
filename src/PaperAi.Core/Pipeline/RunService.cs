@@ -173,6 +173,7 @@ public sealed class RunService(
 
         // 8. Composition with the strong model, per rubric.
         var notesByRubric = new Dictionary<string, List<ComposedNote>>(StringComparer.Ordinal);
+        var rubricTitles = new Dictionary<string, string>(StringComparer.Ordinal);
         if (groups.Count > 0 && llmError is null)
         {
             var strong = settings.Model.StrongSameAsCheap
@@ -183,7 +184,7 @@ public sealed class RunService(
                 : [];
             var composer = new RubricComposer(strong, settings.Model.EditorialInstructions, settings.Model.IssueLanguage,
                 settings.Model.CompositionBudgetChars, usage, logger);
-            llmError = await ComposeAsync(groups, settings.Model.Rubrics, headlines, composer, notesByRubric, counters, roles, progress, ct);
+            llmError = await ComposeAsync(groups, settings.Model.Rubrics, headlines, composer, notesByRubric, rubricTitles, counters, roles, progress, ct);
         }
         else if (llmError is not null)
         {
@@ -208,7 +209,7 @@ public sealed class RunService(
             return new RunOutcome(runId, status, null, null, counters, llmError, []);
         }
 
-        var issue = BuildIssue(settings, from, to, notesByRubric, counters, usage);
+        var issue = BuildIssue(settings, from, to, notesByRubric, rubricTitles, counters, usage);
         var consumed = roles.Where(kv => kv.Value.Length > 0).Select(kv => (kv.Key, kv.Value)).ToList();
         var issueId = await issues.CreateAsync(runId, options.Mode, options.Trigger, issue, consumed, ct);
         logger.LogInformation("Issue {IssueId} created with {Notes} notes", issueId, notesCount);
@@ -430,7 +431,7 @@ public sealed class RunService(
 
     private async Task<string?> ComposeAsync(
         IReadOnlyList<DuplicateGroup> groups, IReadOnlyList<string> rubrics, IReadOnlyList<string> headlines,
-        RubricComposer composer, Dictionary<string, List<ComposedNote>> notesByRubric,
+        RubricComposer composer, Dictionary<string, List<ComposedNote>> notesByRubric, Dictionary<string, string> rubricTitles,
         RunCounters counters, Dictionary<long, string> roles, IProgress<RunProgress>? progress, CancellationToken ct)
     {
         var byRubric = groups.GroupBy(g => g.Main.Analysis.Rubric).ToDictionary(g => g.Key, g => g.ToList());
@@ -455,6 +456,8 @@ public sealed class RunService(
             {
                 var result = await composer.ComposeAsync(rubric, rubricGroups, headlines, ct);
                 notesByRubric[rubric] = result.Notes.ToList();
+                if (result.Title is not null)
+                    rubricTitles[rubric] = result.Title;
                 foreach (var note in result.Notes)
                 {
                     foreach (var g in note.Groups)
@@ -510,7 +513,7 @@ public sealed class RunService(
 
     private IssueData BuildIssue(
         AppSettings settings, DateTimeOffset from, DateTimeOffset to,
-        Dictionary<string, List<ComposedNote>> notesByRubric, RunCounters counters, UsageMeter usage)
+        Dictionary<string, List<ComposedNote>> notesByRubric, IReadOnlyDictionary<string, string> rubricTitles, RunCounters counters, UsageMeter usage)
     {
         var all = settings.Model.Rubrics
             .Where(notesByRubric.ContainsKey)
@@ -524,8 +527,11 @@ public sealed class RunService(
             .ThenBy(x => x.Index)
             .First();
 
+        // Rubrics stay keyed by the configured names; the issue shows them in its language when the model gave a title.
+        string Display(string rubric) => rubricTitles.GetValueOrDefault(rubric, rubric);
+
         IssueNote ToIssueNote(string rubric, ComposedNote note) => new(
-            rubric, note.Title, note.Text, note.Importance,
+            Display(rubric), note.Title, note.Text, note.Importance,
             note.Groups
                 .SelectMany(g => g.Repeats.Prepend(g.Main))
                 .Select(s => new IssueSource(s.SourceName, s.Story.Anchor.Url, s.Story.Anchor.Title ?? s.Analysis.Title, s.Story.Anchor.PublishedAt))
@@ -536,7 +542,7 @@ public sealed class RunService(
 
         var sections = settings.Model.Rubrics
             .Where(notesByRubric.ContainsKey)
-            .Select(r => new IssueSection(r, notesByRubric[r]
+            .Select(r => new IssueSection(Display(r), notesByRubric[r]
                 .Select((n, index) => (Note: n, Index: index))
                 .Where(x => !(r == lead.Rubric && x.Index == lead.Index))
                 .OrderByDescending(x => x.Note.Importance).ThenBy(x => x.Index)

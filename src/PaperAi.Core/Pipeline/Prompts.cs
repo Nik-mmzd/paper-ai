@@ -11,17 +11,8 @@ namespace PaperAi.Core.Pipeline;
 public static class Prompts
 {
     /// <summary>English name of a language code, for use inside prompts.</summary>
-    public static string LanguageName(string code)
-    {
-        try
-        {
-            return CultureInfo.GetCultureInfo(code).EnglishName;
-        }
-        catch (CultureNotFoundException)
-        {
-            return code;
-        }
-    }
+    public static string LanguageName(string code) =>
+        Settings.IssueLanguages.IsKnown(code) ? CultureInfo.GetCultureInfo(code).EnglishName : code;
 
     public static string AnalysisSystem(string editorial, string language, IReadOnlyList<string> rubrics)
     {
@@ -85,7 +76,8 @@ public static class Prompts
         sb.AppendLine($"- Every note has a short headline and a text of two to four sentences in {lang}: neutral, factual, without facts that are not in the summaries.");
         sb.AppendLine("- \"importance\": 1 = minor, 3 = notable, 5 = major event of the day.");
         sb.AppendLine("- Order notes from the most to the least important.");
-        sb.Append("Answer with one JSON object: {\"notes\": [{\"ids\": [1, 4], \"title\": \"...\", \"text\": \"...\", \"importance\": 3}]}.");
+        sb.AppendLine($"- \"rubric_title\": the name of this rubric in {lang}; keep it as it is if it is already in {lang}.");
+        sb.Append("Answer with one JSON object: {\"rubric_title\": \"...\", \"notes\": [{\"ids\": [1, 4], \"title\": \"...\", \"text\": \"...\", \"importance\": 3}]}.");
         return sb.ToString();
     }
 
@@ -94,6 +86,7 @@ public static class Prompts
         type = "object",
         properties = new
         {
+            rubric_title = new { type = "string" },
             notes = new
             {
                 type = "array",
@@ -112,7 +105,7 @@ public static class Prompts
                 },
             },
         },
-        required = new[] { "notes" },
+        required = new[] { "rubric_title", "notes" },
         additionalProperties = false,
     });
 }

@@ -17,7 +17,9 @@ public sealed record ComposedNote(string Title, string Text, int Importance, IRe
 /// <param name="Notes">Notes in the composer's order.</param>
 /// <param name="Dropped">Groups the composer left out (repeats of published news, excluded topics).</param>
 /// <param name="Failed">Groups of chunks the model could not compose; they stay queued.</param>
-public sealed record RubricResult(IReadOnlyList<ComposedNote> Notes, IReadOnlyList<DuplicateGroup> Dropped, IReadOnlyList<DuplicateGroup> Failed);
+/// <param name="Title">The rubric name in the issue language, as the model wrote it; <c>null</c> if it gave none.</param>
+public sealed record RubricResult(
+    IReadOnlyList<ComposedNote> Notes, IReadOnlyList<DuplicateGroup> Dropped, IReadOnlyList<DuplicateGroup> Failed, string? Title = null);
 
 /// <summary>Composes the notes of a rubric with the strong model; large rubrics are split into chunks.</summary>
 public sealed class RubricComposer(
@@ -61,6 +63,7 @@ public sealed class RubricComposer(
         var notes = new List<ComposedNote>();
         var dropped = new List<DuplicateGroup>();
         var failed = new List<DuplicateGroup>();
+        string? title = null;
         var system = Prompts.CompositionSystem(editorial, language, rubric, publishedHeadlines.Count > 0);
 
         foreach (var chunk in Chunk(groups))
@@ -87,9 +90,10 @@ public sealed class RubricComposer(
 
             notes.AddRange(result.Notes);
             dropped.AddRange(result.Dropped);
+            title ??= result.Title;
         }
 
-        return new RubricResult(notes, dropped, failed);
+        return new RubricResult(notes, dropped, failed, title);
     }
 
     internal string BuildUserMessage(IReadOnlyList<DuplicateGroup> chunk, IReadOnlyList<string> publishedHeadlines)
@@ -127,7 +131,7 @@ public sealed class RubricComposer(
         return sb.ToString();
     }
 
-    private sealed record ChunkResult(IReadOnlyList<ComposedNote> Notes, IReadOnlyList<DuplicateGroup> Dropped);
+    private sealed record ChunkResult(IReadOnlyList<ComposedNote> Notes, IReadOnlyList<DuplicateGroup> Dropped, string? Title);
 
     private static ChunkResult? Parse(string content, IReadOnlyList<DuplicateGroup> chunk)
     {
@@ -158,6 +162,15 @@ public sealed class RubricComposer(
 
         // An answer that keeps nothing from a non-empty chunk is legitimate only if it is an explicit empty list.
         var dropped = Enumerable.Range(1, chunk.Count).Where(i => !used.Contains(i)).Select(i => chunk[i - 1]).ToList();
-        return new ChunkResult(notes, dropped);
+        return new ChunkResult(notes, dropped, CleanTitle(JsonAnswer.GetString(obj!, "rubric_title")));
+    }
+
+    /// <summary>A rubric name must be one short line; anything else is ignored.</summary>
+    internal static string? CleanTitle(string? value)
+    {
+        if (value is null)
+            return null;
+        var line = value.Trim().Trim('"', '«', '»').Trim();
+        return line.Length is > 0 and <= 60 && !line.Contains('\n') ? line : null;
     }
 }

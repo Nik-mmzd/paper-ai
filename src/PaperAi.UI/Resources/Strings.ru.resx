@@ -247,7 +247,7 @@
     <value>Язык выпуска</value>
   </data>
   <data name="ModelPage_IssueLanguageHelp" xml:space="preserve">
-    <value>Выпуск пишется на этом языке, на каком бы языке ни были источники.</value>
+    <value>Выпуск пишется на этом языке, на каком бы языке ни были источники. Выберите из списка или введите любой язык: код (uk) или название. Служебные подписи выпуска есть для русского, украинского и английского, для остальных языков — английские.</value>
   </data>
   <data name="ModelPage_LimitsHelp" xml:space="preserve">
     <value>Помогают работать быстрее и тратить меньше. Значения по умолчанию подходят большинству.</value>
@@ -482,6 +482,12 @@
   </data>
   <data name="RunStage_Starting" xml:space="preserve">
     <value>Запуск…</value>
+  </data>
+  <data name="Run_StepOf" xml:space="preserve">
+    <value>Этап {0} из {1}</value>
+  </data>
+  <data name="Run_Steps" xml:space="preserve">
+    <value>Этапы сбора</value>
   </data>
   <data name="Run_Cancel" xml:space="preserve">
     <value>Остановить</value>

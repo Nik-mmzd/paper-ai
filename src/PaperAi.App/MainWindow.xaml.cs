@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Web.WebView2.Core;
 using PaperAi.App.Platform;
 using PaperAi.Core.Paths;
@@ -17,9 +18,12 @@ public partial class MainWindow : Window
     {
         _services = services;
         InitializeComponent();
+        // Paint the right background from the very first frame (no white flash in dark mode).
+        ApplySplashTheme(WindowTheme.IsDark());
         WebView.Services = services;
         WebView.BlazorWebViewInitializing += (_, e) =>
         {
+            services.GetRequiredService<ILogger<MainWindow>>().LogInformation("Creating the interface WebView2");
             var paths = services.GetRequiredService<IAppPaths>();
             e.UserDataFolder = Path.Combine(paths.DataDirectory, "webview2-ui");
         };
@@ -31,6 +35,7 @@ public partial class MainWindow : Window
                 VirtualHostPreview.HostName, paths.RenderDirectory, CoreWebView2HostResourceAccessKind.Allow);
             e.WebView.CoreWebView2.FrameNavigationStarting += OnFrameNavigationStarting;
             ApplyWebViewBackground(WindowTheme.IsDark());
+            _services.GetRequiredService<ILogger<MainWindow>>().LogInformation("Interface WebView2 ready");
 #if !DEBUG
             e.WebView.CoreWebView2.Settings.AreDevToolsEnabled = false;
 #endif
@@ -41,7 +46,32 @@ public partial class MainWindow : Window
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
-        WindowTheme.Attach(this, ApplyWebViewBackground);
+
+        // Stay invisible until the first frame (the splash) is drawn; the timer is a safety net.
+        WindowTheme.SetCloaked(this, true);
+        var reveal = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        void Reveal()
+        {
+            reveal.Stop();
+            WindowTheme.SetCloaked(this, false);
+        }
+
+        reveal.Tick += (_, _) => Reveal();
+        ContentRendered += (_, _) => Reveal();
+        reveal.Start();
+
+        WindowTheme.Attach(this, dark =>
+        {
+            ApplySplashTheme(dark);
+            ApplyWebViewBackground(dark);
+        });
+    }
+
+    private void ApplySplashTheme(bool dark)
+    {
+        Background = new System.Windows.Media.SolidColorBrush(dark ? WindowTheme.DarkBackground : WindowTheme.LightBackground);
+        SplashProgress.Foreground = new System.Windows.Media.SolidColorBrush(WindowTheme.Accent(dark));
+        SplashProgress.Background = System.Windows.Media.Brushes.Transparent;
     }
 
     /// <summary>
@@ -63,7 +93,7 @@ public partial class MainWindow : Window
     {
         if (WebView.WebView is { } control)
         {
-            var c = dark ? WindowTheme.DarkBackground : System.Windows.Media.Colors.White;
+            var c = dark ? WindowTheme.DarkBackground : WindowTheme.LightBackground;
             control.DefaultBackgroundColor = System.Drawing.Color.FromArgb(c.A, c.R, c.G, c.B);
         }
     }

@@ -134,7 +134,7 @@ public sealed class JsonSettingsStore : ISettingsStore
         s.Filters.LinkPatterns = Clean(s.Filters.LinkPatterns);
 
         var m = s.Model;
-        m.IssueLanguage = string.IsNullOrWhiteSpace(m.IssueLanguage) ? "en" : m.IssueLanguage.Trim();
+        m.IssueLanguage = IssueLanguages.Normalize(m.IssueLanguage);
         m.Rubrics = Clean(m.Rubrics);
         if (m.Rubrics.Count == 0)
             m.Rubrics = DefaultContent.Rubrics(m.IssueLanguage).ToList();

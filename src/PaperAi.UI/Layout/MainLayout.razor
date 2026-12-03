@@ -27,8 +27,17 @@
   </main>
 </div>
 
+@inject ILogger<MainLayout> Log
+
 @code {
     private ErrorBoundary? _boundary;
+
+    /// <inheritdoc />
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+            Log.LogInformation("Interface rendered");
+    }
 
     /// <inheritdoc />
     protected override void OnParametersSet() => _boundary?.Recover();

@@ -4,24 +4,48 @@ namespace PaperAi.Core.Issues;
 
 /// <summary>
 /// Fixed words of a printed issue (section names, the stats line) and date formatting in the issue language.
-/// Russian and English are built in; any other language falls back to English.
+/// Russian, Ukrainian and English are built in; any other language falls back to English.
 /// </summary>
 public sealed class IssueLabels
 {
     private const char Nbsp = ' ';
 
     private readonly TimeZoneInfo _timeZone;
-    private readonly bool _ru;
+    private readonly bool _cyrillic;
 
     private IssueLabels(string language, TimeZoneInfo timeZone)
     {
-        _ru = language == "ru";
-        Language = _ru ? "ru" : "en";
+        Language = language is "ru" or "uk" ? language : "en";
+        _cyrillic = Language != "en"; // Day-month order, 24-hour time and "№", shared by the Cyrillic languages.
         Culture = CultureInfo.GetCultureInfo(Language);
         _timeZone = timeZone;
 
-        if (_ru)
+        if (Language == "uk")
         {
+            Lead = "Головне";
+            Sources = "Джерела";
+            Source = "Джерело";
+            Period = "За період";
+            Contents = "У номері";
+            Stats = "Про випуск";
+            Empty = "За цей період новин немає.";
+            GeneratedBy = "Підготовлено в Paper AI";
+            Editor = "Головний редактор";
+            Triage = "Відбір новин";
+            StatCollected = "зібрано";
+            StatFilteredByRules = "відсіяно правилами";
+            StatAdsByModel = "реклама";
+            StatSkippedByModel = "нецікаво";
+            StatDuplicates = "повтори";
+            StatSkippedByLimits = "понад ліміти";
+            StatFailed = "не оброблено";
+            StatFailedSources = "недоступних джерел";
+            StatNotes = "нотаток";
+            IssueWord = "Випуск";
+        }
+        else if (_cyrillic)
+        {
+            IssueWord = "Выпуск";
             Lead = "Главное";
             Sources = "Источники";
             Source = "Источник";
@@ -63,10 +87,14 @@ public sealed class IssueLabels
             StatFailed = "not processed";
             StatFailedSources = "unavailable sources";
             StatNotes = "notes";
+            IssueWord = "Issue No.";
         }
     }
 
-    /// <summary>Language of the labels: <c>ru</c> or <c>en</c>.</summary>
+    /// <summary>Word before the issue number.</summary>
+    private string IssueWord { get; }
+
+    /// <summary>Language of the labels: <c>ru</c>, <c>uk</c> or <c>en</c>.</summary>
     public string Language { get; }
 
     /// <summary>Culture used for dates and numbers.</summary>
@@ -144,7 +172,7 @@ public sealed class IssueLabels
 
     /// <summary>"Выпуск № 42" / "Issue No. 42".</summary>
     public string FormatIssueNumber(long number) =>
-        _ru ? $"Выпуск №{Nbsp}{number.ToString(Culture)}" : $"Issue No.{Nbsp}{number.ToString(Culture)}";
+        _cyrillic ? $"{IssueWord} №{Nbsp}{number.ToString(Culture)}" : $"{IssueWord}{Nbsp}{number.ToString(Culture)}";
 
     /// <summary>"3 декабря 2026" / "December 3, 2026".</summary>
     public string FormatDate(DateTimeOffset value) => DayMonthYear(ToLocal(value));
@@ -172,7 +200,7 @@ public sealed class IssueLabels
             return $"{DayMonthYear(b)}, {TimeOfDay(a)}–{TimeOfDay(b)}";
 
         var start = a.Year == b.Year ? DayMonth(a) : DayMonthYear(a);
-        var dash = _ru ? " — " : " – ";
+        var dash = _cyrillic ? " — " : " – ";
         return $"{start}, {TimeOfDay(a)}{dash}{DayMonthYear(b)}, {TimeOfDay(b)}";
     }
 
@@ -187,20 +215,20 @@ public sealed class IssueLabels
         if (p.Date == r.Date)
             return TimeOfDay(p);
 
-        var date = _ru ? p.ToString("d MMM", Culture) : p.ToString("MMM d", Culture);
+        var date = _cyrillic ? p.ToString("d MMM", Culture) : p.ToString("MMM d", Culture);
         if (p.Year != r.Year)
             date += " " + p.ToString("yyyy", Culture);
         return Clean(date).Replace(' ', Nbsp) + ", " + TimeOfDay(p);
     }
 
     private string DayMonthYear(DateTimeOffset local) =>
-        Clean(local.ToString(_ru ? "d MMMM yyyy" : "MMMM d, yyyy", Culture));
+        Clean(local.ToString(_cyrillic ? "d MMMM yyyy" : "MMMM d, yyyy", Culture));
 
     private string DayMonth(DateTimeOffset local) =>
-        Clean(local.ToString(_ru ? "d MMMM" : "MMMM d", Culture));
+        Clean(local.ToString(_cyrillic ? "d MMMM" : "MMMM d", Culture));
 
     private string TimeOfDay(DateTimeOffset local) =>
-        Clean(local.ToString(_ru ? "HH:mm" : "h:mm tt", Culture)).Replace(' ', Nbsp);
+        Clean(local.ToString(_cyrillic ? "HH:mm" : "h:mm tt", Culture)).Replace(' ', Nbsp);
 
     /// <summary>ICU puts narrow no-break spaces into some patterns; print fonts may lack the glyph.</summary>
     private static string Clean(string s) => s.Replace(' ', Nbsp);

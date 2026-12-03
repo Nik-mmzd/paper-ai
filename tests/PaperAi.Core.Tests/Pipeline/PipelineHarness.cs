@@ -67,7 +67,10 @@ public sealed partial class PipelineHarness : IDisposable
     public Task<RunOutcome> RunAsync(RunOptions? options = null) =>
         Service.RunAsync(options ?? new RunOptions(RunTrigger.Cli), null, CancellationToken.None);
 
-    private static string Respond(LlmRequest request)
+    /// <summary>Rubric name the fake composer returns as <c>rubric_title</c>; <c>null</c> leaves the field out.</summary>
+    public Func<string, string?> RubricTitle { get; set; } = _ => null;
+
+    private string Respond(LlmRequest request)
     {
         if (request.SchemaName == "post_analysis")
         {
@@ -94,10 +97,16 @@ public sealed partial class PipelineHarness : IDisposable
             });
         }
 
-        return JsonSerializer.Serialize(new { notes });
+        var composedRubric = RubricInPrompt().Match(request.System).Groups[1].Value;
+        return RubricTitle(composedRubric) is { } translated
+            ? JsonSerializer.Serialize(new { rubric_title = translated, notes })
+            : JsonSerializer.Serialize(new { notes });
     }
 
     public void Dispose() => _temp.Dispose();
+
+    [GeneratedRegex("rubric \"([^\"]+)\"")]
+    private static partial Regex RubricInPrompt();
 
     [GeneratedRegex(@"\[rubric=([^\]]+)\]")]
     private static partial Regex Marker();

@@ -254,7 +254,10 @@ input[type="checkbox"], input[type="radio"] { width: 16px; height: 16px; margin:
   padding: 14px 0 4px;
   background: linear-gradient(to bottom, transparent, var(--bg) 35%);
 }
-.save-bar .notice { flex: 1; margin: 0; }
+.save-bar { min-height: 40px; }
+.save-bar > .btn { flex: none; }
+/* Compact, so that showing the result does not move the button. */
+.save-bar .notice { flex: 1; align-items: center; margin: 0; padding: 6px 10px; line-height: 20px; }
 
 .secret-status { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 6px; font-size: 13px; }
 
@@ -553,3 +556,56 @@ input[type="checkbox"], input[type="radio"] { width: 16px; height: 16px; margin:
   .sidebar { width: 184px; }
   .issue-list { width: 200px; }
 }
+
+/* Loading screen in the host page (index.html) until the first render. */
+
+.boot {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 22px;
+  background: var(--bg);
+}
+.boot-bar { width: 120px; height: 3px; overflow: hidden; border-radius: 2px; }
+.boot-bar span {
+  display: block;
+  width: 30%;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent);
+  animation: progress-slide 1.2s ease-in-out infinite;
+}
+
+/* Steps of a run */
+
+.run-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.run-step { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); }
+.run-step-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+}
+.run-step.done { color: var(--text); }
+.run-step.done .run-step-mark { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.run-step.active { color: var(--text); font-weight: 600; }
+.run-step.active .run-step-mark { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 0 3px var(--hover); }
+.run-indicator-step { display: block; color: var(--muted); font-size: 12px; }
+
+.language-field { display: flex; align-items: center; gap: 10px; }

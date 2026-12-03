@@ -15,10 +15,17 @@ internal static partial class WindowTheme
     private const int WmSettingChange = 0x001A;
     private const int DwmwaUseImmersiveDarkMode = 20;
     private const int DwmwaUseImmersiveDarkModeBefore20H1 = 19;
+    private const int DwmwaCloak = 13;
     private const uint SwpFrameChanged = 0x0020, SwpNoMove = 0x0002, SwpNoSize = 0x0001, SwpNoZOrder = 0x0004, SwpNoActivate = 0x0010;
 
     /// <summary>Background matching the interface's dark palette, shown while the page loads.</summary>
     public static readonly Color DarkBackground = Color.FromRgb(0x18, 0x19, 0x1B);
+
+    /// <summary>Background matching the interface's light palette.</summary>
+    public static readonly Color LightBackground = Color.FromRgb(0xF4, 0xF3, 0xEF);
+
+    /// <summary>Accent colour of the interface for the given theme.</summary>
+    public static Color Accent(bool dark) => dark ? Color.FromRgb(0x7E, 0xAA, 0xDB) : Color.FromRgb(0x2F, 0x5F, 0x8F);
 
     /// <summary>Whether Windows asks apps to use the dark theme.</summary>
     public static bool IsDark()
@@ -53,11 +60,24 @@ internal static partial class WindowTheme
         if (DwmSetWindowAttribute(hwnd, DwmwaUseImmersiveDarkMode, ref value, sizeof(int)) != 0)
             _ = DwmSetWindowAttribute(hwnd, DwmwaUseImmersiveDarkModeBefore20H1, ref value, sizeof(int));
 
-        window.Background = dark ? new SolidColorBrush(DarkBackground) : SystemColors.WindowBrush;
+        window.Background = new SolidColorBrush(dark ? DarkBackground : LightBackground);
 
         // Windows 10 repaints the caption only when the frame changes.
         if (redraw)
             SetWindowPos(hwnd, IntPtr.Zero, 0, 0, 0, 0, SwpFrameChanged | SwpNoMove | SwpNoSize | SwpNoZOrder | SwpNoActivate);
+    }
+
+    /// <summary>
+    /// Hides the window from the screen while it keeps rendering (DWM cloaking), so the user never sees the blank
+    /// frame before WPF draws the first one.
+    /// </summary>
+    public static void SetCloaked(Window window, bool cloaked)
+    {
+        var hwnd = new WindowInteropHelper(window).Handle;
+        if (hwnd == IntPtr.Zero)
+            return;
+        var value = cloaked ? 1 : 0;
+        _ = DwmSetWindowAttribute(hwnd, DwmwaCloak, ref value, sizeof(int));
     }
 
     [LibraryImport("dwmapi.dll")]
