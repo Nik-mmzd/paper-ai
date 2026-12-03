@@ -1,0 +1,319 @@
+@page "/filters"
+@using PaperAi.Core.Rules
+@inject ISettingsStore SettingsStore
+@inject ItemRepository Items
+@inject TimeProvider Time
+@inject ILogger<FiltersPage> Logger
+
+<div class="page page-narrow">
+  <header class="page-header">
+    <h1>@L["FiltersPage_Title"]</h1>
+  </header>
+  <p class="page-intro">@L["FiltersPage_Intro"]</p>
+
+  @if (_loadError is not null)
+  {
+    <Notice Kind="_loadError.Kind" Text="@_loadError.Text" Detail="@_loadError.Detail" />
+  }
+  else if (!_loaded)
+  {
+    <div class="preview-loading"><span class="spinner" aria-hidden="true"></span>@L["Common_Loading"]</div>
+  }
+  else
+  {
+    <form @onsubmit="SaveAsync" @onsubmit:preventDefault="true">
+      <section class="card">
+        <h2 class="card-title">@L["FiltersPage_RulesTitle"]</h2>
+        <div class="field">
+          <label class="check">
+            <input type="checkbox" @bind="_erid" @bind:after="MarkChanged" disabled="@_saving" />
+            <span>@L["FiltersPage_Erid"]</span>
+          </label>
+          <div class="field-help check-help">@L["FiltersPage_EridHelp"]</div>
+        </div>
+        <Field Label="@L["FiltersPage_Phrases"]" For="filter-phrases" Help="@L["FiltersPage_PhrasesHelp"]" Error="@_phraseError">
+          <textarea id="filter-phrases" rows="8" spellcheck="false" disabled="@_saving"
+                    @bind="_phrases" @bind:event="oninput" @bind:after="OnPhrasesChanged"></textarea>
+        </Field>
+        <Field Label="@L["FiltersPage_Links"]" For="filter-links" Help="@L["FiltersPage_LinksHelp"]">
+          <textarea id="filter-links" rows="5" spellcheck="false" disabled="@_saving"
+                    @bind="_links" @bind:event="oninput" @bind:after="MarkChanged"></textarea>
+        </Field>
+        <p class="field-help">@L["FiltersPage_NextRun"]</p>
+      </section>
+
+      <SaveBar Saving="_saving" Dirty="IsDirty" Message="_saveMessage" OnDismiss="() => _saveMessage = null" />
+    </form>
+
+    <section class="card">
+      <h2 class="card-title">@L["FiltersPage_FilteredTitle"]</h2>
+      <p class="card-help">@L["FiltersPage_FilteredHelp"]</p>
+      <div class="filtered-controls">
+        <div class="segmented" role="group" aria-label="@L["FiltersPage_Period"]">
+          @foreach (var days in PeriodChoices)
+          {
+            var d = days;
+            <button type="button" class="@(d == _days ? "active" : null)" aria-pressed="@(d == _days ? "true" : "false")"
+                    disabled="@_listing" @onclick="() => ChangePeriodAsync(d)">
+              @PeriodLabel(d)
+            </button>
+          }
+        </div>
+        <div class="segmented" role="group" aria-label="@L["FiltersPage_Kind"]">
+          @foreach (var group in Groups)
+          {
+            var g = group;
+            <button type="button" class="@(g == _group ? "active" : null)" aria-pressed="@(g == _group ? "true" : "false")"
+                    @onclick="() => _group = g">
+              @GroupLabel(g) <span class="segmented-count">@Fmt.Integer(Count(g))</span>
+            </button>
+          }
+        </div>
+      </div>
+
+      @if (_listError is not null)
+      {
+        <Notice Kind="_listError.Kind" Text="@_listError.Text" Detail="@_listError.Detail" />
+      }
+      else if (_filtered is null)
+      {
+        <div class="preview-loading"><span class="spinner" aria-hidden="true"></span>@L["Common_Loading"]</div>
+      }
+      else if (!Visible.Any())
+      {
+        <p class="muted filtered-empty">@L["FiltersPage_Nothing"]</p>
+      }
+      else
+      {
+        <ul class="filtered-list">
+          @foreach (var item in Visible)
+          {
+            <li class="filtered-item">
+              <div class="filtered-head">
+                @if (item.Url is not null)
+                {
+                  <a class="cell-title" href="@item.Url" target="_blank" rel="noopener">@Headline(item)</a>
+                }
+                else
+                {
+                  <span class="cell-title">@Headline(item)</span>
+                }
+              </div>
+              <div class="filtered-meta">
+                <span class="tag">@OutcomeLabel(item.Outcome)</span>
+                <span class="muted">@item.SourceName · @Fmt.DateTime(item.PublishedAt)</span>
+              </div>
+              @if (Reason(item) is { } reason)
+              {
+                <div class="filtered-reason">@reason</div>
+              }
+            </li>
+          }
+        </ul>
+        @if (_filtered.Count >= ListLimit)
+        {
+          <p class="field-help">@L["FiltersPage_Limited", ListLimit]</p>
+        }
+      }
+    </section>
+  }
+</div>
+
+@code {
+    private const int ListLimit = 300;
+    private static readonly int[] PeriodChoices = [1, 3, 7, 30];
+
+    /// <summary>Kinds the list can be narrowed to.</summary>
+    private enum Group
+    {
+        All,
+        AdsByRules,
+        AdsByModel,
+        Skipped,
+        Repeats,
+    }
+
+    private static readonly Group[] Groups = Enum.GetValues<Group>();
+
+    private bool _erid;
+    private string _phrases = "";
+    private string _links = "";
+    private string _savedSnapshot = "";
+    private string? _phraseError;
+    private bool _loaded;
+    private bool _saving;
+    private bool _listing;
+    private int _days = 7;
+    private Group _group = Group.All;
+    private IReadOnlyList<FilteredItem>? _filtered;
+    private UiMessage? _loadError;
+    private UiMessage? _saveMessage;
+    private UiMessage? _listError;
+
+    private bool IsDirty => _loaded && Snapshot() != _savedSnapshot;
+
+    private IEnumerable<FilteredItem> Visible => (_filtered ?? []).Where(i => InGroup(i.Outcome, _group));
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            Load();
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Could not load the filter settings");
+            _loadError = UiMessage.FromException(L["Settings_LoadFailed"], e);
+        }
+        finally
+        {
+            _loaded = true;
+        }
+
+        await LoadListAsync();
+    }
+
+    private void Load()
+    {
+        var f = SettingsStore.Get().Filters;
+        _erid = f.EridEnabled;
+        _phrases = TextLines.Join(f.TextPatterns);
+        _links = TextLines.Join(f.LinkPatterns);
+        _savedSnapshot = Snapshot();
+    }
+
+    private async Task LoadListAsync()
+    {
+        _listing = true;
+        _listError = null;
+        try
+        {
+            _filtered = await Items.ListFilteredAsync(Time.GetUtcNow().AddDays(-_days), ListLimit, CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Could not list filtered posts");
+            _listError = UiMessage.FromException(L["FiltersPage_ListFailed"], e);
+        }
+        finally
+        {
+            _listing = false;
+        }
+    }
+
+    private async Task ChangePeriodAsync(int days)
+    {
+        if (days == _days)
+            return;
+        _days = days;
+        await LoadListAsync();
+    }
+
+    private void MarkChanged() => _saveMessage = null;
+
+    private void OnPhrasesChanged()
+    {
+        _phraseError = null;
+        MarkChanged();
+    }
+
+    private async Task SaveAsync()
+    {
+        _saveMessage = null;
+        var phrases = TextLines.Split(_phrases);
+        var invalid = new RuleEngine(new FilterSettings { TextPatterns = phrases }).InvalidPatterns;
+        _phraseError = invalid.Count == 0 ? null : L["FiltersPage_BadPattern", string.Join("  ", invalid)].Value;
+        if (_phraseError is not null)
+        {
+            _saveMessage = new UiMessage(NoticeKind.Warning, L["Common_FixErrors"]);
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            var s = SettingsStore.Get();
+            s.Filters.EridEnabled = _erid;
+            s.Filters.TextPatterns = phrases;
+            s.Filters.LinkPatterns = TextLines.Split(_links);
+            await SettingsStore.SaveAsync(s, CancellationToken.None);
+            Load();
+            _saveMessage = new UiMessage(NoticeKind.Success, L["Common_Saved"]);
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Could not save the filter settings");
+            _saveMessage = UiMessage.FromException(L["Settings_SaveFailed"], e);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private static bool InGroup(FilterOutcome outcome, Group group) => group switch
+    {
+        Group.AdsByRules => outcome == FilterOutcome.AdByRule,
+        Group.AdsByModel => outcome == FilterOutcome.AdByModel,
+        Group.Skipped => outcome == FilterOutcome.SkippedByModel,
+        Group.Repeats => outcome is FilterOutcome.Duplicate or FilterOutcome.AlreadyPublished,
+        _ => true,
+    };
+
+    private string PeriodLabel(int days) => days switch
+    {
+        1 => L["FiltersPage_Period1"],
+        3 => L["FiltersPage_Period3"],
+        7 => L["FiltersPage_Period7"],
+        _ => L["FiltersPage_Period30"],
+    };
+
+    private int Count(Group group) => (_filtered ?? []).Count(i => InGroup(i.Outcome, group));
+
+    private string GroupLabel(Group group) => group switch
+    {
+        Group.AdsByRules => L["FiltersPage_GroupRules"],
+        Group.AdsByModel => L["FiltersPage_GroupModelAds"],
+        Group.Skipped => L["FiltersPage_GroupSkipped"],
+        Group.Repeats => L["FiltersPage_GroupRepeats"],
+        _ => L["FiltersPage_GroupAll"],
+    };
+
+    private string OutcomeLabel(FilterOutcome outcome) => outcome switch
+    {
+        FilterOutcome.AdByRule => L["Filtered_AdByRule"],
+        FilterOutcome.AdByModel => L["Filtered_AdByModel"],
+        FilterOutcome.SkippedByModel => L["Filtered_Skipped"],
+        FilterOutcome.Duplicate => L["Filtered_Duplicate"],
+        _ => L["Filtered_AlreadyPublished"],
+    };
+
+    private string? Reason(FilteredItem item)
+    {
+        if (item.Outcome != FilterOutcome.AdByRule || string.IsNullOrEmpty(item.RuleReason))
+            return null;
+        var reason = RuleReason.Parse(item.RuleReason);
+        return reason.Kind switch
+        {
+            RuleReasonKind.EridInText => L["FilterReason_EridInText", reason.Detail],
+            RuleReasonKind.EridInLink => L["FilterReason_EridInLink", reason.Detail],
+            RuleReasonKind.Phrase => L["FilterReason_Phrase", reason.Detail],
+            RuleReasonKind.Link => reason.Link is null
+                ? L["FilterReason_Link", reason.Detail]
+                : L["FilterReason_LinkIn", reason.Detail, reason.Link],
+            RuleReasonKind.ReplyHasErid => L["FilterReason_Reply"],
+            _ => reason.Detail,
+        };
+    }
+
+    private static string Headline(FilteredItem item)
+    {
+        var text = !string.IsNullOrWhiteSpace(item.Title) ? item.Title : item.TextStart;
+        text = string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        return text.Length <= 160 ? text : text[..157].TrimEnd() + "…";
+    }
+
+    private string Snapshot() => string.Join('\u001e',
+        _erid, TextLines.Join(TextLines.Split(_phrases)), TextLines.Join(TextLines.Split(_links)));
+}

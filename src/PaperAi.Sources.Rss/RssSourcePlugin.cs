@@ -52,7 +52,10 @@ public sealed class RssSourcePlugin : ISourcePlugin
     private IPluginHost? _host;
 
     /// <inheritdoc />
-    public PluginInfo Info { get; } = new("rss", LocalizedText.EnRu("RSS and Atom feeds", "Ленты RSS и Atom"), "1.0");
+    public PluginInfo Info { get; } = new("rss", LocalizedText.EnRu("RSS and Atom feeds", "Ленты RSS и Atom"), "1.0",
+        LocalizedText.EnRu(
+            "News feeds of sites and blogs, including JSON Feed. Type the address of a site and Paper AI finds its feed.",
+            "Ленты новостей сайтов и блогов, в том числе JSON Feed. Введите адрес сайта, и Paper AI найдёт его ленту."));
 
     /// <inheritdoc />
     public SettingsSchema PluginSettings => SettingsSchema.Empty;

@@ -129,3 +129,64 @@ public sealed record IssueSummary(
     string? PdfPath,
     string? MarkdownPath,
     PaperAi.Core.Llm.UsageTotals? Usage = null);
+
+/// <summary>Why a post did not become a note.</summary>
+public enum FilterOutcome
+{
+    /// <summary>The free rules marked it as an ad.</summary>
+    AdByRule,
+    /// <summary>The model marked it as an ad.</summary>
+    AdByModel,
+    /// <summary>The model found it not worth an issue.</summary>
+    SkippedByModel,
+    /// <summary>Another post of the same run tells the same news.</summary>
+    Duplicate,
+    /// <summary>The news was already published in a recent issue.</summary>
+    AlreadyPublished,
+}
+
+/// <summary>A post that did not become a note, for the "Filtered" screen.</summary>
+/// <param name="ItemId">Post id.</param>
+/// <param name="SourceName">Name of the source.</param>
+/// <param name="PublishedAt">When the post was published.</param>
+/// <param name="Url">Address of the post or article.</param>
+/// <param name="Title">Title, if the source gives one.</param>
+/// <param name="TextStart">Beginning of the text.</param>
+/// <param name="Outcome">What happened to it.</param>
+/// <param name="RuleReason">For <see cref="FilterOutcome.AdByRule"/>, the stored reason (see <c>Rules.RuleReason</c>).</param>
+public sealed record FilteredItem(
+    long ItemId,
+    string SourceName,
+    DateTimeOffset PublishedAt,
+    string? Url,
+    string? Title,
+    string TextStart,
+    FilterOutcome Outcome,
+    string? RuleReason)
+{
+    /// <summary>
+    /// Decides the outcome from the stored verdicts. The current rule verdict wins; then the role in the latest
+    /// issue that took the post; then the model verdict. <c>null</c> means the post was published or is still queued.
+    /// </summary>
+    public static FilterOutcome? Classify(string? ruleVerdict, string? latestRole, string? analysisVerdict)
+    {
+        if (ruleVerdict == Rules.RuleVerdict.AdValue)
+            return FilterOutcome.AdByRule;
+        switch (latestRole)
+        {
+            case IssueItemRoles.AdByRule: return FilterOutcome.AdByRule;
+            case IssueItemRoles.AdByModel: return FilterOutcome.AdByModel;
+            case IssueItemRoles.Skip: return FilterOutcome.SkippedByModel;
+            case IssueItemRoles.Duplicate: return FilterOutcome.Duplicate;
+            case IssueItemRoles.Dropped: return FilterOutcome.AlreadyPublished;
+            case IssueItemRoles.Note or IssueItemRoles.Context: return null;
+        }
+
+        return analysisVerdict switch
+        {
+            Pipeline.Verdicts.Ad => FilterOutcome.AdByModel,
+            Pipeline.Verdicts.Skip => FilterOutcome.SkippedByModel,
+            _ => null,
+        };
+    }
+}

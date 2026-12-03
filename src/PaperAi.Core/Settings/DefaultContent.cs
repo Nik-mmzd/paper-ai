@@ -46,6 +46,34 @@ public static class DefaultContent
         "#sponsored",
     ];
 
+    /// <summary>
+    /// Changes the issue language. Rubrics, editorial instructions and publication names that still hold the
+    /// defaults of the previous language are replaced by the defaults of the new one; edited values stay.
+    /// </summary>
+    public static void SwitchIssueLanguage(AppSettings settings, string language)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        var previous = settings.Model.IssueLanguage;
+        var next = IssueLanguages.Normalize(language);
+        if (string.Equals(previous, next, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        settings.Model.IssueLanguage = next;
+        if (SameItems(settings.Model.Rubrics, Rubrics(previous)))
+            settings.Model.Rubrics = Rubrics(next).ToList();
+        if (SameText(settings.Model.EditorialInstructions, EditorialInstructions(previous)))
+            settings.Model.EditorialInstructions = EditorialInstructions(next);
+        if (SameItems(settings.Issue.PublicationNames, PublicationNames(previous)))
+            settings.Issue.PublicationNames = PublicationNames(next).ToList();
+    }
+
+    private static bool SameItems(IEnumerable<string>? a, IEnumerable<string> b) =>
+        (a ?? []).Select(x => x.Trim()).Where(x => x.Length > 0).SequenceEqual(b);
+
+    private static bool SameText(string? a, string b) =>
+        string.Join(' ', (a ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) ==
+        string.Join(' ', b.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
     private static string BaseLanguage(string language)
     {
         var code = (language ?? "").Trim().ToLowerInvariant();

@@ -36,7 +36,7 @@ public class RunNoticeTests
 
         Assert.Contains("Sent to the printer Office.", printed.Message, StringComparison.Ordinal);
         Assert.Equal(NotificationKind.Info, printed.Kind);
-        Assert.Contains("Not printed: 12 pages, more than the limit of 8.", tooLong.Message, StringComparison.Ordinal);
+        Assert.Contains("Not printed: 12 pages, while at most 8 are allowed.", tooLong.Message, StringComparison.Ordinal);
         Assert.Equal(NotificationKind.Warning, tooLong.Kind);
         Assert.Contains("the printer Office is not available", noPrinter.Message, StringComparison.Ordinal);
         Assert.Contains("Windows has no default printer", noDefault.Message, StringComparison.Ordinal);

@@ -111,6 +111,7 @@ public class RuleEngineTests
         var engine = Engine(s => s.TextPatterns = ["/([unclosed/"]);
 
         Assert.Single(engine.Errors);
+        Assert.Equal(["/([unclosed/"], engine.InvalidPatterns);
         Assert.False(engine.Evaluate(Make.Item(1, "([unclosed")).IsAd);
     }
 

@@ -7,7 +7,7 @@ namespace PaperAi.Core.Rules;
 
 /// <summary>Verdict of the free rules for one post.</summary>
 /// <param name="IsAd">The post is an ad.</param>
-/// <param name="Reason">Why, for the "Filtered" screen; <c>null</c> when the post passed.</param>
+/// <param name="Reason">Why, in the stored form of <see cref="RuleReason"/>; <c>null</c> when the post passed.</param>
 public sealed record RuleVerdict(bool IsAd, string? Reason)
 {
     public static RuleVerdict Pass { get; } = new(false, null);
@@ -37,14 +37,18 @@ public sealed partial class RuleEngine
             catch (ArgumentException e)
             {
                 Errors.Add($"{pattern}: {e.Message}");
+                InvalidPatterns.Add(pattern);
             }
         }
 
         _linkRules = settings.LinkPatterns.ToList();
     }
 
-    /// <summary>Patterns that could not be compiled.</summary>
+    /// <summary>Patterns that could not be compiled, with the reason; for the log.</summary>
     public List<string> Errors { get; } = [];
+
+    /// <summary>Patterns that could not be compiled, as entered; for the interface.</summary>
+    public List<string> InvalidPatterns { get; } = [];
 
     /// <summary>Evaluates a single post on its own.</summary>
     public RuleVerdict Evaluate(StoredItem item)
@@ -53,12 +57,12 @@ public sealed partial class RuleEngine
         {
             var erid = FindEridInText(item.Title) ?? FindEridInText(item.Text);
             if (erid is not null)
-                return new RuleVerdict(true, $"erid in text: {erid}");
+                return Ad(new RuleReason(RuleReasonKind.EridInText, erid));
 
             foreach (var link in item.Url is null ? item.Links : item.Links.Prepend(item.Url))
             {
                 if (LinkHasErid(link))
-                    return new RuleVerdict(true, $"erid in link: {Shorten(link)}");
+                    return Ad(new RuleReason(RuleReasonKind.EridInLink, Shorten(link)));
             }
         }
 
@@ -68,7 +72,7 @@ public sealed partial class RuleEngine
             try
             {
                 if (regex.IsMatch(text))
-                    return new RuleVerdict(true, $"phrase: {pattern}");
+                    return Ad(new RuleReason(RuleReasonKind.Phrase, pattern));
             }
             catch (RegexMatchTimeoutException)
             {
@@ -80,7 +84,7 @@ public sealed partial class RuleEngine
         {
             var hit = item.Links.FirstOrDefault(l => l.Contains(pattern, StringComparison.OrdinalIgnoreCase));
             if (hit is not null)
-                return new RuleVerdict(true, $"link: {pattern} ({Shorten(hit)})");
+                return Ad(new RuleReason(RuleReasonKind.Link, pattern, Shorten(hit)));
         }
 
         return RuleVerdict.Pass;
@@ -102,12 +106,12 @@ public sealed partial class RuleEngine
             foreach (var reply in story.Items.Skip(1))
             {
                 var own = verdicts[reply.Id];
-                if (!own.IsAd || !own.Reason!.StartsWith("erid", StringComparison.Ordinal))
+                if (!own.IsAd || RuleReason.Parse(own.Reason!).Kind is not (RuleReasonKind.EridInText or RuleReasonKind.EridInLink))
                     continue;
                 if (reply.ReplyToExternalId is null || !byExternalId.TryGetValue(reply.ReplyToExternalId, out var parent))
                     continue;
                 if (!verdicts[parent.Id].IsAd)
-                    verdicts[parent.Id] = new RuleVerdict(true, $"reply {reply.ExternalId} has erid");
+                    verdicts[parent.Id] = Ad(new RuleReason(RuleReasonKind.ReplyHasErid, reply.ExternalId));
             }
         }
 
@@ -159,6 +163,8 @@ public sealed partial class RuleEngine
         var end = char.IsLetterOrDigit(pattern[^1]) ? @"(?![\p{L}\p{N}_])" : "";
         return new Regex(start + escaped + end, options, RegexTimeout);
     }
+
+    private static RuleVerdict Ad(RuleReason reason) => new(true, reason.ToString());
 
     private static string Shorten(string link) => link.Length <= 120 ? link : link[..117] + "...";
 

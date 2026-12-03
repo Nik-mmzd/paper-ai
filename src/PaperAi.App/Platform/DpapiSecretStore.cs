@@ -18,10 +18,10 @@ public sealed class DpapiSecretStore(string path) : ISecretStore
     /// <inheritdoc />
     public async Task<string?> GetAsync(string name, CancellationToken ct)
     {
-        await _lock.WaitAsync(ct);
+        await _lock.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            var all = await ReadAsync(ct);
+            var all = await ReadAsync(ct).ConfigureAwait(false);
             if (!all.TryGetValue(name, out var protectedValue))
                 return null;
             try
@@ -44,10 +44,10 @@ public sealed class DpapiSecretStore(string path) : ISecretStore
     /// <inheritdoc />
     public async Task SetAsync(string name, string? value, CancellationToken ct)
     {
-        await _lock.WaitAsync(ct);
+        await _lock.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            var all = await ReadAsync(ct);
+            var all = await ReadAsync(ct).ConfigureAwait(false);
             if (string.IsNullOrEmpty(value))
             {
                 all.Remove(name);
@@ -60,7 +60,7 @@ public sealed class DpapiSecretStore(string path) : ISecretStore
 
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             var temp = path + ".tmp";
-            await File.WriteAllTextAsync(temp, JsonSerializer.Serialize(all, new JsonSerializerOptions { WriteIndented = true }), ct);
+            await File.WriteAllTextAsync(temp, JsonSerializer.Serialize(all, new JsonSerializerOptions { WriteIndented = true }), ct).ConfigureAwait(false);
             File.Move(temp, path, overwrite: true);
         }
         finally
@@ -75,7 +75,7 @@ public sealed class DpapiSecretStore(string path) : ISecretStore
             return new Dictionary<string, string>(StringComparer.Ordinal);
         try
         {
-            return JsonSerializer.Deserialize<Dictionary<string, string>>(await File.ReadAllTextAsync(path, ct))
+            return JsonSerializer.Deserialize<Dictionary<string, string>>(await File.ReadAllTextAsync(path, ct).ConfigureAwait(false))
                    ?? new Dictionary<string, string>(StringComparer.Ordinal);
         }
         catch (JsonException)

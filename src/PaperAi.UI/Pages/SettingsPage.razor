@@ -2,6 +2,8 @@
 @inject ISettingsStore SettingsStore
 @inject TemplateCatalog Templates
 @inject NavigationManager Navigation
+@inject IAppPaths Paths
+@inject IServiceProvider Services
 @inject ILogger<SettingsPage> Logger
 
 <div class="page page-narrow">
@@ -68,6 +70,38 @@
         </Field>
       </section>
 
+      <section class="card">
+        <h2 class="card-title">@L["SettingsPage_DataTitle"]</h2>
+        <NumberField Id="cache-days" Label="@L["SettingsPage_CacheDays"]" Help="@L["SettingsPage_CacheDaysHelp"]" Min="1" Max="3650"
+                     @bind-Value="_cacheDays" @bind-Value:after="MarkChanged" Disabled="_saving" />
+        <div class="field">
+          <div class="field-label">@L["SettingsPage_DataFolder"]</div>
+          <div class="path-row">
+            <code class="path">@Paths.DataDirectory</code>
+            @if (_shell is not null)
+            {
+              <button type="button" class="btn btn-small" @onclick="() => Open(Paths.DataDirectory)"><Icon Name="folder" />@L["SettingsPage_OpenFolder"]</button>
+            }
+          </div>
+          <div class="field-help">@L["SettingsPage_DataFolderHelp"]</div>
+        </div>
+        <div class="field">
+          <div class="field-label">@L["SettingsPage_LogFolder"]</div>
+          <div class="path-row">
+            <code class="path">@Paths.LogsDirectory</code>
+            @if (_shell is not null)
+            {
+              <button type="button" class="btn btn-small" @onclick="() => Open(Paths.LogsDirectory)"><Icon Name="folder" />@L["SettingsPage_OpenFolder"]</button>
+            }
+          </div>
+          <div class="field-help">@L["SettingsPage_LogFolderHelp"]</div>
+        </div>
+        @if (_folderError is not null)
+        {
+          <Notice Kind="_folderError.Kind" Text="@_folderError.Text" Detail="@_folderError.Detail" OnClose="() => _folderError = null" />
+        }
+      </section>
+
       <SaveBar Saving="_saving" Dirty="IsDirty" Message="_saveMessage" OnDismiss="() => _saveMessage = null" />
     </form>
   }
@@ -84,6 +118,9 @@
     private string _paperSize = "A4";
     private int _fontScale = 100;
     private string _publicationNames = "";
+    private int _cacheDays = 30;
+    private IShellLauncher? _shell;
+    private UiMessage? _folderError;
     private string _savedSnapshot = "";
     private bool _loaded;
     private bool _saving;
@@ -95,6 +132,7 @@
     /// <inheritdoc />
     protected override void OnInitialized()
     {
+        _shell = Services.GetService<IShellLauncher>();
         try
         {
             _templates = Templates.List().Where(t => t.Format == TemplateFormat.Html).ToList();
@@ -119,6 +157,7 @@
         _paperSize = s.Issue.PaperSize;
         _fontScale = s.Issue.FontScalePercent;
         _publicationNames = TextLines.Join(s.Issue.PublicationNames);
+        _cacheDays = s.General.CacheTtlDays;
         _savedSnapshot = Snapshot();
     }
 
@@ -136,6 +175,7 @@
             s.Issue.PaperSize = _paperSize;
             s.Issue.FontScalePercent = _fontScale;
             s.Issue.PublicationNames = TextLines.Split(_publicationNames);
+            s.General.CacheTtlDays = _cacheDays;
             await SettingsStore.SaveAsync(s, CancellationToken.None);
 
             if (_uiLanguage != _appliedUiLanguage)
@@ -160,7 +200,22 @@
         }
     }
 
+    private void Open(string folder)
+    {
+        _folderError = null;
+        try
+        {
+            Directory.CreateDirectory(folder);
+            _shell?.OpenFolder(folder);
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Could not open {Folder}", folder);
+            _folderError = UiMessage.FromException(L["SettingsPage_FolderFailed"], e);
+        }
+    }
+
     private string Snapshot() => string.Join('\u001e',
-        _uiLanguage, _template, _paperSize, _fontScale,
+        _uiLanguage, _template, _paperSize, _fontScale, _cacheDays,
         TextLines.Join(TextLines.Split(_publicationNames)));
 }

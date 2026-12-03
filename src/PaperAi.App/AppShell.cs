@@ -75,6 +75,7 @@ internal sealed class AppShell(Application app, Dispatcher dispatcher, string tr
             var window = new MainWindow(_services);
             window.IsVisibleChanged += (_, _) => TrackVisibility(window);
             window.StateChanged += (_, _) => TrackVisibility(window);
+            window.Closing += (_, e) => OnWindowClosing(e);
             window.Closed += (_, _) => OnWindowClosed(window);
             _window = window;
             window.Show();
@@ -157,6 +158,21 @@ internal sealed class AppShell(Application app, Dispatcher dispatcher, string tr
 
     private void TrackVisibility(Window window) =>
         _windowVisible = window.IsVisible && window.WindowState != WindowState.Minimized;
+
+    /// <summary>With "close to tray" off, closing the window quits the program; a running collection asks first.</summary>
+    private void OnWindowClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        if (_exiting || _services is null || _tray is null)
+            return;
+        if (_services.GetRequiredService<ISettingsStore>().Get().General.CloseToTray)
+            return;
+
+        // Quitting closes the window itself, and a window cannot be closed again while it is closing. If the user
+        // keeps a running collection, the window stays open.
+        e.Cancel = true;
+        _logger?.LogInformation("Main window closed with closing to the tray turned off; quitting");
+        dispatcher.BeginInvoke(() => _ = ExitAsync());
+    }
 
     private void OnWindowClosed(MainWindow window)
     {

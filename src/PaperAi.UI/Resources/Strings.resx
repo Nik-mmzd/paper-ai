@@ -334,10 +334,10 @@
     <value>Keep it</value>
   </data>
   <data name="Model_KeyWillRemove" xml:space="preserve">
-    <value>The key will be removed when you press Save.</value>
+    <value>The key will be removed when you press “Save”.</value>
   </data>
   <data name="Model_KeyWillSave" xml:space="preserve">
-    <value>The new key will be saved when you press Save.</value>
+    <value>The new key will be saved when you press “Save”.</value>
   </data>
   <data name="Model_LoadModels" xml:space="preserve">
     <value>Load list</value>
@@ -487,7 +487,7 @@
     <value>Step {0} of {1}</value>
   </data>
   <data name="Run_Steps" xml:space="preserve">
-    <value>Steps of the run</value>
+    <value>Collection steps</value>
   </data>
   <data name="Run_Cancel" xml:space="preserve">
     <value>Stop</value>
@@ -499,7 +499,7 @@
     <value>Sources read: {0} (could not be read: {1}). News considered: {2}. Ads removed: {3}. Notes in the issue: {4}.</value>
   </data>
   <data name="Run_Empty" xml:space="preserve">
-    <value>There is no new news for this period, so no issue was made.</value>
+    <value>There was no news for this period, so no issue was made.</value>
   </data>
   <data name="Run_EmptyNoSources" xml:space="preserve">
     <value>There are no sources turned on. Add or turn on a source.</value>
@@ -520,7 +520,7 @@
     <value>Issue No. {0} is ready.</value>
   </data>
   <data name="Run_SucceededOutputFailed" xml:space="preserve">
-    <value>Issue No. {0} is ready, but it could not be saved as {1}.</value>
+    <value>Issue No. {0} is ready, but there were problems with: {1}.</value>
   </data>
   <data name="Run_SucceededPartly" xml:space="preserve">
     <value>Issue No. {0} is ready, but some news could not be processed. They will go into the next issue.</value>
@@ -547,7 +547,7 @@
     <value>Text size</value>
   </data>
   <data name="SettingsPage_FontSizeValue" xml:space="preserve">
-    <value>{0} %</value>
+    <value>{0}%</value>
   </data>
   <data name="SettingsPage_InterfaceTitle" xml:space="preserve">
     <value>Interface</value>
@@ -661,7 +661,7 @@
     <value>The search did not work.</value>
   </data>
   <data name="SourceEdit_SearchHelp" xml:space="preserve">
-    <value>Paste the address of a site or of its feed and press Find. Or fill in the form below yourself.</value>
+    <value>Paste the address of a site or of its feed and press “Find”. Or fill in the form below yourself.</value>
   </data>
   <data name="SourceEdit_SearchLabel" xml:space="preserve">
     <value>Site or feed address</value>
@@ -709,7 +709,7 @@
     <value>Delete “{0}”?</value>
   </data>
   <data name="Sources_Deleted" xml:space="preserve">
-    <value>“{0}” deleted.</value>
+    <value>Source “{0}” deleted.</value>
   </data>
   <data name="Sources_EmptyText" xml:space="preserve">
     <value>Add the RSS feed of a news site or blog. You can paste just the site address — Paper AI will find its feed.</value>
@@ -736,7 +736,7 @@
     <value>Could not read</value>
   </data>
   <data name="Sources_StatusOk" xml:space="preserve">
-    <value>Read {0} posts</value>
+    <value>Posts read: {0}</value>
   </data>
   <data name="Sources_Title" xml:space="preserve">
     <value>Sources</value>
@@ -763,7 +763,7 @@
     <value>at least {0}</value>
   </data>
   <data name="Run_StoppedByBudget" xml:space="preserve">
-    <value>Stopped by the spending limit. Posts not processed yet will wait for the next run.</value>
+    <value>Stopped by the spending limit. Posts not processed yet will wait for the next collection.</value>
   </data>
   <data name="RunShort_Budget" xml:space="preserve">
     <value>Spending limit reached</value>
@@ -778,7 +778,7 @@
     <value>Output</value>
   </data>
   <data name="Model_PriceHelp" xml:space="preserve">
-    <value>Leave empty to take the price from the provider: OpenRouter and OpenCode publish it. Local models (Ollama) are free.</value>
+    <value>Leave empty to take the price from the service: OpenRouter and OpenCode publish it. Local models (Ollama) are free.</value>
   </data>
   <data name="Model_PriceKnown" xml:space="preserve">
     <value>Price in use: {0} input and {1} output per million tokens ({2}).</value>
@@ -787,13 +787,13 @@
     <value>Price in use: free ({0}).</value>
   </data>
   <data name="Model_PriceUnknown" xml:space="preserve">
-    <value>Price unknown: money is not counted and spending limits do not apply to this model.</value>
+    <value>Price unknown: costs are not counted in dollars, and spending limits do not apply to this model.</value>
   </data>
   <data name="PriceSource_Profile" xml:space="preserve">
     <value>entered here</value>
   </data>
   <data name="PriceSource_Provider" xml:space="preserve">
-    <value>from the provider</value>
+    <value>from the service</value>
   </data>
   <data name="PriceSource_Local" xml:space="preserve">
     <value>local model</value>
@@ -802,19 +802,19 @@
     <value>Spending</value>
   </data>
   <data name="ModelPage_Spent30" xml:space="preserve">
-    <value>Last 30 days: {0}</value>
+    <value>Last 30 days · {0}</value>
   </data>
   <data name="ModelPage_SpentNone" xml:space="preserve">
     <value>Nothing spent in the last 30 days.</value>
   </data>
   <data name="ModelPage_MaxPerRun" xml:space="preserve">
-    <value>Limit per run, $</value>
+    <value>Limit per collection, $</value>
   </data>
   <data name="ModelPage_MaxPer30Days" xml:space="preserve">
     <value>Limit per 30 days, $</value>
   </data>
   <data name="ModelPage_CostLimitsHelp" xml:space="preserve">
-    <value>Leave empty for no limit. When a limit is reached, the run stops asking the model and posts not processed yet wait for the next run. Limits apply to paid models with a known price; requests already sent may go slightly over.</value>
+    <value>Leave empty for no limit. When a limit is reached, the collection stops asking the model, and posts not processed yet wait for the next collection. Limits apply to paid models with a known price; requests already sent may go slightly over.</value>
   </data>
   <data name="Nav_Schedule" xml:space="preserve">
     <value>Schedule</value>
@@ -856,7 +856,7 @@
     <value>No collection is planned: add a time and choose the days.</value>
   </data>
   <data name="SchedulePage_RunMissed" xml:space="preserve">
-    <value>Catch up a missed collection</value>
+    <value>Run a missed collection later</value>
   </data>
   <data name="SchedulePage_RunMissedHelp" xml:space="preserve">
     <value>If the computer was off or asleep at the scheduled time, Paper AI collects once, a minute after it starts or wakes up.</value>
@@ -865,22 +865,19 @@
     <value>Start Paper AI with Windows</value>
   </data>
   <data name="SchedulePage_AutostartHelp" xml:space="preserve">
-    <value>No window opens at such a start: only the icon appears in the tray.</value>
+    <value>When started this way, Paper AI opens no window; only its icon appears in the tray.</value>
   </data>
   <data name="SchedulePage_AutostartFailed" xml:space="preserve">
     <value>The settings are saved, but starting with Windows could not be changed.</value>
   </data>
-  <data name="SchedulePage_TrayHelp" xml:space="preserve">
-    <value>Closing the window does not stop Paper AI: its icon stays in the tray. To quit, choose Exit in the menu of the icon.</value>
-  </data>
   <data name="SchedulePage_FixRules" xml:space="preserve">
-    <value>Some times have no days chosen or no time entered. Fix or remove them.</value>
+    <value>Some schedule lines have no days chosen or no time entered. Fix or remove them.</value>
   </data>
   <data name="SchedulePage_PrintTitle" xml:space="preserve">
     <value>Printing</value>
   </data>
   <data name="SchedulePage_PrintHelp" xml:space="preserve">
-    <value>Issues collected on schedule can go straight to a printer. &quot;Collect now&quot; never prints by itself; to print an issue, use Print on the Issues screen.</value>
+    <value>Issues collected on schedule can go straight to a printer. “Collect now” never prints by itself; to print an issue, use “Print” on the “Issues” screen.</value>
   </data>
   <data name="SchedulePage_PrintEnabled" xml:space="preserve">
     <value>Print issues collected on schedule</value>
@@ -892,7 +889,7 @@
     <value>Print at most, pages</value>
   </data>
   <data name="SchedulePage_MaxPagesHelp" xml:space="preserve">
-    <value>A longer issue is not printed, and a notification tells about it. The PDF is saved as usual.</value>
+    <value>A longer issue is not printed; you get a notification instead. The PDF is saved as usual.</value>
   </data>
   <data name="Print_Printer" xml:space="preserve">
     <value>Printer</value>
@@ -919,7 +916,7 @@
     <value>Printing…</value>
   </data>
   <data name="Print_Done" xml:space="preserve">
-    <value>Sent to the printer {0}: {1} pages.</value>
+    <value>Sent to “{0}”. Pages: {1}.</value>
   </data>
   <data name="Print_Unavailable" xml:space="preserve">
     <value>The printer {0} is not available. Check that it is on and connected.</value>
@@ -952,7 +949,7 @@
     <value>Sent to the printer {0}.</value>
   </data>
   <data name="Notify_NotPrintedLimit" xml:space="preserve">
-    <value>Not printed: {0} pages, more than the limit of {1}.</value>
+    <value>Not printed: {0} pages, while at most {1} are allowed.</value>
   </data>
   <data name="Notify_PrinterUnavailable" xml:space="preserve">
     <value>Not printed: the printer {0} is not available.</value>
@@ -976,7 +973,7 @@
     <value>No new issue</value>
   </data>
   <data name="Notify_Empty" xml:space="preserve">
-    <value>There is no new news since the last collection.</value>
+    <value>Nothing new since the last collection.</value>
   </data>
   <data name="Notify_SourcesFailed" xml:space="preserve">
     <value>No source could be read. Click to open Paper AI.</value>
@@ -1006,7 +1003,7 @@
     <value>Paper AI keeps working</value>
   </data>
   <data name="Tray_Hint" xml:space="preserve">
-    <value>The window is closed, the schedule goes on. To quit, choose Exit in the menu of this icon.</value>
+    <value>The window is closed, the schedule goes on. To quit, choose “Exit” in the menu of this icon.</value>
   </data>
   <data name="Tray_ExitRunning" xml:space="preserve">
     <value>A collection is in progress. Stop it and exit?</value>
@@ -1024,7 +1021,7 @@
     <value>Plugins</value>
   </data>
   <data name="PluginsPage_Intro" xml:space="preserve">
-    <value>Plugins add new kinds of sources, such as Telegram channels. Shared settings and sign-in of each plugin are here; channels and feeds themselves are added on the Sources screen.</value>
+    <value>Plugins add new kinds of sources, such as Telegram channels. Shared settings and sign-in of each plugin are here; channels and feeds themselves are added on the “Sources” screen.</value>
   </data>
   <data name="PluginsPage_Warning" xml:space="preserve">
     <value>A plugin is a program with full access to your computer. Put into the plugin folder only plugins from people you trust. New plugins appear after Paper AI is restarted.</value>
@@ -1033,7 +1030,7 @@
     <value>Open plugin folder</value>
   </data>
   <data name="PluginsPage_RestartHint" xml:space="preserve">
-    <value>Put each plugin into its own folder here, then restart Paper AI: close it with Exit in the tray menu and start it again.</value>
+    <value>Put each plugin into its own folder here, then restart Paper AI: choose “Exit” in the tray icon’s menu and start it again.</value>
   </data>
   <data name="PluginsPage_LoadFailed" xml:space="preserve">
     <value>Could not load plugins.</value>
@@ -1084,6 +1081,204 @@
     <value>Plugins that did not load</value>
   </data>
   <data name="PluginsPage_ProblemsHelp" xml:space="preserve">
-    <value>These folders in the plugin folders could not be used. Check that the plugin was copied completely and is meant for this version of Paper AI.</value>
+    <value>These folders could not be loaded as plugins. Check that the plugin was copied completely and is meant for this version of Paper AI.</value>
+  </data>
+  <data name="Nav_Filters" xml:space="preserve">
+    <value>Filters</value>
+  </data>
+  <data name="FiltersPage_Title" xml:space="preserve">
+    <value>Filters</value>
+  </data>
+  <data name="FiltersPage_Intro" xml:space="preserve">
+    <value>Rules catch ads before the model sees them, so they cost nothing. Whatever they miss, the model drops following your instructions for the editor on the “Model” screen.</value>
+  </data>
+  <data name="FiltersPage_RulesTitle" xml:space="preserve">
+    <value>Ad rules</value>
+  </data>
+  <data name="FiltersPage_Erid" xml:space="preserve">
+    <value>Treat posts with an erid marking as ads</value>
+  </data>
+  <data name="FiltersPage_EridHelp" xml:space="preserve">
+    <value>erid is the ad marking token required in Russia. It is looked for in the text and in the addresses of all links, including hidden links and buttons.</value>
+  </data>
+  <data name="FiltersPage_Phrases" xml:space="preserve">
+    <value>Phrases</value>
+  </data>
+  <data name="FiltersPage_PhrasesHelp" xml:space="preserve">
+    <value>One per line. A post containing the phrase is an ad. Case does not matter; the phrase matches whole words. Put a regular expression between slashes: /promo ?code/</value>
+  </data>
+  <data name="FiltersPage_Links" xml:space="preserve">
+    <value>Link addresses</value>
+  </data>
+  <data name="FiltersPage_LinksHelp" xml:space="preserve">
+    <value>One part of an address per line, for example ads.example.com or utm_medium=ads. A post is an ad if any of its links contains such a part.</value>
+  </data>
+  <data name="FiltersPage_NextRun" xml:space="preserve">
+    <value>Changed rules apply from the next collection.</value>
+  </data>
+  <data name="FiltersPage_BadPattern" xml:space="preserve">
+    <value>These regular expressions could not be read: {0}</value>
+  </data>
+  <data name="FiltersPage_FilteredTitle" xml:space="preserve">
+    <value>Filtered</value>
+  </data>
+  <data name="FiltersPage_FilteredHelp" xml:space="preserve">
+    <value>Posts that did not make it into issues, and why. The newest come first.</value>
+  </data>
+  <data name="FiltersPage_Period" xml:space="preserve">
+    <value>Period</value>
+  </data>
+  <data name="FiltersPage_Period1" xml:space="preserve">
+    <value>Day</value>
+  </data>
+  <data name="FiltersPage_Period3" xml:space="preserve">
+    <value>3 days</value>
+  </data>
+  <data name="FiltersPage_Period7" xml:space="preserve">
+    <value>Week</value>
+  </data>
+  <data name="FiltersPage_Period30" xml:space="preserve">
+    <value>30 days</value>
+  </data>
+  <data name="FiltersPage_Kind" xml:space="preserve">
+    <value>What to show</value>
+  </data>
+  <data name="FiltersPage_GroupAll" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="FiltersPage_GroupRules" xml:space="preserve">
+    <value>Ads: rules</value>
+  </data>
+  <data name="FiltersPage_GroupModelAds" xml:space="preserve">
+    <value>Ads: model</value>
+  </data>
+  <data name="FiltersPage_GroupSkipped" xml:space="preserve">
+    <value>Not interesting</value>
+  </data>
+  <data name="FiltersPage_GroupRepeats" xml:space="preserve">
+    <value>Repeats</value>
+  </data>
+  <data name="FiltersPage_Nothing" xml:space="preserve">
+    <value>Nothing was filtered in this period.</value>
+  </data>
+  <data name="FiltersPage_Limited" xml:space="preserve">
+    <value>Only the latest {0} posts are shown.</value>
+  </data>
+  <data name="FiltersPage_ListFailed" xml:space="preserve">
+    <value>Could not read the filtered posts.</value>
+  </data>
+  <data name="Filtered_AdByRule" xml:space="preserve">
+    <value>Ad, by rules</value>
+  </data>
+  <data name="Filtered_AdByModel" xml:space="preserve">
+    <value>Ad, by the model</value>
+  </data>
+  <data name="Filtered_Skipped" xml:space="preserve">
+    <value>Dropped by the model</value>
+  </data>
+  <data name="Filtered_Duplicate" xml:space="preserve">
+    <value>Repeat of another post</value>
+  </data>
+  <data name="Filtered_AlreadyPublished" xml:space="preserve">
+    <value>Already in a recent issue</value>
+  </data>
+  <data name="FilterReason_EridInText" xml:space="preserve">
+    <value>erid marking in the text: {0}</value>
+  </data>
+  <data name="FilterReason_EridInLink" xml:space="preserve">
+    <value>erid in a link: {0}</value>
+  </data>
+  <data name="FilterReason_Phrase" xml:space="preserve">
+    <value>Phrase: {0}</value>
+  </data>
+  <data name="FilterReason_Link" xml:space="preserve">
+    <value>Link address: {0}</value>
+  </data>
+  <data name="FilterReason_LinkIn" xml:space="preserve">
+    <value>Link address: {0} in {1}</value>
+  </data>
+  <data name="FilterReason_Reply" xml:space="preserve">
+    <value>A reply to this post carries erid.</value>
+  </data>
+  <data name="SettingsPage_DataTitle" xml:space="preserve">
+    <value>Data and log</value>
+  </data>
+  <data name="SettingsPage_CacheDays" xml:space="preserve">
+    <value>Keep posts, days</value>
+  </data>
+  <data name="SettingsPage_CacheDaysHelp" xml:space="preserve">
+    <value>Older posts are deleted from the database after a collection. Issues stay.</value>
+  </data>
+  <data name="SettingsPage_DataFolder" xml:space="preserve">
+    <value>Data folder</value>
+  </data>
+  <data name="SettingsPage_DataFolderHelp" xml:space="preserve">
+    <value>Settings, the database, the log, and your own plugins and templates. When you update, unpack the new version over the old one and this folder stays in place. To move to another computer, copy it; keys and the Telegram sign-in will have to be entered again there.</value>
+  </data>
+  <data name="SettingsPage_LogFolder" xml:space="preserve">
+    <value>Log</value>
+  </data>
+  <data name="SettingsPage_LogFolderHelp" xml:space="preserve">
+    <value>A file per day, the last 14 days. If something goes wrong, attach the latest file to your bug report. Keys are never written to the log.</value>
+  </data>
+  <data name="Welcome_StepsLabel" xml:space="preserve">
+    <value>Setup steps</value>
+  </data>
+  <data name="Welcome_StepLanguage" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="Welcome_StepModel" xml:space="preserve">
+    <value>Model</value>
+  </data>
+  <data name="Welcome_StepSource" xml:space="preserve">
+    <value>First source</value>
+  </data>
+  <data name="Welcome_Title" xml:space="preserve">
+    <value>Welcome to Paper AI</value>
+  </data>
+  <data name="Welcome_Intro" xml:space="preserve">
+    <value>Paper AI collects news from feeds and channels, drops ads, retells the news with a language model and lays out an issue to read and print. Three short steps, and you can collect your first issue.</value>
+  </data>
+  <data name="Welcome_IssueLanguageHelp" xml:space="preserve">
+    <value>The model writes the issue in this language, whatever the language of the sources.</value>
+  </data>
+  <data name="Welcome_SkipAll" xml:space="preserve">
+    <value>Skip setup</value>
+  </data>
+  <data name="Welcome_Next" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="Welcome_Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Welcome_Skip" xml:space="preserve">
+    <value>Skip</value>
+  </data>
+  <data name="Welcome_ModelTitle" xml:space="preserve">
+    <value>Language model</value>
+  </data>
+  <data name="Welcome_ModelIntro" xml:space="preserve">
+    <value>The model reads the news and writes the issue. Ollama runs on your computer for free; OpenRouter, OpenCode and Anthropic are online services that need a key. Press “Check” to make sure everything works.</value>
+  </data>
+  <data name="Welcome_ModelLater" xml:space="preserve">
+    <value>A separate model for writing the issue, sections, limits and spending caps are on the “Model” screen.</value>
+  </data>
+  <data name="Welcome_SourceTitle" xml:space="preserve">
+    <value>First source</value>
+  </data>
+  <data name="Welcome_SourceIntro" xml:space="preserve">
+    <value>Add a news feed: type the address of a site and Paper AI will find its feed. More sources, including Telegram channels, can be added later on the “Sources” screen.</value>
+  </data>
+  <data name="Welcome_SkipSource" xml:space="preserve">
+    <value>Add sources later</value>
+  </data>
+  <data name="SchedulePage_CloseToTray" xml:space="preserve">
+    <value>Keep running in the tray when the window is closed</value>
+  </data>
+  <data name="SchedulePage_CloseToTrayOn" xml:space="preserve">
+    <value>A closed window does not stop Paper AI: the icon stays in the tray and the schedule keeps working. To quit, choose “Exit” in the icon’s menu.</value>
+  </data>
+  <data name="SchedulePage_CloseToTrayOff" xml:space="preserve">
+    <value>Closing the window quits Paper AI. Scheduled collections do not run until you start it again.</value>
   </data>
 </root>

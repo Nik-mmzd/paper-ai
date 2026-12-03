@@ -1,0 +1,211 @@
+@page "/welcome"
+@page "/welcome/{Step:int}"
+@layout WizardLayout
+@inject ISettingsStore SettingsStore
+@inject ISecretStore Secrets
+@inject NavigationManager Navigation
+@inject ILogger<WelcomePage> Logger
+
+<ol class="wizard-steps" aria-label="@L["Welcome_StepsLabel"]">
+  @for (var i = 1; i <= StepCount; i++)
+  {
+    var step = i;
+    <li class="wizard-step@(step == CurrentStep ? " current" : step < CurrentStep ? " done" : "")"
+        aria-current="@(step == CurrentStep ? "step" : null)">
+      <span class="wizard-step-number">
+        @if (step < CurrentStep)
+        {
+          <Icon Name="check" />
+        }
+        else
+        {
+          @step
+        }
+      </span>
+      @StepTitle(step)
+    </li>
+  }
+</ol>
+
+@if (_message is not null)
+{
+  <Notice Kind="_message.Kind" Text="@_message.Text" Detail="@_message.Detail" OnClose="() => _message = null" />
+}
+
+@switch (CurrentStep)
+{
+  case 1:
+    <h1>@L["Welcome_Title"]</h1>
+    <p class="page-intro">@L["Welcome_Intro"]</p>
+    <section class="card">
+      <Field Label="@L["SettingsPage_UiLanguage"]" For="welcome-ui-language">
+        <select id="welcome-ui-language" class="input-short" disabled="@_busy" @bind:get="_uiLanguage" @bind:set="SetUiLanguageAsync">
+          <option value="">@L["SettingsPage_UiLanguageSystem"]</option>
+          <option value="en">@L["Language_en"]</option>
+          <option value="ru">@L["Language_ru"]</option>
+        </select>
+      </Field>
+      <Field Label="@L["ModelPage_IssueLanguage"]" For="welcome-issue-language" Help="@L["Welcome_IssueLanguageHelp"]">
+        <div class="language-field">
+          <input id="welcome-issue-language" type="text" class="input-short" list="welcome-issue-languages" autocomplete="off" disabled="@_busy"
+                 @bind:get="_issueLanguage" @bind:set="SetIssueLanguage" @bind:event="onchange" />
+          <datalist id="welcome-issue-languages">
+            @foreach (var lang in IssueLanguages.Suggested)
+            {
+              <option value="@lang">@IssueLanguages.DisplayName(lang)</option>
+            }
+          </datalist>
+          @if (IssueLanguages.IsKnown(_issueLanguage))
+          {
+            <span class="muted">@IssueLanguages.DisplayName(_issueLanguage)</span>
+          }
+        </div>
+      </Field>
+    </section>
+    <div class="wizard-actions">
+      <button type="button" class="link-button" disabled="@_busy" @onclick="FinishAsync">@L["Welcome_SkipAll"]</button>
+      <span class="wizard-spacer"></span>
+      <button type="button" class="btn btn-primary" disabled="@_busy" @onclick="SaveLanguageAsync">@L["Welcome_Next"]</button>
+    </div>
+    break;
+
+  case 2:
+    <h1>@L["Welcome_ModelTitle"]</h1>
+    <p class="page-intro">@L["Welcome_ModelIntro"]</p>
+    @if (_model is not null)
+    {
+      <section class="card">
+        <ModelProfileEditor @ref="_modelEditor" Draft="_model" IdPrefix="welcome" Disabled="_busy" />
+      </section>
+    }
+    <p class="field-help">@L["Welcome_ModelLater"]</p>
+    <div class="wizard-actions">
+      <button type="button" class="btn" disabled="@_busy" @onclick="() => Go(1)">@L["Welcome_Back"]</button>
+      <span class="wizard-spacer"></span>
+      <button type="button" class="link-button" disabled="@_busy" @onclick="() => Go(3)">@L["Welcome_Skip"]</button>
+      <button type="button" class="btn btn-primary" disabled="@_busy" @onclick="SaveModelAsync">@L["Welcome_Next"]</button>
+    </div>
+    break;
+
+  default:
+    <h1>@L["Welcome_SourceTitle"]</h1>
+    <p class="page-intro">@L["Welcome_SourceIntro"]</p>
+    <SourceEditor OnSaved="_ => FinishAsync()" />
+    <div class="wizard-actions">
+      <button type="button" class="btn" disabled="@_busy" @onclick="() => Go(2)">@L["Welcome_Back"]</button>
+      <span class="wizard-spacer"></span>
+      <button type="button" class="link-button" disabled="@_busy" @onclick="FinishAsync">@L["Welcome_SkipSource"]</button>
+    </div>
+    break;
+}
+
+@code {
+    private const int StepCount = 3;
+
+    private string _uiLanguage = "";
+    private string _issueLanguage = "en";
+    private ModelProfileDraft? _model;
+    private ModelProfileEditor? _modelEditor;
+    private bool _busy;
+    private UiMessage? _message;
+
+    /// <summary>Step from the address; the language step reloads the window and comes back here.</summary>
+    [Parameter] public int? Step { get; set; }
+
+    private int CurrentStep => Math.Clamp(Step ?? 1, 1, StepCount);
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        _message = null;
+        try
+        {
+            var s = SettingsStore.Get();
+            _uiLanguage = s.General.UiLanguage;
+            _issueLanguage = s.Model.IssueLanguage;
+            if (CurrentStep == 2)
+            {
+                var name = ModelSettings.CheapProfileName;
+                var hasKey = !string.IsNullOrEmpty(await Secrets.GetAsync(ModelSettings.ApiKeySecretName(name), CancellationToken.None));
+                _model = new ModelProfileDraft(name, s.Model.Cheap, hasKey);
+            }
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Could not load the settings for the wizard");
+            _message = UiMessage.FromException(L["Settings_LoadFailed"], e);
+        }
+    }
+
+    private string StepTitle(int step) => step switch
+    {
+        1 => L["Welcome_StepLanguage"],
+        2 => L["Welcome_StepModel"],
+        _ => L["Welcome_StepSource"],
+    };
+
+    private void Go(int step) => Navigation.NavigateTo($"welcome/{step}");
+
+    /// <summary>The interface language applies at once: the window reloads on the same step.</summary>
+    private async Task SetUiLanguageAsync(string? value)
+    {
+        _uiLanguage = value ?? "";
+        if (await SaveAsync(s => s.General.UiLanguage = _uiLanguage))
+        {
+            UiCulture.Apply(_uiLanguage);
+            Navigation.NavigateTo("welcome/1", forceLoad: true);
+        }
+    }
+
+    private void SetIssueLanguage(string? value)
+    {
+        if (!string.IsNullOrWhiteSpace(value))
+            _issueLanguage = IssueLanguages.Normalize(value);
+    }
+
+    private async Task SaveLanguageAsync()
+    {
+        if (await SaveAsync(s => DefaultContent.SwitchIssueLanguage(s, _issueLanguage)))
+            Go(2);
+    }
+
+    private async Task SaveModelAsync()
+    {
+        if (_model is null || _modelEditor is null || !_modelEditor.Validate(requireModel: true))
+            return;
+        var model = _model;
+        if (await SaveAsync(s => s.Model.Cheap = model.ToProfile(), () => model.SaveKeyAsync(Secrets, CancellationToken.None)))
+            Go(3);
+    }
+
+    private async Task FinishAsync()
+    {
+        if (await SaveAsync(s => s.General.SetupDone = true))
+            Navigation.NavigateTo("");
+    }
+
+    private async Task<bool> SaveAsync(Action<AppSettings> change, Func<Task>? alsoDo = null)
+    {
+        _busy = true;
+        _message = null;
+        try
+        {
+            var s = SettingsStore.Get();
+            change(s);
+            await SettingsStore.SaveAsync(s, CancellationToken.None);
+            if (alsoDo is not null)
+                await alsoDo();
+            return true;
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Could not save the wizard step");
+            _message = UiMessage.FromException(L["Settings_SaveFailed"], e);
+            return false;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

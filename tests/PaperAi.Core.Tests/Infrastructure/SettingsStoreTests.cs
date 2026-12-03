@@ -34,6 +34,47 @@ public class SettingsStoreTests
     }
 
     [Fact]
+    public async Task New_settings_ask_for_the_wizard_and_remember_it_was_done()
+    {
+        using var temp = new TempDirectory();
+        var path = temp.Combine("settings.json");
+        var store = new JsonSettingsStore(path, NullLogger<JsonSettingsStore>.Instance, new CultureInfo("ru-RU"));
+        Assert.False(store.Get().General.SetupDone);
+
+        var s = store.Get();
+        s.General.SetupDone = true;
+        await store.SaveAsync(s, TestContext.Current.CancellationToken);
+
+        Assert.True(new JsonSettingsStore(path, NullLogger<JsonSettingsStore>.Instance).Get().General.SetupDone);
+    }
+
+    [Fact]
+    public void Settings_from_before_the_wizard_count_as_set_up()
+    {
+        using var temp = new TempDirectory();
+        var path = temp.Combine("settings.json");
+        File.WriteAllText(path, """{ "schemaVersion": 1, "general": { "uiLanguage": "ru", "cacheTtlDays": 30 } }""");
+
+        var s = new JsonSettingsStore(path, NullLogger<JsonSettingsStore>.Instance).Get();
+        Assert.True(s.General.SetupDone);
+        Assert.True(s.General.CloseToTray);
+    }
+
+    [Fact]
+    public void Switching_the_issue_language_replaces_only_untouched_defaults()
+    {
+        var s = AppSettings.CreateDefault(new CultureInfo("ru-RU"));
+        s.Model.Rubrics = ["Своя рубрика", "Разное"];
+
+        DefaultContent.SwitchIssueLanguage(s, "English");
+
+        Assert.Equal("en", s.Model.IssueLanguage);
+        Assert.Equal(["Своя рубрика", "Разное"], s.Model.Rubrics);
+        Assert.Equal(DefaultContent.EditorialInstructions("en"), s.Model.EditorialInstructions);
+        Assert.Equal(["AI Times"], s.Issue.PublicationNames);
+    }
+
+    [Fact]
     public void English_system_gets_english_defaults()
     {
         using var temp = new TempDirectory();

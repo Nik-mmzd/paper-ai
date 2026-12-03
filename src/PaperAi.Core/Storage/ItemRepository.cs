@@ -151,6 +151,42 @@ public sealed class ItemRepository(Database db, TimeProvider time)
             "DELETE FROM items WHERE published_at < @ms AND fetched_at < @ms", new { ms }, cancellationToken: ct));
     }
 
+    /// <summary>
+    /// Posts published since <paramref name="since"/> that did not become notes: ads, posts the model skipped and
+    /// repeats. Newest first. Context-only ancestors are left out.
+    /// </summary>
+    public async Task<IReadOnlyList<FilteredItem>> ListFilteredAsync(DateTimeOffset since, int limit, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        // A run that publishes nothing records no roles, so verdicts stored on the post count as well.
+        var rows = await c.QueryAsync<FilteredRow>(new CommandDefinition(
+            """
+            SELECT i.id, s.name AS source_name, i.published_at, i.url, i.title, substr(i.text, 1, 600) AS text,
+                   i.rule_verdict, i.rule_reason, i.analysis_verdict,
+                   (SELECT ii.role FROM issue_items ii WHERE ii.item_id = i.id ORDER BY ii.issue_id DESC LIMIT 1) AS role
+            FROM items i
+            JOIN sources s ON s.id = i.source_id
+            WHERE i.published_at >= @since AND i.context_only = 0
+              AND (i.rule_verdict = 'ad' OR i.analysis_verdict IN ('ad', 'skip')
+                   OR EXISTS (SELECT 1 FROM issue_items ii WHERE ii.item_id = i.id AND ii.role IN ('duplicate', 'dropped')))
+            ORDER BY i.published_at DESC, i.id DESC
+            LIMIT @limit
+            """,
+            new { since = Time.ToMs(since), limit }, cancellationToken: ct));
+
+        var result = new List<FilteredItem>();
+        foreach (var r in rows)
+        {
+            if (FilteredItem.Classify(r.rule_verdict, r.role, r.analysis_verdict) is not { } outcome)
+                continue;
+            result.Add(new FilteredItem(
+                r.id, r.source_name, Time.FromMs(r.published_at), r.url, r.title, r.text, outcome,
+                outcome == FilterOutcome.AdByRule ? r.rule_reason : null));
+        }
+
+        return result;
+    }
+
     public async Task<long> CountAsync(CancellationToken ct)
     {
         await using var c = await db.OpenAsync(ct);
@@ -181,6 +217,20 @@ public sealed class ItemRepository(Database db, TimeProvider time)
     };
 
 #pragma warning disable IDE1006 // Column names
+    private sealed class FilteredRow
+    {
+        public long id { get; set; }
+        public string source_name { get; set; } = "";
+        public long published_at { get; set; }
+        public string? url { get; set; }
+        public string? title { get; set; }
+        public string text { get; set; } = "";
+        public string? rule_verdict { get; set; }
+        public string? rule_reason { get; set; }
+        public string? analysis_verdict { get; set; }
+        public string? role { get; set; }
+    }
+
     private sealed class Row
     {
         public long id { get; set; }

@@ -40,6 +40,7 @@ public sealed class AppSettings
     {
         var language = culture.TwoLetterISOLanguageName == "ru" ? "ru" : "en";
         var settings = new AppSettings();
+        settings.General.SetupDone = false;
         settings.Model.IssueLanguage = language;
         settings.Model.Rubrics = DefaultContent.Rubrics(language).ToList();
         settings.Model.EditorialInstructions = DefaultContent.EditorialInstructions(language);
@@ -57,6 +58,18 @@ public sealed class GeneralSettings
 
     /// <summary>Posts older than this are deleted from the cache. Issues are kept.</summary>
     public int CacheTtlDays { get; set; } = 30;
+
+    /// <summary>
+    /// The first-run wizard was finished or skipped. New settings start with <c>false</c>; settings written before
+    /// the wizard existed have no such value and count as set up.
+    /// </summary>
+    public bool SetupDone { get; set; } = true;
+
+    /// <summary>
+    /// Closing the window leaves the program in the tray, where the schedule keeps working. When off, closing the
+    /// window quits the program.
+    /// </summary>
+    public bool CloseToTray { get; set; } = true;
 }
 
 /// <summary>Collection window and limits.</summary>

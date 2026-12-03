@@ -434,9 +434,15 @@ internal sealed class SessionStorage
     }
 
     /// <summary>Stores a new state of the session. Called by the Telegram library, synchronously.</summary>
+    /// <remarks>
+    /// The library may call this on the caller's thread, which can be the interface thread. Blocking there on an
+    /// asynchronous write that wants to resume on the same thread hangs the window, so the write runs on the
+    /// thread pool and this thread only waits for it.
+    /// </remarks>
     public void Save(byte[] data)
     {
         Data = data;
-        _secrets.SetAsync(_name, Convert.ToBase64String(data), CancellationToken.None).GetAwaiter().GetResult();
+        var text = Convert.ToBase64String(data);
+        Task.Run(() => _secrets.SetAsync(_name, text, CancellationToken.None)).GetAwaiter().GetResult();
     }
 }

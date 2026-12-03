@@ -135,7 +135,8 @@
     {
         try
         {
-            _auth = await Plugin.GetAuthStateAsync(CancellationToken.None);
+            // Plugin code runs off the interface thread: a plugin that blocks must not freeze the window.
+            _auth = await Task.Run(() => Plugin.GetAuthStateAsync(CancellationToken.None));
         }
         catch (Exception e)
         {
@@ -189,7 +190,7 @@
         _authMessage = null;
         try
         {
-            var step = await Plugin.ContinueAuthAsync(input, CancellationToken.None);
+            var step = await Task.Run(() => Plugin.ContinueAuthAsync(input, CancellationToken.None));
             _answer = "";
             switch (step.Kind)
             {

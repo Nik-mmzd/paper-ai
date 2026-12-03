@@ -8,6 +8,7 @@
     </div>
     <NavLink class="nav-item" href="" Match="NavLinkMatch.All"><Icon Name="issues" />@L["Nav_Issues"]</NavLink>
     <NavLink class="nav-item" href="sources"><Icon Name="sources" />@L["Nav_Sources"]</NavLink>
+    <NavLink class="nav-item" href="filters"><Icon Name="filter" />@L["Nav_Filters"]</NavLink>
     <NavLink class="nav-item" href="model"><Icon Name="model" />@L["Nav_Model"]</NavLink>
     <NavLink class="nav-item" href="schedule"><Icon Name="schedule" />@L["Nav_Schedule"]</NavLink>
     <NavLink class="nav-item" href="plugins"><Icon Name="plugin" />@L["Nav_Plugins"]</NavLink>
@@ -33,12 +34,18 @@
 @inject ILogger<MainLayout> Log
 @inject IssueNavigation IssueRequests
 @inject NavigationManager Navigation
+@inject ISettingsStore SettingsStore
 
 @code {
     private ErrorBoundary? _boundary;
 
     /// <inheritdoc />
-    protected override void OnInitialized() => IssueRequests.Requested += OnIssueRequested;
+    protected override void OnInitialized()
+    {
+        IssueRequests.Requested += OnIssueRequested;
+        if (!SettingsStore.Get().General.SetupDone)
+            Navigation.NavigateTo("welcome", replace: true);
+    }
 
     /// <inheritdoc />
     protected override void OnAfterRender(bool firstRender)

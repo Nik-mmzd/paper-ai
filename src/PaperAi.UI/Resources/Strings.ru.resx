@@ -184,13 +184,13 @@
     <value>завершён</value>
   </data>
   <data name="Limit_Lookback" xml:space="preserve">
-    <value>Насколько назад смотреть, часов</value>
+    <value>Брать посты не старше, часов</value>
   </data>
   <data name="Limit_LookbackHelp" xml:space="preserve">
     <value>При сборе нового более старые посты не берутся, даже после долгого перерыва.</value>
   </data>
   <data name="Limit_Memory" xml:space="preserve">
-    <value>Помнить вышедшее, дней</value>
+    <value>Помнить вышедшие новости, дней</value>
   </data>
   <data name="Limit_MemoryHelp" xml:space="preserve">
     <value>Новости, вышедшие за столько последних дней, не повторяются в новом выпуске.</value>
@@ -499,7 +499,7 @@
     <value>Прочитано источников: {0} (не удалось: {1}). Рассмотрено новостей: {2}. Отсеяно рекламы: {3}. Заметок в выпуске: {4}.</value>
   </data>
   <data name="Run_Empty" xml:space="preserve">
-    <value>Новых новостей за этот период нет, поэтому выпуск не сделан.</value>
+    <value>За этот период новостей нет, поэтому выпуск не сделан.</value>
   </data>
   <data name="Run_EmptyNoSources" xml:space="preserve">
     <value>Нет включённых источников. Добавьте или включите источник.</value>
@@ -520,7 +520,7 @@
     <value>Выпуск № {0} готов.</value>
   </data>
   <data name="Run_SucceededOutputFailed" xml:space="preserve">
-    <value>Выпуск № {0} готов, но сохранить его как {1} не удалось.</value>
+    <value>Выпуск № {0} готов, но возникли проблемы: {1}.</value>
   </data>
   <data name="Run_SucceededPartly" xml:space="preserve">
     <value>Выпуск № {0} готов, но часть новостей обработать не удалось. Они войдут в следующий выпуск.</value>
@@ -709,7 +709,7 @@
     <value>Удалить «{0}»?</value>
   </data>
   <data name="Sources_Deleted" xml:space="preserve">
-    <value>«{0}» удалён.</value>
+    <value>Источник «{0}» удалён.</value>
   </data>
   <data name="Sources_EmptyText" xml:space="preserve">
     <value>Добавьте RSS-ленту новостного сайта или блога. Можно вставить просто адрес сайта — Paper AI сам найдёт ленту.</value>
@@ -751,7 +751,7 @@
     <value>Неизвестный ({0})</value>
   </data>
   <data name="Usage_Tokens" xml:space="preserve">
-    <value>Токены: {0}</value>
+    <value>Токенов: {0}</value>
   </data>
   <data name="Usage_Free" xml:space="preserve">
     <value>бесплатно</value>
@@ -763,7 +763,7 @@
     <value>не меньше {0}</value>
   </data>
   <data name="Run_StoppedByBudget" xml:space="preserve">
-    <value>Сбор остановлен лимитом расходов. Неразобранные новости дождутся следующего сбора.</value>
+    <value>Сбор остановлен лимитом расходов. Необработанные посты подождут следующего сбора.</value>
   </data>
   <data name="RunShort_Budget" xml:space="preserve">
     <value>Достигнут лимит расходов</value>
@@ -778,7 +778,7 @@
     <value>Вывод</value>
   </data>
   <data name="Model_PriceHelp" xml:space="preserve">
-    <value>Оставьте пустым — цену сообщит провайдер: OpenRouter и OpenCode её публикуют. Локальные модели (Ollama) бесплатны.</value>
+    <value>Оставьте пустым, чтобы взять цену у сервиса: OpenRouter и OpenCode её публикуют. Локальные модели (Ollama) бесплатны.</value>
   </data>
   <data name="Model_PriceKnown" xml:space="preserve">
     <value>Действующая цена: {0} за ввод и {1} за вывод на 1 млн токенов ({2}).</value>
@@ -793,7 +793,7 @@
     <value>указана здесь</value>
   </data>
   <data name="PriceSource_Provider" xml:space="preserve">
-    <value>по данным провайдера</value>
+    <value>по данным сервиса</value>
   </data>
   <data name="PriceSource_Local" xml:space="preserve">
     <value>локальная модель</value>
@@ -802,7 +802,7 @@
     <value>Расходы</value>
   </data>
   <data name="ModelPage_Spent30" xml:space="preserve">
-    <value>За 30 дней: {0}</value>
+    <value>За 30 дней · {0}</value>
   </data>
   <data name="ModelPage_SpentNone" xml:space="preserve">
     <value>За 30 дней ничего не потрачено.</value>
@@ -814,7 +814,7 @@
     <value>Не больше за 30 дней, $</value>
   </data>
   <data name="ModelPage_CostLimitsHelp" xml:space="preserve">
-    <value>Пусто — без ограничения. Когда лимит достигнут, сбор перестаёт обращаться к модели, а неразобранные новости ждут следующего раза. Лимиты действуют для платных моделей с известной ценой; уже отправленные запросы могут немного превысить лимит.</value>
+    <value>Пусто — без ограничения. Когда лимит исчерпан, сбор перестаёт обращаться к модели, а необработанные посты ждут следующего сбора. Лимиты действуют для платных моделей с известной ценой; уже отправленные запросы могут немного превысить лимит.</value>
   </data>
   <data name="Nav_Schedule" xml:space="preserve">
     <value>Расписание</value>
@@ -856,7 +856,7 @@
     <value>Сбор не запланирован: добавьте время и выберите дни.</value>
   </data>
   <data name="SchedulePage_RunMissed" xml:space="preserve">
-    <value>Догонять пропущенный сбор</value>
+    <value>Выполнять пропущенный сбор</value>
   </data>
   <data name="SchedulePage_RunMissedHelp" xml:space="preserve">
     <value>Если в назначенное время компьютер был выключен или спал, Paper AI один раз соберёт выпуск через минуту после запуска или пробуждения.</value>
@@ -869,9 +869,6 @@
   </data>
   <data name="SchedulePage_AutostartFailed" xml:space="preserve">
     <value>Настройки сохранены, но изменить запуск вместе с Windows не удалось.</value>
-  </data>
-  <data name="SchedulePage_TrayHelp" xml:space="preserve">
-    <value>Закрытое окно не останавливает Paper AI: значок остаётся в трее. Чтобы выйти, выберите «Выход» в меню значка.</value>
   </data>
   <data name="SchedulePage_FixRules" xml:space="preserve">
     <value>В некоторых строках расписания не выбраны дни или не указано время. Исправьте или удалите их.</value>
@@ -952,7 +949,7 @@
     <value>Отправлен на принтер «{0}».</value>
   </data>
   <data name="Notify_NotPrintedLimit" xml:space="preserve">
-    <value>Не напечатан: страниц {0}, а порог — {1}.</value>
+    <value>Не напечатан: страниц {0}, а можно не больше {1}.</value>
   </data>
   <data name="Notify_PrinterUnavailable" xml:space="preserve">
     <value>Не напечатан: принтер «{0}» недоступен.</value>
@@ -976,7 +973,7 @@
     <value>Нового выпуска нет</value>
   </data>
   <data name="Notify_Empty" xml:space="preserve">
-    <value>С прошлого сбора новых новостей нет.</value>
+    <value>С прошлого сбора новостей не было.</value>
   </data>
   <data name="Notify_SourcesFailed" xml:space="preserve">
     <value>Ни один источник не удалось прочитать. Щёлкните, чтобы открыть Paper AI.</value>
@@ -1033,7 +1030,7 @@
     <value>Открыть папку плагинов</value>
   </data>
   <data name="PluginsPage_RestartHint" xml:space="preserve">
-    <value>Положите каждый плагин в отдельную папку внутри этой, затем перезапустите Paper AI: «Выход» в меню значка в трее и снова запуск.</value>
+    <value>Положите каждый плагин в отдельную папку внутри этой, затем перезапустите Paper AI: выберите «Выход» в меню значка в трее и запустите программу снова.</value>
   </data>
   <data name="PluginsPage_LoadFailed" xml:space="preserve">
     <value>Не удалось загрузить плагины.</value>
@@ -1084,6 +1081,204 @@
     <value>Плагины, которые не загрузились</value>
   </data>
   <data name="PluginsPage_ProblemsHelp" xml:space="preserve">
-    <value>Эти папки в папках плагинов не удалось использовать. Проверьте, что плагин скопирован целиком и подходит к этой версии Paper AI.</value>
+    <value>Эти папки не удалось загрузить как плагины. Проверьте, что плагин скопирован целиком и подходит к этой версии Paper AI.</value>
+  </data>
+  <data name="Nav_Filters" xml:space="preserve">
+    <value>Фильтры</value>
+  </data>
+  <data name="FiltersPage_Title" xml:space="preserve">
+    <value>Фильтры</value>
+  </data>
+  <data name="FiltersPage_Intro" xml:space="preserve">
+    <value>Правила отсеивают рекламу ещё до модели, поэтому ничего не стоят. Что они пропустят, отсеет модель по вашим указаниям редактору на экране «Модель».</value>
+  </data>
+  <data name="FiltersPage_RulesTitle" xml:space="preserve">
+    <value>Правила для рекламы</value>
+  </data>
+  <data name="FiltersPage_Erid" xml:space="preserve">
+    <value>Считать рекламой посты с маркировкой erid</value>
+  </data>
+  <data name="FiltersPage_EridHelp" xml:space="preserve">
+    <value>erid — токен маркировки рекламы в России. Он ищется в тексте и в адресах всех ссылок, включая скрытые ссылки и кнопки.</value>
+  </data>
+  <data name="FiltersPage_Phrases" xml:space="preserve">
+    <value>Фразы</value>
+  </data>
+  <data name="FiltersPage_PhrasesHelp" xml:space="preserve">
+    <value>По одной в строке. Пост с такой фразой считается рекламой. Регистр не важен, фраза ищется целыми словами. Регулярное выражение пишется между косыми чертами: /промокод\w*/</value>
+  </data>
+  <data name="FiltersPage_Links" xml:space="preserve">
+    <value>Адреса ссылок</value>
+  </data>
+  <data name="FiltersPage_LinksHelp" xml:space="preserve">
+    <value>По одной части адреса в строке, например ads.example.com или utm_medium=ads. Пост считается рекламой, если такая часть есть в любой его ссылке.</value>
+  </data>
+  <data name="FiltersPage_NextRun" xml:space="preserve">
+    <value>Изменённые правила действуют со следующего сбора.</value>
+  </data>
+  <data name="FiltersPage_BadPattern" xml:space="preserve">
+    <value>Не удалось разобрать регулярные выражения: {0}</value>
+  </data>
+  <data name="FiltersPage_FilteredTitle" xml:space="preserve">
+    <value>Отфильтровано</value>
+  </data>
+  <data name="FiltersPage_FilteredHelp" xml:space="preserve">
+    <value>Посты, которые не попали в выпуски, и почему. Сначала самые свежие.</value>
+  </data>
+  <data name="FiltersPage_Period" xml:space="preserve">
+    <value>Период</value>
+  </data>
+  <data name="FiltersPage_Period1" xml:space="preserve">
+    <value>Сутки</value>
+  </data>
+  <data name="FiltersPage_Period3" xml:space="preserve">
+    <value>3 дня</value>
+  </data>
+  <data name="FiltersPage_Period7" xml:space="preserve">
+    <value>Неделя</value>
+  </data>
+  <data name="FiltersPage_Period30" xml:space="preserve">
+    <value>30 дней</value>
+  </data>
+  <data name="FiltersPage_Kind" xml:space="preserve">
+    <value>Что показать</value>
+  </data>
+  <data name="FiltersPage_GroupAll" xml:space="preserve">
+    <value>Все</value>
+  </data>
+  <data name="FiltersPage_GroupRules" xml:space="preserve">
+    <value>Реклама: правила</value>
+  </data>
+  <data name="FiltersPage_GroupModelAds" xml:space="preserve">
+    <value>Реклама: модель</value>
+  </data>
+  <data name="FiltersPage_GroupSkipped" xml:space="preserve">
+    <value>Неинтересное</value>
+  </data>
+  <data name="FiltersPage_GroupRepeats" xml:space="preserve">
+    <value>Повторы</value>
+  </data>
+  <data name="FiltersPage_Nothing" xml:space="preserve">
+    <value>За этот период ничего не отфильтровано.</value>
+  </data>
+  <data name="FiltersPage_Limited" xml:space="preserve">
+    <value>Показаны только последние {0} постов.</value>
+  </data>
+  <data name="FiltersPage_ListFailed" xml:space="preserve">
+    <value>Не удалось прочитать отфильтрованные посты.</value>
+  </data>
+  <data name="Filtered_AdByRule" xml:space="preserve">
+    <value>Реклама по правилам</value>
+  </data>
+  <data name="Filtered_AdByModel" xml:space="preserve">
+    <value>Реклама по мнению модели</value>
+  </data>
+  <data name="Filtered_Skipped" xml:space="preserve">
+    <value>Отсеяно моделью</value>
+  </data>
+  <data name="Filtered_Duplicate" xml:space="preserve">
+    <value>Повтор другого поста</value>
+  </data>
+  <data name="Filtered_AlreadyPublished" xml:space="preserve">
+    <value>Уже было в недавнем выпуске</value>
+  </data>
+  <data name="FilterReason_EridInText" xml:space="preserve">
+    <value>Маркировка erid в тексте: {0}</value>
+  </data>
+  <data name="FilterReason_EridInLink" xml:space="preserve">
+    <value>erid в ссылке: {0}</value>
+  </data>
+  <data name="FilterReason_Phrase" xml:space="preserve">
+    <value>Фраза: {0}</value>
+  </data>
+  <data name="FilterReason_Link" xml:space="preserve">
+    <value>Адрес ссылки: {0}</value>
+  </data>
+  <data name="FilterReason_LinkIn" xml:space="preserve">
+    <value>Адрес ссылки: {0} в {1}</value>
+  </data>
+  <data name="FilterReason_Reply" xml:space="preserve">
+    <value>В ответе на этот пост есть erid.</value>
+  </data>
+  <data name="SettingsPage_DataTitle" xml:space="preserve">
+    <value>Данные и журнал</value>
+  </data>
+  <data name="SettingsPage_CacheDays" xml:space="preserve">
+    <value>Хранить посты, дней</value>
+  </data>
+  <data name="SettingsPage_CacheDaysHelp" xml:space="preserve">
+    <value>Посты старше удаляются из базы после сбора. Выпуски остаются.</value>
+  </data>
+  <data name="SettingsPage_DataFolder" xml:space="preserve">
+    <value>Папка данных</value>
+  </data>
+  <data name="SettingsPage_DataFolderHelp" xml:space="preserve">
+    <value>Настройки, база, журнал, ваши плагины и шаблоны. При обновлении распакуйте новую версию поверх старой — эта папка останется на месте. Чтобы перенести всё на другой компьютер, скопируйте её; ключи и вход в Telegram там придётся ввести заново.</value>
+  </data>
+  <data name="SettingsPage_LogFolder" xml:space="preserve">
+    <value>Журнал</value>
+  </data>
+  <data name="SettingsPage_LogFolderHelp" xml:space="preserve">
+    <value>По файлу на день, за последние 14 дней. Если что-то пошло не так, приложите свежий файл к сообщению об ошибке. Ключи в журнал не попадают.</value>
+  </data>
+  <data name="Welcome_StepsLabel" xml:space="preserve">
+    <value>Шаги настройки</value>
+  </data>
+  <data name="Welcome_StepLanguage" xml:space="preserve">
+    <value>Язык</value>
+  </data>
+  <data name="Welcome_StepModel" xml:space="preserve">
+    <value>Модель</value>
+  </data>
+  <data name="Welcome_StepSource" xml:space="preserve">
+    <value>Первый источник</value>
+  </data>
+  <data name="Welcome_Title" xml:space="preserve">
+    <value>Добро пожаловать в Paper AI</value>
+  </data>
+  <data name="Welcome_Intro" xml:space="preserve">
+    <value>Paper AI собирает новости из лент и каналов, отсеивает рекламу, пересказывает их с помощью языковой модели и верстает выпуск для чтения и печати. Три коротких шага — и можно собирать первый выпуск.</value>
+  </data>
+  <data name="Welcome_IssueLanguageHelp" xml:space="preserve">
+    <value>На этом языке модель пишет выпуск, на каком бы языке ни были источники.</value>
+  </data>
+  <data name="Welcome_SkipAll" xml:space="preserve">
+    <value>Пропустить настройку</value>
+  </data>
+  <data name="Welcome_Next" xml:space="preserve">
+    <value>Далее</value>
+  </data>
+  <data name="Welcome_Back" xml:space="preserve">
+    <value>Назад</value>
+  </data>
+  <data name="Welcome_Skip" xml:space="preserve">
+    <value>Пропустить</value>
+  </data>
+  <data name="Welcome_ModelTitle" xml:space="preserve">
+    <value>Языковая модель</value>
+  </data>
+  <data name="Welcome_ModelIntro" xml:space="preserve">
+    <value>Модель читает новости и пишет выпуск. Ollama работает на вашем компьютере бесплатно; OpenRouter, OpenCode и Anthropic — онлайн-сервисы, им нужен ключ. Нажмите «Проверить», чтобы убедиться, что всё работает.</value>
+  </data>
+  <data name="Welcome_ModelLater" xml:space="preserve">
+    <value>Отдельная модель для написания выпуска, рубрики, ограничения и лимиты расходов — на экране «Модель».</value>
+  </data>
+  <data name="Welcome_SourceTitle" xml:space="preserve">
+    <value>Первый источник</value>
+  </data>
+  <data name="Welcome_SourceIntro" xml:space="preserve">
+    <value>Добавьте ленту новостей: введите адрес сайта, и Paper AI найдёт его ленту. Другие источники, в том числе каналы Telegram, можно добавить потом на экране «Источники».</value>
+  </data>
+  <data name="Welcome_SkipSource" xml:space="preserve">
+    <value>Добавить источники позже</value>
+  </data>
+  <data name="SchedulePage_CloseToTray" xml:space="preserve">
+    <value>Оставаться в трее при закрытии окна</value>
+  </data>
+  <data name="SchedulePage_CloseToTrayOn" xml:space="preserve">
+    <value>Закрытое окно не останавливает Paper AI: значок остаётся в трее, расписание работает. Чтобы выйти, выберите «Выход» в меню значка.</value>
+  </data>
+  <data name="SchedulePage_CloseToTrayOff" xml:space="preserve">
+    <value>Закрытие окна завершает Paper AI. Пока программа не запущена снова, сбор по расписанию не идёт.</value>
   </data>
 </root>

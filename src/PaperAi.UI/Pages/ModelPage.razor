@@ -47,7 +47,7 @@
         <h2 class="card-title">@L["ModelPage_ContentTitle"]</h2>
         <Field Label="@L["ModelPage_IssueLanguage"]" For="issue-language" Help="@L["ModelPage_IssueLanguageHelp"]">
           <div class="language-field">
-            <input id="issue-language" class="input-short" list="issue-languages" autocomplete="off" disabled="@_saving"
+            <input id="issue-language" type="text" class="input-short" list="issue-languages" autocomplete="off" disabled="@_saving"
                    @bind:get="_issueLanguage" @bind:set="SetIssueLanguage" @bind:event="onchange" />
             <datalist id="issue-languages">
               @foreach (var lang in IssueLanguages.Suggested)

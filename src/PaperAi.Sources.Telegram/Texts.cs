@@ -26,7 +26,7 @@ internal static class Texts
         "@имя, ссылка t.me или ID канала из результатов поиска. По ID находится только канал, который аккаунт уже знает.");
 
     public static readonly LocalizedText SearchHint = LocalizedText.EnRu(
-        "A part of the channel title, @username or a t.me link. Your subscriptions come first, then public channels. Sign in on the Plugins screen first.",
+        "Part of the channel title, @username or a t.me link. Your subscriptions come first, then public channels. Sign in on the “Plugins” screen first.",
         "Часть названия канала, @имя или ссылка t.me. Сначала показываются ваши подписки, потом публичные каналы. Перед этим войдите на экране «Плагины».");
 
     public static readonly LocalizedText NotSignedIn = LocalizedText.EnRu(
@@ -38,7 +38,7 @@ internal static class Texts
         "Номер телефона аккаунта Telegram с кодом страны, например +79991234567");
 
     public static readonly LocalizedText AskCode = LocalizedText.EnRu(
-        "The code Telegram has just sent you (in the Telegram app, chat \"Telegram\")",
+        "The code Telegram has just sent you (in the Telegram app, chat “Telegram”)",
         "Код, который Telegram только что прислал (в приложении Telegram, чат «Telegram»)");
 
     public static readonly LocalizedText AskPassword = LocalizedText.EnRu(
