@@ -8,7 +8,7 @@ namespace PaperAi.Core.Llm;
 /// <param name="KeyUrl">Where to get a key.</param>
 public sealed record ProviderPreset(string Id, string Name, string BaseUrl, bool RequiresKey, string? KeyUrl);
 
-/// <summary>Known providers. Addresses are checked against provider documentation (see PLAN.md §17).</summary>
+/// <summary>Known providers. Addresses were checked against the documentation of each provider.</summary>
 public static class ProviderPresets
 {
     public const string Custom = "custom";

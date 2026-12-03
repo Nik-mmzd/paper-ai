@@ -11,7 +11,7 @@ using PaperAi.Plugins;
 
 namespace PaperAi.Core.Pipeline;
 
-/// <summary>Runs the whole pipeline: collect, filter, summarize, compose, publish (PLAN.md §5).</summary>
+/// <summary>Runs the whole pipeline: collect, filter, summarize, compose, publish.</summary>
 public sealed class RunService(
     ISettingsStore settingsStore,
     SourceRepository sources,
