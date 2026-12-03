@@ -1,0 +1,105 @@
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  test:
+    name: Check and test
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Check that the tag matches the version
+        shell: pwsh
+        run: |
+          $props = [xml](Get-Content -Raw Directory.Build.props)
+          $version = @($props.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { $_ })[0]
+          if ("v$version" -ne "${{ github.ref_name }}") {
+              throw "The tag ${{ github.ref_name }} does not match the version $version in Directory.Build.props"
+          }
+      - name: Build
+        run: dotnet build PaperAi.slnx --configuration Release
+      - name: Test
+        run: dotnet test --solution PaperAi.slnx --configuration Release --no-build
+
+  package:
+    name: Package ${{ matrix.runtime }}
+    needs: test
+    strategy:
+      matrix:
+        include:
+          - { runtime: win-x64, os: windows-latest }
+          - { runtime: win-arm64, os: windows-latest }
+          - { runtime: linux-x64, os: ubuntu-latest }
+          - { runtime: linux-arm64, os: ubuntu-latest }
+          # Built on macOS, where the SDK signs the program with the system's own codesign.
+          - { runtime: osx-x64, os: macos-latest }
+          - { runtime: osx-arm64, os: macos-latest }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Publish
+        shell: pwsh
+        env:
+          # Optional default Telegram keys: builds without these secrets simply have none.
+          PAPERAI_TELEGRAM_API_ID: ${{ secrets.PAPERAI_TELEGRAM_API_ID }}
+          PAPERAI_TELEGRAM_API_HASH: ${{ secrets.PAPERAI_TELEGRAM_API_HASH }}
+        run: ./build/publish.ps1 -Runtime ${{ matrix.runtime }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.runtime }}
+          path: |
+            artifacts/PaperAi-*-${{ matrix.runtime }}.zip
+            artifacts/PaperAi-*-${{ matrix.runtime }}.tar.gz
+            artifacts/PaperAi-*-${{ matrix.runtime }}.*.sha256
+          if-no-files-found: error
+          # The archives are compressed already.
+          compression-level: 0
+
+  release:
+    name: Publish the release
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Create the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        working-directory: dist
+        run: |
+          {
+            echo "How to download, check and start Paper AI on Windows, Linux and macOS: see the [README](https://github.com/${GITHUB_REPOSITORY}/blob/${TAG}/README.md)."
+            echo
+            echo "SHA-256 checksums:"
+            echo
+            echo '```'
+            for file in *.sha256; do cat "$file"; echo; done
+            echo '```'
+          } > ../notes.md
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Paper AI ${TAG#v}" --notes-file ../notes.md \
+            *.zip *.tar.gz *.sha256

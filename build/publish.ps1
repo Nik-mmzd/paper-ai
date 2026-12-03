@@ -6,8 +6,8 @@
     Publishes the application for one runtime without trimming (trimming breaks plugin loading), adds the bundled
     Telegram plugin, templates, documentation and licences, and packs everything with a single PaperAi folder inside:
 
-      win-x64, win-arm64          the desktop application (PaperAi.App)  -> artifacts\PaperAi-<version>-<runtime>.zip
-      linux-*, osx-*              the web mode (PaperAi.Web)              -> artifacts\PaperAi-<version>-<runtime>.tar.gz
+      win-x64, win-arm64          the desktop application (PaperAi.App)  -> artifacts/PaperAi-<version>-<runtime>.zip
+      linux-*, osx-*              the web mode (PaperAi.Web)              -> artifacts/PaperAi-<version>-<runtime>.tar.gz
 
     Linux and macOS archives are tar.gz because zip does not keep the executable permission of the program. The data
     folder is not part of the archive, so a new version can be unpacked over an old one.
@@ -33,7 +33,7 @@ $version = @($props.Project.PropertyGroup | ForEach-Object { $_.Version } | Wher
 if (-not $version) { throw "No <Version> in Directory.Build.props" }
 
 $desktop = $Runtime.StartsWith("win-")
-$project = if ($desktop) { "src\PaperAi.App\PaperAi.App.csproj" } else { "src\PaperAi.Web\PaperAi.Web.csproj" }
+$project = if ($desktop) { "src/PaperAi.App/PaperAi.App.csproj" } else { "src/PaperAi.Web/PaperAi.Web.csproj" }
 $executable = if ($desktop) { "PaperAi.exe" } else { "PaperAi" }
 $extension = if ($desktop) { ".zip" } else { ".tar.gz" }
 
@@ -49,6 +49,8 @@ if (Test-Path "$archive.sha256") { Remove-Item -Force "$archive.sha256" }
 
 $keys = if ($env:PAPERAI_TELEGRAM_API_ID -and $env:PAPERAI_TELEGRAM_API_HASH) { "yes" } else { "no" }
 Write-Host "Publishing Paper AI $version for $Runtime from $project (default Telegram keys: $keys)"
+# The Windows application can be built on Linux and macOS too (CI), with the Windows targeting packs.
+$windowsTargeting = if ($desktop -and -not $IsWindows) { "-p:EnableWindowsTargeting=true" } else { "-p:EnableWindowsTargeting=false" }
 
 dotnet publish (Join-Path $root $project) `
     --configuration Release `
@@ -60,7 +62,8 @@ dotnet publish (Join-Path $root $project) `
     -p:PublishReadyToRun=true `
     -p:DebugType=embedded `
     -p:PublishDocumentationFiles=false `
-    -p:PublishReferencesDocumentationFiles=false
+    -p:PublishReferencesDocumentationFiles=false `
+    $windowsTargeting
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed with exit code $LASTEXITCODE" }
 
 foreach ($file in "README.md", "README.ru.md", "COPYING", "COPYING.LESSER", "THIRD-PARTY-NOTICES.md") {
@@ -68,13 +71,13 @@ foreach ($file in "README.md", "README.ru.md", "COPYING", "COPYING.LESSER", "THI
 }
 
 # What a portable copy must contain to start and to load the bundled plugin.
-$required = @($executable, "plugins\Telegram\PaperAi.Sources.Telegram.dll", "plugins\Telegram\plugin.json",
-    "templates\newspaper\template.html", "templates\digest\template.html", "docs\telegram-keys.ru.md")
-if (-not $desktop) { $required += "wwwroot\_framework" }
+$required = @($executable, "plugins/Telegram/PaperAi.Sources.Telegram.dll", "plugins/Telegram/plugin.json",
+    "templates/newspaper/template.html", "templates/digest/template.html", "docs/telegram-keys.ru.md", "docs/user-guide.en.md")
+if (-not $desktop) { $required += "wwwroot/_framework" }
 foreach ($path in $required) {
     if (-not (Test-Path (Join-Path $app $path))) { throw "Missing in the published folder: $path" }
 }
-foreach ($unwanted in "data", "plugins\Telegram\PaperAi.Plugin.Abstractions.dll") {
+foreach ($unwanted in "data", "plugins/Telegram/PaperAi.Plugin.Abstractions.dll") {
     if (Test-Path (Join-Path $app $unwanted)) { throw "Must not be in the published folder: $unwanted" }
 }
 

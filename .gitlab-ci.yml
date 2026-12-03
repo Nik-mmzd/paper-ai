@@ -1,0 +1,74 @@
+# Release archives for Windows x64 and Linux x64, built when a version tag (v1.2.3) is pushed. Both are built on a
+# Linux runner: the Windows application builds there with the Windows targeting packs. Archives go to the generic package
+# registry of the project and are linked from the release.
+
+workflow:
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
+
+variables:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+
+stages:
+  - package
+  - release
+
+.package:
+  stage: package
+  image: mcr.microsoft.com/dotnet/sdk:10.0
+  before_script:
+    # global.json pins the SDK feature band; install it when the image has another one.
+    - |
+      if ! dotnet --version > /dev/null 2>&1; then
+        curl --fail --silent --show-error --location https://dot.net/v1/dotnet-install.sh --output /tmp/dotnet-install.sh
+        bash /tmp/dotnet-install.sh --jsonfile global.json --install-dir /usr/share/dotnet
+      fi
+    - dotnet --version
+  script:
+    - pwsh build/publish.ps1 -Runtime "$RUNTIME"
+    - |
+      version="${CI_COMMIT_TAG#v}"
+      for file in artifacts/PaperAi-*-"$RUNTIME".zip artifacts/PaperAi-*-"$RUNTIME".tar.gz artifacts/PaperAi-*-"$RUNTIME".*.sha256; do
+        [ -f "$file" ] || continue
+        curl --fail --silent --show-error --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file "$file" \
+          "$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/paper-ai/$version/$(basename "$file")"
+      done
+  artifacts:
+    paths:
+      - artifacts/*.zip
+      - artifacts/*.tar.gz
+      - artifacts/*.sha256
+    expire_in: 1 week
+
+package:win-x64:
+  extends: .package
+  variables:
+    RUNTIME: win-x64
+
+package:linux-x64:
+  extends: .package
+  variables:
+    RUNTIME: linux-x64
+
+release:
+  stage: release
+  image: registry.gitlab.com/gitlab-org/release-cli:latest
+  needs:
+    - package:win-x64
+    - package:linux-x64
+  script:
+    - |
+      version="${CI_COMMIT_TAG#v}"
+      packages="$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/paper-ai/$version"
+      notes="How to download, check and start Paper AI: see README.md.
+
+      SHA-256 checksums:
+
+      $(for file in artifacts/*.sha256; do cat "$file"; echo; done)"
+      set --
+      for file in artifacts/*.zip artifacts/*.tar.gz; do
+        name="$(basename "$file")"
+        set -- "$@" --assets-link "{\"name\":\"$name\",\"url\":\"$packages/$name\",\"link_type\":\"package\"}"
+      done
+      release-cli create --name "Paper AI $version" --tag-name "$CI_COMMIT_TAG" --description "$notes" "$@"
