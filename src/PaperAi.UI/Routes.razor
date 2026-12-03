@@ -1,5 +1,11 @@
 <Router AppAssembly="typeof(Routes).Assembly">
   <Found Context="routeData">
-    <RouteView RouteData="routeData" />
+    <RouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)" />
   </Found>
+  <NotFound>
+    <LayoutView Layout="typeof(MainLayout)">
+      <h1>@L["NotFound_Title"]</h1>
+      <p><a href="">@L["NotFound_Back"]</a></p>
+    </LayoutView>
+  </NotFound>
 </Router>

@@ -2,5 +2,25 @@
 @using Microsoft.AspNetCore.Components.Forms
 @using Microsoft.AspNetCore.Components.Routing
 @using Microsoft.AspNetCore.Components.Web
+@using Microsoft.Extensions.DependencyInjection
 @using Microsoft.Extensions.Localization
+@using Microsoft.Extensions.Logging
+@using PaperAi.Core.Issues
+@using PaperAi.Core.Llm
+@using PaperAi.Core.Output
+@using PaperAi.Core.Paths
+@using PaperAi.Core.Pipeline
+@using PaperAi.Core.Platform
+@using PaperAi.Core.Settings
+@using PaperAi.Core.Sources
+@using PaperAi.Core.Storage
+@using PaperAi.Plugins
 @using PaperAi.UI
+@using PaperAi.UI.Components
+@using PaperAi.UI.Forms
+@using PaperAi.UI.Layout
+@using PaperAi.UI.Resources
+@using PaperAi.UI.Runs
+@inject IStringLocalizer<Strings> L
+@inject UiLanguage Lang
+@inject UiFormat Fmt

@@ -33,14 +33,17 @@ public sealed class RunService(
     /// <summary>Whether a run is in progress.</summary>
     public bool IsRunning => _gate.CurrentCount == 0;
 
-    /// <summary>Runs once. Only one run may be active; a second call throws <see cref="InvalidOperationException"/>.</summary>
+    /// <summary>
+    /// Runs once on the thread pool, so a caller on a UI thread stays responsive. Only one run may be active;
+    /// a second call throws <see cref="InvalidOperationException"/>.
+    /// </summary>
     public async Task<RunOutcome> RunAsync(RunOptions options, IProgress<RunProgress>? progress, CancellationToken ct)
     {
         if (!await _gate.WaitAsync(0, ct))
             throw new InvalidOperationException("A run is already in progress.");
         try
         {
-            return await RunCoreAsync(options, progress, ct);
+            return await Task.Run(() => RunCoreAsync(options, progress, ct), ct);
         }
         finally
         {

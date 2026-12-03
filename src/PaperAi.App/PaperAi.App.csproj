@@ -7,7 +7,15 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>PaperAi</AssemblyName>
     <RootNamespace>PaperAi.App</RootNamespace>
+    <!-- Source-generated P/Invoke (LibraryImport) for the title bar theme. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Built from assets/icon by assets/icon/build-icon.ps1. -->
+    <ApplicationIcon>Assets\paperai.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\paperai.ico" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\PaperAi.Core\PaperAi.Core.csproj" />

@@ -1,0 +1,39 @@
+@* Compact run state for the sidebar: visible on every screen while a run is in progress or its result is unread. *@
+@implements IDisposable
+@inject RunCoordinator Runs
+
+@if (Runs.IsRunning)
+{
+  var progress = Runs.Progress;
+  <a class="run-indicator running" href="" title="@L["RunIndicator_Open"]">
+    <span class="run-indicator-title">
+      <span class="spinner" aria-hidden="true"></span>
+      @(Runs.IsCancelling ? L["Run_Stopping"] : L["RunIndicator_Running"])
+    </span>
+    <span class="run-indicator-stage">
+      @(progress is null ? L["RunStage_Starting"] : RunText.Stage(L, progress.Stage))
+      @if (progress is { Total: > 0 })
+      {
+        <span class="run-indicator-count">@progress.Done / @progress.Total</span>
+      }
+    </span>
+    <ProgressBar Done="progress?.Done ?? 0" Total="progress?.Total ?? 0" />
+  </a>
+}
+else if (Runs.LastOutcome is { } outcome)
+{
+  var message = RunText.Describe(L, outcome);
+  <a class="run-indicator done notice-@message.Kind.ToString().ToLowerInvariant()" href="" title="@message.Text">
+    <span class="run-indicator-title">@L["RunIndicator_Finished"]</span>
+    <span class="run-indicator-stage">@RunText.Short(L, outcome)</span>
+  </a>
+}
+
+@code {
+    protected override void OnInitialized() => Runs.Changed += OnRunChanged;
+
+    private void OnRunChanged() => _ = InvokeAsync(StateHasChanged);
+
+    /// <inheritdoc />
+    public void Dispose() => Runs.Changed -= OnRunChanged;
+}

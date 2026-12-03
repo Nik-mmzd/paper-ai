@@ -72,6 +72,7 @@ public sealed class OpenAiCompatibleClient : ILlmClient
     public async Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken ct)
     {
         var rateLimitRetries = 0;
+        var timeoutRetries = 0;
         while (true)
         {
             var mode = _formatMode;
@@ -117,6 +118,20 @@ public sealed class OpenAiCompatibleClient : ILlmClient
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             {
+                // A local server (Ollama) answers one request at a time; queued requests time out. Lower the
+                // parallelism and try again; give up when already at one request and the retry timed out too.
+                if (_limiter.Reduce())
+                {
+                    _logger.LogWarning("The model did not answer in time; parallel requests lowered to {Limit}", _limiter.Limit);
+                    continue;
+                }
+
+                if (timeoutRetries++ == 0)
+                {
+                    _logger.LogWarning("The model did not answer in time; retrying once");
+                    continue;
+                }
+
                 throw new LlmException($"The model did not answer within {_options.RequestTimeout.TotalSeconds:F0} s.");
             }
             catch (HttpRequestException e)

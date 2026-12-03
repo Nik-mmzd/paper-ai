@@ -1,0 +1,42 @@
+@* A labelled form row with an optional hint and error. *@
+<div class="field@(Error is null ? "" : " has-error")">
+  @if (!string.IsNullOrEmpty(Label))
+  {
+    <label class="field-label" for="@For">
+      @Label
+      @if (Required)
+      {
+        <span class="field-required" title="@L["Field_Required"]">*</span>
+      }
+    </label>
+  }
+  @ChildContent
+  @if (Error is not null)
+  {
+    <div class="field-error" role="alert">@Error</div>
+  }
+  @if (!string.IsNullOrEmpty(Help))
+  {
+    <div class="field-help">@Help</div>
+  }
+</div>
+
+@code {
+    /// <summary>Label text.</summary>
+    [Parameter] public string? Label { get; set; }
+
+    /// <summary>Identifier of the input the label belongs to.</summary>
+    [Parameter] public string? For { get; set; }
+
+    /// <summary>Hint shown under the input.</summary>
+    [Parameter] public string? Help { get; set; }
+
+    /// <summary>Error shown under the input.</summary>
+    [Parameter] public string? Error { get; set; }
+
+    /// <summary>Marks the field as required.</summary>
+    [Parameter] public bool Required { get; set; }
+
+    /// <summary>The input.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

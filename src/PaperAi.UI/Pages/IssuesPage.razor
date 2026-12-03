@@ -1,0 +1,115 @@
+@page "/"
+@inject IssueRepository IssueStore
+@inject SourceRepository SourceStore
+@inject ISettingsStore SettingsStore
+@inject ILogger<IssuesPage> Logger
+
+<div class="page page-fill issues-page">
+  <header class="page-header">
+    <h1>@L["Issues_Title"]</h1>
+  </header>
+
+  <CollectCard OnIssueCreated="OnIssueCreatedAsync" />
+
+  @if (_loadError is not null)
+  {
+    <Notice Kind="_loadError.Kind" Text="@_loadError.Text" Detail="@_loadError.Detail" />
+  }
+  else if (!_loaded)
+  {
+    <div class="preview-loading"><span class="spinner" aria-hidden="true"></span>@L["Common_Loading"]</div>
+  }
+  else if (_issues.Count == 0)
+  {
+    <div class="empty-state">
+      <Icon Name="issues" Class="empty-icon" />
+      <h2>@L["Issues_EmptyTitle"]</h2>
+      @if (!_hasSources)
+      {
+        <p>@L["Issues_EmptyNoSources"]</p>
+        <a class="btn btn-primary" href="sources/new"><Icon Name="plus" />@L["Sources_Add"]</a>
+      }
+      else if (!_hasModel)
+      {
+        <p>@L["Issues_EmptyNoModel"]</p>
+        <a class="btn btn-primary" href="model"><Icon Name="model" />@L["Issues_EmptyModelLink"]</a>
+      }
+      else
+      {
+        <p>@L["Issues_EmptyReady"]</p>
+      }
+    </div>
+  }
+  else
+  {
+    <div class="issues-workspace">
+      <IssueList Issues="_issues" SelectedId="_selected?.Id" OnSelect="Select" />
+      @if (_selected is not null)
+      {
+        <IssuePreview Issue="_selected" OnFilesChanged="ReloadSelectedAsync" />
+      }
+    </div>
+  }
+</div>
+
+@code {
+    private const int ListLimit = 200;
+
+    private IReadOnlyList<IssueSummary> _issues = [];
+    private IssueSummary? _selected;
+    private bool _loaded;
+    private bool _hasSources = true;
+    private bool _hasModel = true;
+    private UiMessage? _loadError;
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync() => await LoadAsync(null);
+
+    private async Task LoadAsync(long? selectId)
+    {
+        try
+        {
+            _issues = await IssueStore.ListAsync(ListLimit, CancellationToken.None);
+            _selected = _issues.FirstOrDefault(i => i.Id == (selectId ?? _selected?.Id)) ?? _issues.FirstOrDefault();
+            if (_issues.Count == 0)
+            {
+                _hasSources = (await SourceStore.ListAsync(CancellationToken.None)).Count > 0;
+                var cheap = SettingsStore.Get().Model.Cheap;
+                _hasModel = !string.IsNullOrWhiteSpace(cheap.BaseUrl) && !string.IsNullOrWhiteSpace(cheap.Model);
+            }
+
+            _loadError = null;
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Could not load issues");
+            _loadError = UiMessage.FromException(L["Issues_LoadFailed"], e);
+        }
+        finally
+        {
+            _loaded = true;
+        }
+    }
+
+    private void Select(long id) => _selected = _issues.FirstOrDefault(i => i.Id == id) ?? _selected;
+
+    private Task OnIssueCreatedAsync(long id) => LoadAsync(id);
+
+    private async Task ReloadSelectedAsync()
+    {
+        if (_selected is null)
+            return;
+        try
+        {
+            if (await IssueStore.GetSummaryAsync(_selected.Id, CancellationToken.None) is { } fresh)
+            {
+                _issues = _issues.Select(i => i.Id == fresh.Id ? fresh : i).ToList();
+                _selected = fresh;
+            }
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Could not reload issue {IssueId}", _selected.Id);
+        }
+    }
+}

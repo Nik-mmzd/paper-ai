@@ -1,0 +1,224 @@
+@* "Collect now": choice of the period, progress with cancellation, the result of the last run. *@
+@implements IDisposable
+@inject RunCoordinator Runs
+@inject RunRepository RunLog
+@inject SourceRepository SourceStore
+@inject ISettingsStore SettingsStore
+@inject TimeProvider Time
+@inject ILogger<CollectCard> Logger
+
+<section class="card collect-card" aria-label="@L["Collect_Title"]">
+  @if (Runs.IsRunning)
+  {
+    var progress = Runs.Progress;
+    <div class="collect-running">
+      <div class="collect-status">
+        <span class="spinner" aria-hidden="true"></span>
+        <strong>@(Runs.IsCancelling ? L["Run_Stopping"] : progress is null ? L["RunStage_Starting"] : RunText.Stage(L, progress.Stage))</strong>
+        @if (progress is { Total: > 0 } && !Runs.IsCancelling)
+        {
+          <span class="muted">@L["Run_Progress", progress.Done, progress.Total]</span>
+        }
+      </div>
+      <ProgressBar Done="progress?.Done ?? 0" Total="progress?.Total ?? 0" />
+      <div class="collect-actions">
+        <span class="muted small collect-detail">@progress?.Detail</span>
+        <button type="button" class="btn" disabled="@Runs.IsCancelling" @onclick="Runs.Cancel">
+          <Icon Name="stop" />@L["Run_Cancel"]
+        </button>
+      </div>
+    </div>
+  }
+  else
+  {
+    <div class="collect-options" role="radiogroup" aria-label="@L["Collect_Title"]">
+      <label class="radio">
+        <input type="radio" name="collect-mode" checked="@(_mode == RunMode.SinceLastRun)" @onchange="() => SetMode(RunMode.SinceLastRun)" />
+        <span>@L["Collect_SinceLast"]</span>
+      </label>
+      <label class="radio">
+        <input type="radio" name="collect-mode" checked="@(_mode == RunMode.Period)" @onchange="() => SetMode(RunMode.Period)" />
+        <span>@L["Collect_Period"]</span>
+      </label>
+    </div>
+    @if (_mode == RunMode.Period)
+    {
+      <div class="collect-period">
+        <Field Label="@L["Collect_From"]" For="collect-from">
+          <input id="collect-from" type="datetime-local" @bind="_from" @bind:format="yyyy-MM-ddTHH:mm" />
+        </Field>
+        <Field Label="@L["Collect_To"]" For="collect-to">
+          <input id="collect-to" type="datetime-local" @bind="_to" @bind:format="yyyy-MM-ddTHH:mm" />
+        </Field>
+      </div>
+    }
+    <div class="collect-actions">
+      <button type="button" class="btn btn-primary" disabled="@_starting" @onclick="StartAsync">
+        <Icon Name="play" />@L["Collect_Start"]
+      </button>
+      @if (_lastRun is { } last)
+      {
+        <span class="muted small" title="@last.Error">
+          @L["LastRun_Label", Fmt.DateTime(last.StartedAt)] @RunText.Status(L, last)
+        </span>
+      }
+    </div>
+  }
+
+  @if (_problem == Problem.NoSources)
+  {
+    <Notice Kind="NoticeKind.Warning" OnClose="ClearProblem">
+      <div class="notice-text">@L["Collect_NoSources"] <a href="sources/new">@L["Collect_NoSourcesLink"]</a></div>
+    </Notice>
+  }
+  else if (_problem == Problem.NoModel)
+  {
+    <Notice Kind="NoticeKind.Warning" OnClose="ClearProblem">
+      <div class="notice-text">@L["Collect_NoModel"] <a href="model">@L["Collect_NoModelLink"]</a></div>
+    </Notice>
+  }
+  else if (_message is not null)
+  {
+    <Notice Kind="_message.Kind" Text="@_message.Text" Detail="@_message.Detail" OnClose="ClearProblem" />
+  }
+
+  @if (!Runs.IsRunning && Runs.LastOutcome is { } outcome)
+  {
+    var result = RunText.Describe(L, outcome);
+    <Notice Kind="result.Kind" Text="@result.Text" Detail="@result.Detail" OnClose="Runs.ClearOutcome" />
+  }
+</section>
+
+@code {
+    private enum Problem
+    {
+        None,
+        NoSources,
+        NoModel,
+    }
+
+    private RunMode _mode = RunMode.SinceLastRun;
+    private DateTime _from;
+    private DateTime _to;
+    private bool _starting;
+    private bool _wasRunning;
+    private Problem _problem;
+    private UiMessage? _message;
+    private RunRecord? _lastRun;
+
+    /// <summary>Called after a run created an issue, with its id.</summary>
+    [Parameter] public EventCallback<long> OnIssueCreated { get; set; }
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        var now = Fmt.Local(Time.GetUtcNow()).DateTime;
+        _to = TrimToMinute(now);
+        _from = _to.AddHours(-24);
+        _wasRunning = Runs.IsRunning;
+        Runs.Changed += OnRunChanged;
+        await LoadLastRunAsync();
+    }
+
+    private void SetMode(RunMode mode)
+    {
+        _mode = mode;
+        _message = null;
+    }
+
+    private void ClearProblem()
+    {
+        _problem = Problem.None;
+        _message = null;
+    }
+
+    private async Task StartAsync()
+    {
+        ClearProblem();
+        _starting = true;
+        try
+        {
+            var sources = await SourceStore.ListAsync(CancellationToken.None);
+            if (!sources.Any(s => s.Enabled))
+            {
+                _problem = Problem.NoSources;
+                return;
+            }
+
+            var model = SettingsStore.Get().Model.Cheap;
+            if (string.IsNullOrWhiteSpace(model.BaseUrl) || string.IsNullOrWhiteSpace(model.Model))
+            {
+                _problem = Problem.NoModel;
+                return;
+            }
+
+            var options = new RunOptions(RunTrigger.Manual);
+            if (_mode == RunMode.Period)
+            {
+                var from = ToOffset(_from);
+                var to = ToOffset(_to);
+                if (from >= to)
+                {
+                    _message = new UiMessage(NoticeKind.Warning, L["Collect_PeriodInvalid"]);
+                    return;
+                }
+
+                options = new RunOptions(RunTrigger.Manual, RunMode.Period, from, to);
+            }
+
+            Runs.ClearOutcome();
+            if (!Runs.TryStart(options))
+                _message = new UiMessage(NoticeKind.Info, L["Collect_AlreadyRunning"]);
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Could not start a run");
+            _message = UiMessage.FromException(L["Collect_StartFailed"], e);
+        }
+        finally
+        {
+            _starting = false;
+        }
+    }
+
+    private void OnRunChanged() => _ = InvokeAsync(HandleRunChangedAsync);
+
+    private async Task HandleRunChangedAsync()
+    {
+        var running = Runs.IsRunning;
+        if (_wasRunning && !running)
+        {
+            await LoadLastRunAsync();
+            if (Runs.LastOutcome is { IssueId: { } issueId })
+                await OnIssueCreated.InvokeAsync(issueId);
+        }
+
+        _wasRunning = running;
+        StateHasChanged();
+    }
+
+    private async Task LoadLastRunAsync()
+    {
+        try
+        {
+            _lastRun = (await RunLog.ListAsync(1, CancellationToken.None)).FirstOrDefault();
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Could not read the run log");
+            _lastRun = null;
+        }
+    }
+
+    private DateTimeOffset ToOffset(DateTime local)
+    {
+        var unspecified = DateTime.SpecifyKind(local, DateTimeKind.Unspecified);
+        return new DateTimeOffset(unspecified, Time.LocalTimeZone.GetUtcOffset(unspecified));
+    }
+
+    private static DateTime TrimToMinute(DateTime value) =>
+        new(value.Year, value.Month, value.Day, value.Hour, value.Minute, 0, DateTimeKind.Unspecified);
+
+    /// <inheritdoc />
+    public void Dispose() => Runs.Changed -= OnRunChanged;
+}

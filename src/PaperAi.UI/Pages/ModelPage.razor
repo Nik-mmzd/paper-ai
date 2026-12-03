@@ -1,0 +1,222 @@
+@page "/model"
+@inject ISettingsStore SettingsStore
+@inject ISecretStore Secrets
+@inject ILogger<ModelPage> Logger
+
+<div class="page page-narrow">
+  <header class="page-header">
+    <h1>@L["ModelPage_Title"]</h1>
+  </header>
+  <p class="page-intro">@L["ModelPage_Intro"]</p>
+
+  @if (_loadError is not null)
+  {
+    <Notice Kind="_loadError.Kind" Text="@_loadError.Text" Detail="@_loadError.Detail" />
+  }
+  else if (_cheap is null || _strong is null)
+  {
+    <div class="preview-loading"><span class="spinner" aria-hidden="true"></span>@L["Common_Loading"]</div>
+  }
+  else
+  {
+    <form @onsubmit="SaveAsync" @onsubmit:preventDefault="true">
+      <section class="card">
+        <h2 class="card-title">@L["ModelPage_CheapTitle"]</h2>
+        <p class="card-help">@L["ModelPage_CheapHelp"]</p>
+        <ModelProfileEditor @ref="_cheapEditor" Draft="_cheap" IdPrefix="cheap" Disabled="_saving" OnChanged="MarkChanged" />
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">@L["ModelPage_StrongTitle"]</h2>
+        <p class="card-help">@L["ModelPage_StrongHelp"]</p>
+        <div class="field">
+          <label class="check">
+            <input type="checkbox" @bind="_strongSame" @bind:after="MarkChanged" disabled="@_saving" />
+            <span>@L["ModelPage_StrongSame"]</span>
+          </label>
+        </div>
+        @if (!_strongSame)
+        {
+          <ModelProfileEditor @ref="_strongEditor" Draft="_strong" IdPrefix="strong" Disabled="_saving" OnChanged="MarkChanged" />
+        }
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">@L["ModelPage_ContentTitle"]</h2>
+        <Field Label="@L["ModelPage_IssueLanguage"]" For="issue-language" Help="@L["ModelPage_IssueLanguageHelp"]">
+          <select id="issue-language" class="input-short" disabled="@_saving" @bind:get="_issueLanguage" @bind:set="SetIssueLanguage">
+            <option value="ru">@L["Language_ru"]</option>
+            <option value="en">@L["Language_en"]</option>
+            @if (_issueLanguage is not ("ru" or "en"))
+            {
+              <option value="@_issueLanguage">@_issueLanguage</option>
+            }
+          </select>
+        </Field>
+        <Field Label="@L["ModelPage_Rubrics"]" For="rubrics" Help="@L["ModelPage_RubricsHelp"]" Error="@_rubricsError">
+          <textarea id="rubrics" rows="10" disabled="@_saving" @bind="_rubrics" @bind:event="oninput" @bind:after="MarkChanged"></textarea>
+        </Field>
+        <Field Label="@L["ModelPage_Instructions"]" For="instructions" Help="@L["ModelPage_InstructionsHelp"]">
+          <textarea id="instructions" rows="7" disabled="@_saving" @bind="_instructions" @bind:event="oninput" @bind:after="MarkChanged"></textarea>
+        </Field>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">@L["ModelPage_LimitsTitle"]</h2>
+        <p class="card-help">@L["ModelPage_LimitsHelp"]</p>
+        <div class="limits-grid">
+          <NumberField Id="limit-per-source" Label="@L["Limit_PerSource"]" Help="@L["Limit_PerSourceHelp"]" Min="1" Max="10000"
+                       @bind-Value="_perSource" @bind-Value:after="MarkChanged" Disabled="_saving" />
+          <NumberField Id="limit-per-run" Label="@L["Limit_PerRun"]" Help="@L["Limit_PerRunHelp"]" Min="1" Max="100000"
+                       @bind-Value="_perRun" @bind-Value:after="MarkChanged" Disabled="_saving" />
+          <NumberField Id="limit-text" Label="@L["Limit_TextChars"]" Help="@L["Limit_TextCharsHelp"]" Min="200" Max="200000"
+                       @bind-Value="_textChars" @bind-Value:after="MarkChanged" Disabled="_saving" />
+          <NumberField Id="limit-parallel" Label="@L["Limit_Parallel"]" Help="@L["Limit_ParallelHelp"]" Min="1" Max="64"
+                       @bind-Value="_parallel" @bind-Value:after="MarkChanged" Disabled="_saving" />
+          <NumberField Id="limit-lookback" Label="@L["Limit_Lookback"]" Help="@L["Limit_LookbackHelp"]" Min="1" Max="8760"
+                       @bind-Value="_lookback" @bind-Value:after="MarkChanged" Disabled="_saving" />
+          <NumberField Id="limit-thread" Label="@L["Limit_ThreadDepth"]" Help="@L["Limit_ThreadDepthHelp"]" Min="0" Max="20"
+                       @bind-Value="_threadDepth" @bind-Value:after="MarkChanged" Disabled="_saving" />
+          <NumberField Id="limit-memory" Label="@L["Limit_Memory"]" Help="@L["Limit_MemoryHelp"]" Min="0" Max="365"
+                       @bind-Value="_memoryDays" @bind-Value:after="MarkChanged" Disabled="_saving" />
+        </div>
+      </section>
+
+      <SaveBar Saving="_saving" Dirty="IsDirty" Message="_saveMessage" OnDismiss="() => _saveMessage = null" />
+    </form>
+  }
+</div>
+
+@code {
+    private ModelProfileDraft? _cheap;
+    private ModelProfileDraft? _strong;
+    private ModelProfileEditor? _cheapEditor;
+    private ModelProfileEditor? _strongEditor;
+    private bool _strongSame;
+    private string _issueLanguage = "en";
+    private string _rubrics = "";
+    private string _instructions = "";
+    private int _perSource;
+    private int _perRun;
+    private int _textChars;
+    private int _parallel;
+    private int _lookback;
+    private int _threadDepth;
+    private int _memoryDays;
+    private string _savedSnapshot = "";
+    private string? _rubricsError;
+    private bool _saving;
+    private UiMessage? _saveMessage;
+    private UiMessage? _loadError;
+
+    private bool IsDirty => _cheap is not null && Snapshot() != _savedSnapshot;
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await LoadAsync();
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Could not load the model settings");
+            _loadError = UiMessage.FromException(L["Settings_LoadFailed"], e);
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        var s = SettingsStore.Get();
+        var m = s.Model;
+        _cheap = new ModelProfileDraft(ModelSettings.CheapProfileName, m.Cheap, await HasKeyAsync(ModelSettings.CheapProfileName));
+        _strong = new ModelProfileDraft(ModelSettings.StrongProfileName, m.Strong, await HasKeyAsync(ModelSettings.StrongProfileName));
+        _strongSame = m.StrongSameAsCheap;
+        _issueLanguage = m.IssueLanguage;
+        _rubrics = TextLines.Join(m.Rubrics);
+        _instructions = m.EditorialInstructions;
+        _parallel = m.MaxParallelRequests;
+        var c = s.Collection;
+        _perSource = c.MaxItemsPerSource;
+        _perRun = c.MaxItemsPerRun;
+        _textChars = c.MaxTextChars;
+        _lookback = c.LookbackHours;
+        _threadDepth = c.ThreadDepth;
+        _memoryDays = c.DedupMemoryDays;
+        _savedSnapshot = Snapshot();
+    }
+
+    private async Task<bool> HasKeyAsync(string profileName) =>
+        !string.IsNullOrEmpty(await Secrets.GetAsync(ModelSettings.ApiKeySecretName(profileName), CancellationToken.None));
+
+    private void MarkChanged() => _saveMessage = null;
+
+    /// <summary>Switching the issue language also switches untouched default rubrics and instructions.</summary>
+    private void SetIssueLanguage(string? value)
+    {
+        var previous = _issueLanguage;
+        _issueLanguage = string.IsNullOrWhiteSpace(value) ? previous : value;
+        if (_issueLanguage == previous)
+            return;
+        if (TextLines.SameLines(_rubrics, DefaultContent.Rubrics(previous)))
+            _rubrics = TextLines.Join(DefaultContent.Rubrics(_issueLanguage));
+        if (TextLines.SameText(_instructions, DefaultContent.EditorialInstructions(previous)))
+            _instructions = DefaultContent.EditorialInstructions(_issueLanguage);
+        MarkChanged();
+    }
+
+    private async Task SaveAsync()
+    {
+        _saveMessage = null;
+        _rubricsError = TextLines.Split(_rubrics).Count == 0 ? L["ModelPage_RubricsMissing"].Value : null;
+        var cheapOk = _cheapEditor?.Validate(requireModel: false) ?? true;
+        var strongOk = _strongSame || (_strongEditor?.Validate(requireModel: false) ?? true);
+        if (_rubricsError is not null || !cheapOk || !strongOk)
+        {
+            _saveMessage = new UiMessage(NoticeKind.Warning, L["Common_FixErrors"]);
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            var s = SettingsStore.Get();
+            var m = s.Model;
+            m.Cheap = _cheap!.ToProfile();
+            m.Strong = _strong!.ToProfile();
+            m.StrongSameAsCheap = _strongSame;
+            m.IssueLanguage = _issueLanguage;
+            m.Rubrics = TextLines.Split(_rubrics);
+            m.EditorialInstructions = _instructions.Trim();
+            m.MaxParallelRequests = _parallel;
+            var c = s.Collection;
+            c.MaxItemsPerSource = _perSource;
+            c.MaxItemsPerRun = _perRun;
+            c.MaxTextChars = _textChars;
+            c.LookbackHours = _lookback;
+            c.ThreadDepth = _threadDepth;
+            c.DedupMemoryDays = _memoryDays;
+            await SettingsStore.SaveAsync(s, CancellationToken.None);
+
+            await _cheap.SaveKeyAsync(Secrets, CancellationToken.None);
+            if (!_strongSame)
+                await _strong.SaveKeyAsync(Secrets, CancellationToken.None);
+
+            await LoadAsync();
+            _saveMessage = new UiMessage(NoticeKind.Success, L["Common_Saved"]);
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Could not save the model settings");
+            _saveMessage = UiMessage.FromException(L["Settings_SaveFailed"], e);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private string Snapshot() => string.Join('\u001e',
+        _cheap?.Snapshot(), _strong?.Snapshot(), _strongSame, _issueLanguage, TextLines.Join(TextLines.Split(_rubrics)), _instructions.Trim(),
+        _perSource, _perRun, _textChars, _parallel, _lookback, _threadDepth, _memoryDays);
+}

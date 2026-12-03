@@ -1,0 +1,217 @@
+@page "/sources"
+@inject SourceRepository SourceStore
+@inject ISourceCatalog Catalog
+@inject ISecretStore Secrets
+@inject ILogger<SourcesPage> Logger
+
+<div class="page">
+  <header class="page-header">
+    <h1>@L["Sources_Title"]</h1>
+    @if (_sources.Count > 0)
+    {
+      <a class="btn btn-primary" href="sources/new"><Icon Name="plus" />@L["Sources_Add"]</a>
+    }
+  </header>
+  <p class="page-intro">@L["Sources_Intro"]</p>
+
+  @if (_message is not null)
+  {
+    <Notice Kind="_message.Kind" Text="@_message.Text" Detail="@_message.Detail" OnClose="() => _message = null" />
+  }
+
+  @if (!_loaded)
+  {
+    <div class="preview-loading"><span class="spinner" aria-hidden="true"></span>@L["Common_Loading"]</div>
+  }
+  else if (_sources.Count == 0 && _message is null)
+  {
+    <div class="empty-state">
+      <Icon Name="sources" Class="empty-icon" />
+      <h2>@L["Sources_EmptyTitle"]</h2>
+      <p>@L["Sources_EmptyText"]</p>
+      <a class="btn btn-primary" href="sources/new"><Icon Name="plus" />@L["Sources_Add"]</a>
+    </div>
+  }
+  else if (_sources.Count > 0)
+  {
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>@L["Sources_ColName"]</th>
+            <th>@L["Sources_ColType"]</th>
+            <th class="col-center">@L["Sources_ColEnabled"]</th>
+            <th>@L["Sources_ColLastFetch"]</th>
+            <th>@L["Sources_ColStatus"]</th>
+            <th class="col-actions"><span class="visually-hidden">@L["Sources_ColActions"]</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @foreach (var source in _sources)
+          {
+            var s = source;
+            <tr class="@(s.Enabled ? null : "row-muted")">
+              <td>
+                <div class="cell-title">@s.Name</div>
+                @if (Address(s) is { } address)
+                {
+                  <div class="cell-sub" title="@address">@address</div>
+                }
+              </td>
+              <td class="col-nowrap">@PluginName(s.PluginId)</td>
+              <td class="col-center">
+                <label class="switch" title="@(s.Enabled ? L["Sources_TurnOff"] : L["Sources_TurnOn"])">
+                  <input type="checkbox" checked="@s.Enabled" disabled="@_busy" @onchange="e => SetEnabledAsync(s, e.Value is true)"
+                         aria-label="@L["Sources_EnabledFor", s.Name]" />
+                  <span class="switch-track" aria-hidden="true"></span>
+                </label>
+              </td>
+              <td class="col-nowrap">
+                @if (s.LastFetchAt is { } at)
+                {
+                  @Fmt.DateTime(at)
+                }
+                else
+                {
+                  <span class="muted">@L["Sources_NeverFetched"]</span>
+                }
+              </td>
+              <td>
+                @if (s.LastFetchAt is null)
+                {
+                  <span class="muted">—</span>
+                }
+                else if (s.LastStatus == "error")
+                {
+                  <span class="status status-error">@L["Sources_StatusError"]</span>
+                  @if (!string.IsNullOrWhiteSpace(s.LastError))
+                  {
+                    <details class="inline-detail">
+                      <summary>@L["Common_Details"]</summary>
+                      <div class="cell-sub">@s.LastError</div>
+                    </details>
+                  }
+                }
+                else
+                {
+                  <span class="status status-ok">@L["Sources_StatusOk", s.LastItemCount ?? 0]</span>
+                }
+              </td>
+              <td class="col-actions">
+                <a class="btn btn-small" href="@($"sources/{s.Id}")" title="@L["Common_Edit"]"><Icon Name="edit" />@L["Common_Edit"]</a>
+                <button type="button" class="btn btn-small btn-quiet-danger" disabled="@_busy" title="@L["Common_Delete"]" @onclick="() => _toDelete = s">
+                  <Icon Name="trash" /><span class="visually-hidden">@L["Common_Delete"]</span>
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+
+<ConfirmDialog Visible="_toDelete is not null" Danger="true"
+               Title="@(_toDelete is null ? null : L["Sources_DeleteTitle", _toDelete.Name].Value)"
+               Text="@L["Sources_DeleteText"]" ConfirmText="@L["Common_Delete"]" OnClose="OnDeleteClosedAsync" />
+
+@code {
+    private IReadOnlyList<SourceRecord> _sources = [];
+    private bool _loaded;
+    private bool _busy;
+    private SourceRecord? _toDelete;
+    private UiMessage? _message;
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await Catalog.InitializeAsync(CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Source plugins failed to initialize");
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _sources = await SourceStore.ListAsync(CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Could not load sources");
+            _message = UiMessage.FromException(L["Sources_LoadFailed"], e);
+        }
+        finally
+        {
+            _loaded = true;
+        }
+    }
+
+    private string PluginName(string pluginId) =>
+        Catalog.Find(pluginId)?.Info.Name.Get(Lang.Culture) ?? L["Sources_UnknownType", pluginId];
+
+    /// <summary>The first web address among the settings, shown under the name.</summary>
+    private string? Address(SourceRecord source)
+    {
+        var plugin = Catalog.Find(source.PluginId);
+        var key = plugin?.SourceSettings.Fields.FirstOrDefault(f => f.Kind == SettingKind.Url)?.Key;
+        return key is null ? null : source.Settings.Get(key);
+    }
+
+    private async Task SetEnabledAsync(SourceRecord source, bool enabled)
+    {
+        _busy = true;
+        try
+        {
+            await SourceStore.UpdateAsync(source.Id, source.Name, source.Settings, enabled, CancellationToken.None);
+            await LoadAsync();
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Could not switch source {SourceId}", source.Id);
+            _message = UiMessage.FromException(L["Sources_SaveFailed"], e);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task OnDeleteClosedAsync(bool confirmed)
+    {
+        var source = _toDelete;
+        _toDelete = null;
+        if (!confirmed || source is null)
+            return;
+
+        _busy = true;
+        try
+        {
+            await SourceStore.DeleteAsync(source.Id, CancellationToken.None);
+            if (Catalog.Find(source.PluginId) is { } plugin)
+            {
+                foreach (var field in plugin.SourceSettings.Fields.Where(f => f.Kind == SettingKind.Secret))
+                    await Secrets.SetAsync(SourceSecrets.Name(source.Id, field.Key), null, CancellationToken.None);
+            }
+
+            _message = new UiMessage(NoticeKind.Success, L["Sources_Deleted", source.Name]);
+            await LoadAsync();
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Could not delete source {SourceId}", source.Id);
+            _message = UiMessage.FromException(L["Sources_DeleteFailed"], e);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

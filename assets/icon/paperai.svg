@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>Paper AI</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#25477A"/>
+      <stop offset="1" stop-color="#172D4F"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Tile -->
+  <rect x="8" y="8" width="240" height="240" rx="52" fill="url(#bg)"/>
+
+  <!-- Newspaper sheet with a soft shadow -->
+  <rect x="62" y="62" width="132" height="160" rx="10" fill="#0B1A30" opacity="0.4"/>
+  <rect x="56" y="54" width="132" height="160" rx="10" fill="#FFFFFF"/>
+
+  <!-- Masthead and rule -->
+  <rect x="74" y="72" width="96" height="22" rx="4" fill="#1D3557"/>
+  <rect x="74" y="102" width="96" height="5" rx="2.5" fill="#1D3557"/>
+
+  <!-- Two columns of text -->
+  <g fill="#A3AEBD">
+    <rect x="74" y="118" width="42" height="9" rx="4.5"/>
+    <rect x="74" y="135" width="42" height="9" rx="4.5"/>
+    <rect x="74" y="152" width="42" height="9" rx="4.5"/>
+    <rect x="74" y="169" width="42" height="9" rx="4.5"/>
+    <rect x="74" y="186" width="30" height="9" rx="4.5"/>
+    <rect x="128" y="118" width="42" height="9" rx="4.5"/>
+    <rect x="128" y="135" width="42" height="9" rx="4.5"/>
+    <rect x="128" y="152" width="42" height="9" rx="4.5"/>
+    <rect x="128" y="169" width="42" height="9" rx="4.5"/>
+    <rect x="128" y="186" width="42" height="9" rx="4.5"/>
+  </g>
+
+  <!-- AI sparkle over the corner of the sheet -->
+  <path d="M192 26 Q197 63 234 68 Q197 73 192 110 Q187 73 150 68 Q187 63 192 26 Z"
+        fill="#F6A928" stroke="#172D4F" stroke-width="9" stroke-linejoin="round" paint-order="stroke"/>
+  <path d="M226 112 Q228 126 242 128 Q228 130 226 144 Q224 130 210 128 Q224 126 226 112 Z"
+        fill="#F6A928" stroke="#172D4F" stroke-width="6" stroke-linejoin="round" paint-order="stroke"/>
+</svg>

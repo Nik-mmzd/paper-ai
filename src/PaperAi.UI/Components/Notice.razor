@@ -1,0 +1,38 @@
+@* A message box: a short plain line, optional technical details behind a disclosure. *@
+<div class="notice notice-@Kind.ToString().ToLowerInvariant()" role="@(Kind is NoticeKind.Error or NoticeKind.Warning ? "alert" : "status")">
+  <div class="notice-body">
+    @if (!string.IsNullOrEmpty(Text))
+    {
+      <div class="notice-text">@Text</div>
+    }
+    @ChildContent
+    @if (!string.IsNullOrWhiteSpace(Detail))
+    {
+      <details class="notice-detail">
+        <summary>@L["Common_Details"]</summary>
+        <pre>@Detail</pre>
+      </details>
+    }
+  </div>
+  @if (OnClose.HasDelegate)
+  {
+    <button type="button" class="notice-close" title="@L["Common_Close"]" aria-label="@L["Common_Close"]" @onclick="OnClose">&times;</button>
+  }
+</div>
+
+@code {
+    /// <summary>Look of the message.</summary>
+    [Parameter] public NoticeKind Kind { get; set; } = NoticeKind.Info;
+
+    /// <summary>The main line.</summary>
+    [Parameter] public string? Text { get; set; }
+
+    /// <summary>Technical details, hidden until expanded.</summary>
+    [Parameter] public string? Detail { get; set; }
+
+    /// <summary>Extra content under the main line.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Shows a close button when set.</summary>
+    [Parameter] public EventCallback OnClose { get; set; }
+}

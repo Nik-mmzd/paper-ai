@@ -1,0 +1,217 @@
+@* The selected issue: template switcher, PDF and Markdown actions, and the rendered page. *@
+@implements IDisposable
+@inject IssueExporter Exporter
+@inject TemplateCatalog Templates
+@inject ISettingsStore SettingsStore
+@inject IServiceProvider Services
+@inject ILogger<IssuePreview> Logger
+
+<div class="preview">
+  <div class="preview-toolbar">
+    @if (_templates.Count > 1)
+    {
+      <div class="segmented" role="group" aria-label="@L["Preview_Template"]">
+        @foreach (var template in _templates)
+        {
+          var id = template.Id;
+          <button type="button" class="@(id == _templateId ? "active" : null)" aria-pressed="@(id == _templateId ? "true" : "false")"
+                  disabled="@_rendering" @onclick="() => SwitchTemplateAsync(id)">
+            @template.Name.Get(Lang.Culture)
+          </button>
+        }
+      </div>
+    }
+    <div class="toolbar-spacer"></div>
+    @if (Exporter.CanSavePdf && _shell is not null)
+    {
+      <button type="button" class="btn" disabled="@(_busy is not null)" @onclick="OpenPdfAsync">
+        @if (_busy == Busy.Pdf)
+        {
+          <span class="spinner" aria-hidden="true"></span>@L["Preview_MakingPdf"]
+        }
+        else
+        {
+          <Icon Name="file" />@L["Preview_OpenPdf"]
+        }
+      </button>
+    }
+    <button type="button" class="btn" disabled="@(_busy is not null)" @onclick="SaveMarkdownAsync">
+      @if (_busy == Busy.Markdown)
+      {
+        <span class="spinner" aria-hidden="true"></span>@L["Preview_SavingMarkdown"]
+      }
+      else
+      {
+        <Icon Name="download" />@L["Preview_SaveMarkdown"]
+      }
+    </button>
+  </div>
+
+  @if (_actionMessage is not null)
+  {
+    <Notice Kind="_actionMessage.Kind" Text="@_actionMessage.Text" Detail="@_actionMessage.Detail" OnClose="() => _actionMessage = null" />
+  }
+
+  @if (_renderError is not null)
+  {
+    <Notice Kind="_renderError.Kind" Text="@_renderError.Text" Detail="@_renderError.Detail" />
+  }
+  else if (_previewHost is null)
+  {
+    <Notice Kind="NoticeKind.Info" Text="@L["Preview_NotAvailable"]" />
+  }
+  else if (_url is null)
+  {
+    <div class="preview-loading"><span class="spinner" aria-hidden="true"></span>@L["Preview_Loading"]</div>
+  }
+  else
+  {
+    <iframe class="preview-frame@(_rendering ? " is-loading" : "")" src="@_url" title="@L["Preview_FrameTitle", Issue.Id]"></iframe>
+  }
+</div>
+
+@code {
+    private enum Busy
+    {
+        Pdf,
+        Markdown,
+    }
+
+    private IShellLauncher? _shell;
+    private IIssuePreviewHost? _previewHost;
+    private IReadOnlyList<TemplateInfo> _templates = [];
+    private string _templateId = "";
+    private long _shownIssueId = -1;
+    private string? _url;
+    private bool _rendering;
+    private Busy? _busy;
+    private UiMessage? _renderError;
+    private UiMessage? _actionMessage;
+    private CancellationTokenSource? _renderCts;
+
+    /// <summary>The issue to show.</summary>
+    [Parameter, EditorRequired] public IssueSummary Issue { get; set; } = null!;
+
+    /// <summary>Called after a PDF or Markdown file was created for the issue.</summary>
+    [Parameter] public EventCallback OnFilesChanged { get; set; }
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        _shell = Services.GetService<IShellLauncher>();
+        _previewHost = Services.GetService<IIssuePreviewHost>();
+        try
+        {
+            _templates = Templates.List().Where(t => t.Format == TemplateFormat.Html).ToList();
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Could not list issue templates");
+        }
+
+        var preferred = SettingsStore.Get().Issue.Template;
+        _templateId = _templates.FirstOrDefault(t => string.Equals(t.Id, preferred, StringComparison.OrdinalIgnoreCase))?.Id
+                      ?? _templates.FirstOrDefault()?.Id
+                      ?? preferred;
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Issue.Id == _shownIssueId)
+            return;
+        _shownIssueId = Issue.Id;
+        _actionMessage = null;
+        _url = null;
+        await RenderAsync();
+    }
+
+    private async Task SwitchTemplateAsync(string templateId)
+    {
+        if (templateId == _templateId)
+            return;
+        _templateId = templateId;
+        await RenderAsync();
+    }
+
+    private async Task RenderAsync()
+    {
+        // The previous render may still be running; it sees the cancellation and leaves the state alone.
+        _renderCts?.Cancel();
+        var cts = _renderCts = new CancellationTokenSource();
+        _rendering = true;
+        _renderError = null;
+        try
+        {
+            var path = await Exporter.RenderHtmlAsync(Issue.Id, _templateId, cts.Token);
+            if (cts.IsCancellationRequested)
+                return;
+            _url = _previewHost?.GetPreviewUrl(path);
+        }
+        catch (OperationCanceledException) when (cts.IsCancellationRequested)
+        {
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Could not render issue {IssueId} with template {Template}", Issue.Id, _templateId);
+            _renderError = UiMessage.FromException(L["Preview_Failed"], e);
+        }
+        finally
+        {
+            if (!cts.IsCancellationRequested)
+                _rendering = false;
+        }
+    }
+
+    private async Task OpenPdfAsync()
+    {
+        _busy = Busy.Pdf;
+        _actionMessage = null;
+        try
+        {
+            var path = Issue.PdfPath;
+            if (string.IsNullOrEmpty(path) || !File.Exists(path))
+            {
+                path = await Exporter.SavePdfAsync(Issue.Id, _templateId, CancellationToken.None);
+                await OnFilesChanged.InvokeAsync();
+            }
+
+            _shell?.OpenFile(path);
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Could not make or open the PDF of issue {IssueId}", Issue.Id);
+            _actionMessage = UiMessage.FromException(L["Preview_PdfFailed"], e);
+        }
+        finally
+        {
+            _busy = null;
+        }
+    }
+
+    private async Task SaveMarkdownAsync()
+    {
+        _busy = Busy.Markdown;
+        _actionMessage = null;
+        try
+        {
+            var path = await Exporter.SaveMarkdownAsync(Issue.Id, CancellationToken.None);
+            await OnFilesChanged.InvokeAsync();
+            _actionMessage = new UiMessage(NoticeKind.Success, L["Preview_MarkdownSaved", Path.GetFileName(path)], path);
+            if (_shell is not null && Path.GetDirectoryName(path) is { } folder)
+                _shell.OpenFolder(folder);
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Could not save Markdown of issue {IssueId}", Issue.Id);
+            _actionMessage = UiMessage.FromException(L["Preview_MarkdownFailed"], e);
+        }
+        finally
+        {
+            _busy = null;
+        }
+    }
+
+    /// <inheritdoc />
+    public void Dispose() => _renderCts?.Cancel();
+}

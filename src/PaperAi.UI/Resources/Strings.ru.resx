@@ -1,0 +1,747 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Collect_AlreadyRunning" xml:space="preserve">
+    <value>Сбор уже идёт. Дождитесь его окончания.</value>
+  </data>
+  <data name="Collect_From" xml:space="preserve">
+    <value>С</value>
+  </data>
+  <data name="Collect_NoModel" xml:space="preserve">
+    <value>Модель ещё не настроена.</value>
+  </data>
+  <data name="Collect_NoModelLink" xml:space="preserve">
+    <value>Настроить модель</value>
+  </data>
+  <data name="Collect_NoSources" xml:space="preserve">
+    <value>Нет включённых источников.</value>
+  </data>
+  <data name="Collect_NoSourcesLink" xml:space="preserve">
+    <value>Добавить источник</value>
+  </data>
+  <data name="Collect_Period" xml:space="preserve">
+    <value>Новости за выбранный период</value>
+  </data>
+  <data name="Collect_PeriodInvalid" xml:space="preserve">
+    <value>Начало периода должно быть раньше конца.</value>
+  </data>
+  <data name="Collect_SinceLast" xml:space="preserve">
+    <value>Новое с прошлого сбора</value>
+  </data>
+  <data name="Collect_Start" xml:space="preserve">
+    <value>Собрать сейчас</value>
+  </data>
+  <data name="Collect_StartFailed" xml:space="preserve">
+    <value>Не удалось начать сбор.</value>
+  </data>
+  <data name="Collect_Title" xml:space="preserve">
+    <value>Сбор новостей</value>
+  </data>
+  <data name="Collect_To" xml:space="preserve">
+    <value>По</value>
+  </data>
+  <data name="Common_Cancel" xml:space="preserve">
+    <value>Отмена</value>
+  </data>
+  <data name="Common_Close" xml:space="preserve">
+    <value>Закрыть</value>
+  </data>
+  <data name="Common_Delete" xml:space="preserve">
+    <value>Удалить</value>
+  </data>
+  <data name="Common_Details" xml:space="preserve">
+    <value>Подробности</value>
+  </data>
+  <data name="Common_Edit" xml:space="preserve">
+    <value>Изменить</value>
+  </data>
+  <data name="Common_FixErrors" xml:space="preserve">
+    <value>Исправьте отмеченные поля.</value>
+  </data>
+  <data name="Common_Loading" xml:space="preserve">
+    <value>Загрузка…</value>
+  </data>
+  <data name="Common_Save" xml:space="preserve">
+    <value>Сохранить</value>
+  </data>
+  <data name="Common_Saved" xml:space="preserve">
+    <value>Сохранено.</value>
+  </data>
+  <data name="Common_Saving" xml:space="preserve">
+    <value>Сохранение…</value>
+  </data>
+  <data name="Common_Unsaved" xml:space="preserve">
+    <value>Есть несохранённые изменения.</value>
+  </data>
+  <data name="Error_Page" xml:space="preserve">
+    <value>На этом экране произошла ошибка. Ваши данные в порядке.</value>
+  </data>
+  <data name="Error_PageTitle" xml:space="preserve">
+    <value>Что-то пошло не так</value>
+  </data>
+  <data name="Error_TryAgain" xml:space="preserve">
+    <value>Попробовать снова</value>
+  </data>
+  <data name="FieldError_InvalidChoice" xml:space="preserve">
+    <value>Выберите один из вариантов.</value>
+  </data>
+  <data name="FieldError_InvalidInteger" xml:space="preserve">
+    <value>Введите целое число.</value>
+  </data>
+  <data name="FieldError_InvalidUrl" xml:space="preserve">
+    <value>Это не похоже на адрес в интернете. Пример: https://example.com/feed</value>
+  </data>
+  <data name="FieldError_Required" xml:space="preserve">
+    <value>Заполните это поле.</value>
+  </data>
+  <data name="Field_Required" xml:space="preserve">
+    <value>Обязательное поле</value>
+  </data>
+  <data name="Form_NotChosen" xml:space="preserve">
+    <value>— не выбрано —</value>
+  </data>
+  <data name="Form_SecretKeep" xml:space="preserve">
+    <value>Сохранено. Введите новое значение, чтобы заменить</value>
+  </data>
+  <data name="Form_SecretNotSaved" xml:space="preserve">
+    <value>Пока не сохранено</value>
+  </data>
+  <data name="Form_SecretRemove" xml:space="preserve">
+    <value>Удалить</value>
+  </data>
+  <data name="Form_SecretSaved" xml:space="preserve">
+    <value>Сохранено</value>
+  </data>
+  <data name="Issue_Covering" xml:space="preserve">
+    <value>Период: {0}</value>
+  </data>
+  <data name="Issue_Number" xml:space="preserve">
+    <value>№ {0}</value>
+  </data>
+  <data name="Issue_PeriodTag" xml:space="preserve">
+    <value>за период</value>
+  </data>
+  <data name="Issues_EmptyModelLink" xml:space="preserve">
+    <value>Настроить модель</value>
+  </data>
+  <data name="Issues_EmptyNoModel" xml:space="preserve">
+    <value>Источники готовы. Теперь выберите модель, которая будет читать новости и писать выпуск.</value>
+  </data>
+  <data name="Issues_EmptyNoSources" xml:space="preserve">
+    <value>Начните с источника новостей — например, RSS-ленты новостного сайта.</value>
+  </data>
+  <data name="Issues_EmptyReady" xml:space="preserve">
+    <value>Всё настроено. Нажмите «Собрать сейчас», чтобы сделать первый выпуск.</value>
+  </data>
+  <data name="Issues_EmptyTitle" xml:space="preserve">
+    <value>Выпусков пока нет</value>
+  </data>
+  <data name="Issues_ListLabel" xml:space="preserve">
+    <value>Список выпусков</value>
+  </data>
+  <data name="Issues_LoadFailed" xml:space="preserve">
+    <value>Не удалось загрузить выпуски.</value>
+  </data>
+  <data name="Issues_Title" xml:space="preserve">
+    <value>Выпуски</value>
+  </data>
+  <data name="Language_en" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Language_ru" xml:space="preserve">
+    <value>Русский</value>
+  </data>
+  <data name="LastRun_Cancelled" xml:space="preserve">
+    <value>остановлен</value>
+  </data>
+  <data name="LastRun_Empty" xml:space="preserve">
+    <value>новостей не было</value>
+  </data>
+  <data name="LastRun_Failed" xml:space="preserve">
+    <value>не удался</value>
+  </data>
+  <data name="LastRun_Label" xml:space="preserve">
+    <value>Последний сбор: {0} —</value>
+  </data>
+  <data name="LastRun_Running" xml:space="preserve">
+    <value>идёт сейчас</value>
+  </data>
+  <data name="LastRun_Succeeded" xml:space="preserve">
+    <value>сделан выпуск № {0}</value>
+  </data>
+  <data name="LastRun_SucceededNoIssue" xml:space="preserve">
+    <value>завершён</value>
+  </data>
+  <data name="Limit_Lookback" xml:space="preserve">
+    <value>Насколько назад смотреть, часов</value>
+  </data>
+  <data name="Limit_LookbackHelp" xml:space="preserve">
+    <value>При сборе нового более старые посты не берутся, даже после долгого перерыва.</value>
+  </data>
+  <data name="Limit_Memory" xml:space="preserve">
+    <value>Помнить вышедшее, дней</value>
+  </data>
+  <data name="Limit_MemoryHelp" xml:space="preserve">
+    <value>Новости, вышедшие за столько последних дней, не повторяются в новом выпуске.</value>
+  </data>
+  <data name="Limit_Parallel" xml:space="preserve">
+    <value>Запросов одновременно</value>
+  </data>
+  <data name="Limit_ParallelHelp" xml:space="preserve">
+    <value>Сколько новостей модель читает одновременно. Для бесплатных моделей со строгими лимитами ставьте 1.</value>
+  </data>
+  <data name="Limit_PerRun" xml:space="preserve">
+    <value>Новостей за один сбор</value>
+  </data>
+  <data name="Limit_PerRunHelp" xml:space="preserve">
+    <value>Общий предел за один сбор; остаются самые свежие. В выпуске будет сказано, сколько не вошло.</value>
+  </data>
+  <data name="Limit_PerSource" xml:space="preserve">
+    <value>Новостей из одного источника</value>
+  </data>
+  <data name="Limit_PerSourceHelp" xml:space="preserve">
+    <value>Сколько самых свежих постов брать из каждого источника за один сбор.</value>
+  </data>
+  <data name="Limit_TextChars" xml:space="preserve">
+    <value>Длина текста для модели, знаков</value>
+  </data>
+  <data name="Limit_TextCharsHelp" xml:space="preserve">
+    <value>Более длинные посты и статьи обрезаются до этой длины перед отправкой модели.</value>
+  </data>
+  <data name="Limit_ThreadDepth" xml:space="preserve">
+    <value>Глубина цепочек ответов</value>
+  </data>
+  <data name="Limit_ThreadDepthHelp" xml:space="preserve">
+    <value>Сколько ответов в цепочке склеивать с исходным постом в одну новость. 0 — не склеивать.</value>
+  </data>
+  <data name="ModelPage_CheapHelp" xml:space="preserve">
+    <value>Читает каждую новость, отсеивает рекламу и пишет краткий пересказ. Достаточно дешёвой или бесплатной модели.</value>
+  </data>
+  <data name="ModelPage_CheapTitle" xml:space="preserve">
+    <value>Основная модель</value>
+  </data>
+  <data name="ModelPage_ContentTitle" xml:space="preserve">
+    <value>Содержание выпуска</value>
+  </data>
+  <data name="ModelPage_Instructions" xml:space="preserve">
+    <value>Указания редактору</value>
+  </data>
+  <data name="ModelPage_InstructionsHelp" xml:space="preserve">
+    <value>Своими словами: какие новости вам интересны, что отсеивать, каким тоном и насколько подробно писать.</value>
+  </data>
+  <data name="ModelPage_Intro" xml:space="preserve">
+    <value>Paper AI с помощью языковой модели читает новости, отсеивает рекламу и пишет выпуск. Подойдёт любой сервис с API, совместимым с OpenAI, в том числе бесплатная Ollama на вашем компьютере.</value>
+  </data>
+  <data name="ModelPage_IssueLanguage" xml:space="preserve">
+    <value>Язык выпуска</value>
+  </data>
+  <data name="ModelPage_IssueLanguageHelp" xml:space="preserve">
+    <value>Выпуск пишется на этом языке, на каком бы языке ни были источники.</value>
+  </data>
+  <data name="ModelPage_LimitsHelp" xml:space="preserve">
+    <value>Помогают работать быстрее и тратить меньше. Значения по умолчанию подходят большинству.</value>
+  </data>
+  <data name="ModelPage_LimitsTitle" xml:space="preserve">
+    <value>Ограничения</value>
+  </data>
+  <data name="ModelPage_Rubrics" xml:space="preserve">
+    <value>Рубрики</value>
+  </data>
+  <data name="ModelPage_RubricsHelp" xml:space="preserve">
+    <value>По одной в строке. Каждая новость попадает в одну из них; последняя — для всего, что не подошло к другим.</value>
+  </data>
+  <data name="ModelPage_RubricsMissing" xml:space="preserve">
+    <value>Добавьте хотя бы одну рубрику.</value>
+  </data>
+  <data name="ModelPage_StrongHelp" xml:space="preserve">
+    <value>Объединяет повторы и пишет заметки выпуска. Более сильная модель пишет лучше.</value>
+  </data>
+  <data name="ModelPage_StrongSame" xml:space="preserve">
+    <value>Использовать основную модель</value>
+  </data>
+  <data name="ModelPage_StrongTitle" xml:space="preserve">
+    <value>Модель для написания выпуска</value>
+  </data>
+  <data name="ModelPage_Title" xml:space="preserve">
+    <value>Модель</value>
+  </data>
+  <data name="Model_Address" xml:space="preserve">
+    <value>Адрес</value>
+  </data>
+  <data name="Model_AddressHelp" xml:space="preserve">
+    <value>Заполняется по выбранному сервису. Меняйте, только если у вашего сервиса другой адрес.</value>
+  </data>
+  <data name="Model_AddressInvalid" xml:space="preserve">
+    <value>Введите адрес, который начинается с http:// или https://.</value>
+  </data>
+  <data name="Model_ApiKey" xml:space="preserve">
+    <value>Ключ API</value>
+  </data>
+  <data name="Model_Check" xml:space="preserve">
+    <value>Проверить</value>
+  </data>
+  <data name="Model_CheckFailed" xml:space="preserve">
+    <value>Модель не ответила как нужно.</value>
+  </data>
+  <data name="Model_CheckHelp" xml:space="preserve">
+    <value>Отправляет один короткий запрос с введёнными настройками, ещё до сохранения.</value>
+  </data>
+  <data name="Model_CheckOk" xml:space="preserve">
+    <value>Модель работает. Ответ за {0} с.</value>
+  </data>
+  <data name="Model_Checking" xml:space="preserve">
+    <value>Проверка…</value>
+  </data>
+  <data name="Model_Filter" xml:space="preserve">
+    <value>Фильтр моделей</value>
+  </data>
+  <data name="Model_FilterPlaceholder" xml:space="preserve">
+    <value>Поиск среди моделей ({0})</value>
+  </data>
+  <data name="Model_GetKey" xml:space="preserve">
+    <value>Получить ключ на сайте {0}</value>
+  </data>
+  <data name="Model_KeyKeep" xml:space="preserve">
+    <value>Ключ сохранён. Вставьте новый, чтобы заменить</value>
+  </data>
+  <data name="Model_KeyMissing" xml:space="preserve">
+    <value>Ключа нет, а этому сервису он нужен.</value>
+  </data>
+  <data name="Model_KeyNotSaved" xml:space="preserve">
+    <value>Ключ не сохранён.</value>
+  </data>
+  <data name="Model_KeyPlaceholder" xml:space="preserve">
+    <value>Вставьте ключ сюда</value>
+  </data>
+  <data name="Model_KeyRemove" xml:space="preserve">
+    <value>Удалить ключ</value>
+  </data>
+  <data name="Model_KeySaved" xml:space="preserve">
+    <value>Ключ сохранён</value>
+  </data>
+  <data name="Model_KeyUndoRemove" xml:space="preserve">
+    <value>Оставить</value>
+  </data>
+  <data name="Model_KeyWillRemove" xml:space="preserve">
+    <value>Ключ удалится, когда вы нажмёте «Сохранить».</value>
+  </data>
+  <data name="Model_KeyWillSave" xml:space="preserve">
+    <value>Новый ключ сохранится, когда вы нажмёте «Сохранить».</value>
+  </data>
+  <data name="Model_LoadModels" xml:space="preserve">
+    <value>Загрузить список</value>
+  </data>
+  <data name="Model_LoadModelsFailed" xml:space="preserve">
+    <value>Не удалось загрузить список моделей. Проверьте адрес и ключ.</value>
+  </data>
+  <data name="Model_LoadingModels" xml:space="preserve">
+    <value>Загрузка…</value>
+  </data>
+  <data name="Model_Model" xml:space="preserve">
+    <value>Модель</value>
+  </data>
+  <data name="Model_ModelHelp" xml:space="preserve">
+    <value>Название модели так, как его пишет сервис. Нажмите «Загрузить список», чтобы выбрать из списка.</value>
+  </data>
+  <data name="Model_ModelMissing" xml:space="preserve">
+    <value>Выберите модель.</value>
+  </data>
+  <data name="Model_ModelPlaceholder" xml:space="preserve">
+    <value>например, qwen3.5:4b</value>
+  </data>
+  <data name="Model_MoreModels" xml:space="preserve">
+    <value>Ещё {0} — уточните поиск.</value>
+  </data>
+  <data name="Model_NoKeyNeeded" xml:space="preserve">
+    <value>Этому сервису ключ не нужен.</value>
+  </data>
+  <data name="Model_NoModels" xml:space="preserve">
+    <value>Сервис вернул пустой список.</value>
+  </data>
+  <data name="Model_Provider" xml:space="preserve">
+    <value>Сервис</value>
+  </data>
+  <data name="Model_ProviderCustom" xml:space="preserve">
+    <value>Другой (ввести адрес)</value>
+  </data>
+  <data name="Model_ProviderHelp" xml:space="preserve">
+    <value>Где работает модель. Ollama работает на вашем компьютере, остальные — онлайн-сервисы.</value>
+  </data>
+  <data name="Nav_Issues" xml:space="preserve">
+    <value>Выпуски</value>
+  </data>
+  <data name="Nav_Label" xml:space="preserve">
+    <value>Главное меню</value>
+  </data>
+  <data name="Nav_Model" xml:space="preserve">
+    <value>Модель</value>
+  </data>
+  <data name="Nav_Settings" xml:space="preserve">
+    <value>Настройки</value>
+  </data>
+  <data name="Nav_Sources" xml:space="preserve">
+    <value>Источники</value>
+  </data>
+  <data name="NotFound_Back" xml:space="preserve">
+    <value>Вернуться к выпускам</value>
+  </data>
+  <data name="NotFound_Title" xml:space="preserve">
+    <value>Страница не найдена</value>
+  </data>
+  <data name="Output_markdown" xml:space="preserve">
+    <value>Markdown</value>
+  </data>
+  <data name="Output_pdf" xml:space="preserve">
+    <value>PDF</value>
+  </data>
+  <data name="Preview_Failed" xml:space="preserve">
+    <value>Не удалось показать выпуск.</value>
+  </data>
+  <data name="Preview_FrameTitle" xml:space="preserve">
+    <value>Выпуск № {0}</value>
+  </data>
+  <data name="Preview_Loading" xml:space="preserve">
+    <value>Подготовка выпуска…</value>
+  </data>
+  <data name="Preview_MakingPdf" xml:space="preserve">
+    <value>Создание PDF…</value>
+  </data>
+  <data name="Preview_MarkdownFailed" xml:space="preserve">
+    <value>Не удалось сохранить файл Markdown.</value>
+  </data>
+  <data name="Preview_MarkdownSaved" xml:space="preserve">
+    <value>Сохранено: {0}.</value>
+  </data>
+  <data name="Preview_NotAvailable" xml:space="preserve">
+    <value>Просмотр здесь недоступен.</value>
+  </data>
+  <data name="Preview_OpenPdf" xml:space="preserve">
+    <value>Открыть PDF</value>
+  </data>
+  <data name="Preview_PdfFailed" xml:space="preserve">
+    <value>Не удалось создать или открыть PDF.</value>
+  </data>
+  <data name="Preview_SaveMarkdown" xml:space="preserve">
+    <value>Сохранить Markdown</value>
+  </data>
+  <data name="Preview_SavingMarkdown" xml:space="preserve">
+    <value>Сохранение…</value>
+  </data>
+  <data name="Preview_Template" xml:space="preserve">
+    <value>Оформление</value>
+  </data>
+  <data name="RunIndicator_Finished" xml:space="preserve">
+    <value>Сбор завершён</value>
+  </data>
+  <data name="RunIndicator_Open" xml:space="preserve">
+    <value>Открыть выпуски</value>
+  </data>
+  <data name="RunIndicator_Running" xml:space="preserve">
+    <value>Идёт сбор новостей</value>
+  </data>
+  <data name="RunShort_Cancelled" xml:space="preserve">
+    <value>Остановлен</value>
+  </data>
+  <data name="RunShort_Empty" xml:space="preserve">
+    <value>Новостей не было</value>
+  </data>
+  <data name="RunShort_Failed" xml:space="preserve">
+    <value>Выпуск не получился</value>
+  </data>
+  <data name="RunShort_Succeeded" xml:space="preserve">
+    <value>Выпуск № {0} готов</value>
+  </data>
+  <data name="RunStage_Analyzing" xml:space="preserve">
+    <value>Разбор новостей</value>
+  </data>
+  <data name="RunStage_Collecting" xml:space="preserve">
+    <value>Чтение источников</value>
+  </data>
+  <data name="RunStage_Composing" xml:space="preserve">
+    <value>Написание выпуска</value>
+  </data>
+  <data name="RunStage_Filtering" xml:space="preserve">
+    <value>Отсев рекламы</value>
+  </data>
+  <data name="RunStage_FullText" xml:space="preserve">
+    <value>Загрузка статей</value>
+  </data>
+  <data name="RunStage_Publishing" xml:space="preserve">
+    <value>Сохранение выпуска</value>
+  </data>
+  <data name="RunStage_Starting" xml:space="preserve">
+    <value>Запуск…</value>
+  </data>
+  <data name="Run_Cancel" xml:space="preserve">
+    <value>Остановить</value>
+  </data>
+  <data name="Run_Cancelled" xml:space="preserve">
+    <value>Сбор остановлен. Ничего не потеряно — новости войдут в следующий выпуск.</value>
+  </data>
+  <data name="Run_Counters" xml:space="preserve">
+    <value>Прочитано источников: {0} (не удалось: {1}). Рассмотрено новостей: {2}. Отсеяно рекламы: {3}. Заметок в выпуске: {4}.</value>
+  </data>
+  <data name="Run_Empty" xml:space="preserve">
+    <value>Новых новостей за этот период нет, поэтому выпуск не сделан.</value>
+  </data>
+  <data name="Run_EmptyNoSources" xml:space="preserve">
+    <value>Нет включённых источников. Добавьте или включите источник.</value>
+  </data>
+  <data name="Run_EmptySourcesFailed" xml:space="preserve">
+    <value>Ни один источник не удалось прочитать. Проверьте подключение к интернету и адреса источников.</value>
+  </data>
+  <data name="Run_Failed" xml:space="preserve">
+    <value>Сделать выпуск не удалось. Собранные новости сохранены и войдут в следующий выпуск.</value>
+  </data>
+  <data name="Run_Progress" xml:space="preserve">
+    <value>{0} из {1}</value>
+  </data>
+  <data name="Run_Stopping" xml:space="preserve">
+    <value>Остановка…</value>
+  </data>
+  <data name="Run_Succeeded" xml:space="preserve">
+    <value>Выпуск № {0} готов.</value>
+  </data>
+  <data name="Run_SucceededOutputFailed" xml:space="preserve">
+    <value>Выпуск № {0} готов, но сохранить его как {1} не удалось.</value>
+  </data>
+  <data name="Run_SucceededPartly" xml:space="preserve">
+    <value>Выпуск № {0} готов, но часть новостей обработать не удалось. Они войдут в следующий выпуск.</value>
+  </data>
+  <data name="SettingsPage_FileName" xml:space="preserve">
+    <value>Имя файла</value>
+  </data>
+  <data name="SettingsPage_FileNameExample" xml:space="preserve">
+    <value>Пример: {0}</value>
+  </data>
+  <data name="SettingsPage_FileNameHelp" xml:space="preserve">
+    <value>{publication} — название издания, {date} — дата, {date:yyyy-MM-dd HH-mm} — дата в своём формате, {id} — номер выпуска.</value>
+  </data>
+  <data name="SettingsPage_Folder" xml:space="preserve">
+    <value>Папка</value>
+  </data>
+  <data name="SettingsPage_FolderFailed" xml:space="preserve">
+    <value>Не удалось открыть папку.</value>
+  </data>
+  <data name="SettingsPage_FolderHelp" xml:space="preserve">
+    <value>Оставьте пустым, чтобы использовать папку, показанную серым.</value>
+  </data>
+  <data name="SettingsPage_FontSize" xml:space="preserve">
+    <value>Размер текста</value>
+  </data>
+  <data name="SettingsPage_FontSizeValue" xml:space="preserve">
+    <value>{0} %</value>
+  </data>
+  <data name="SettingsPage_InterfaceTitle" xml:space="preserve">
+    <value>Интерфейс</value>
+  </data>
+  <data name="SettingsPage_LookTitle" xml:space="preserve">
+    <value>Вид выпуска</value>
+  </data>
+  <data name="SettingsPage_MarkdownEnabled" xml:space="preserve">
+    <value>Сохранять Markdown (текст с простой разметкой)</value>
+  </data>
+  <data name="SettingsPage_OpenFolder" xml:space="preserve">
+    <value>Открыть папку</value>
+  </data>
+  <data name="SettingsPage_OutputHelp" xml:space="preserve">
+    <value>Каждый новый выпуск может автоматически сохраняться в папку.</value>
+  </data>
+  <data name="SettingsPage_OutputTitle" xml:space="preserve">
+    <value>Файлы после каждого сбора</value>
+  </data>
+  <data name="SettingsPage_PaperSize" xml:space="preserve">
+    <value>Формат бумаги</value>
+  </data>
+  <data name="SettingsPage_PdfEnabled" xml:space="preserve">
+    <value>Сохранять PDF</value>
+  </data>
+  <data name="SettingsPage_PdfUnavailable" xml:space="preserve">
+    <value>В этой среде PDF сделать нельзя.</value>
+  </data>
+  <data name="SettingsPage_PublicationNames" xml:space="preserve">
+    <value>Названия издания</value>
+  </data>
+  <data name="SettingsPage_PublicationNamesHelp" xml:space="preserve">
+    <value>По одному в строке. Каждому выпуску достаётся случайное из них.</value>
+  </data>
+  <data name="SettingsPage_Template" xml:space="preserve">
+    <value>Оформление</value>
+  </data>
+  <data name="SettingsPage_Title" xml:space="preserve">
+    <value>Настройки</value>
+  </data>
+  <data name="SettingsPage_UiLanguage" xml:space="preserve">
+    <value>Язык интерфейса</value>
+  </data>
+  <data name="SettingsPage_UiLanguageHelp" xml:space="preserve">
+    <value>После сохранения окно перезагрузится.</value>
+  </data>
+  <data name="SettingsPage_UiLanguageSystem" xml:space="preserve">
+    <value>Как в системе</value>
+  </data>
+  <data name="Settings_LoadFailed" xml:space="preserve">
+    <value>Не удалось загрузить настройки.</value>
+  </data>
+  <data name="Settings_SaveFailed" xml:space="preserve">
+    <value>Не удалось сохранить настройки.</value>
+  </data>
+  <data name="SourceEdit_AddButton" xml:space="preserve">
+    <value>Добавить источник</value>
+  </data>
+  <data name="SourceEdit_AddTitle" xml:space="preserve">
+    <value>Новый источник</value>
+  </data>
+  <data name="SourceEdit_BackToList" xml:space="preserve">
+    <value>К списку источников</value>
+  </data>
+  <data name="SourceEdit_ChangeType" xml:space="preserve">
+    <value>Изменить</value>
+  </data>
+  <data name="SourceEdit_ChooseType" xml:space="preserve">
+    <value>Какой источник добавить?</value>
+  </data>
+  <data name="SourceEdit_EditTitle" xml:space="preserve">
+    <value>Изменить источник</value>
+  </data>
+  <data name="SourceEdit_Enabled" xml:space="preserve">
+    <value>Читать этот источник при сборе новостей</value>
+  </data>
+  <data name="SourceEdit_FindTitle" xml:space="preserve">
+    <value>Найти источник</value>
+  </data>
+  <data name="SourceEdit_LoadFailed" xml:space="preserve">
+    <value>Не удалось открыть источник.</value>
+  </data>
+  <data name="SourceEdit_Name" xml:space="preserve">
+    <value>Название</value>
+  </data>
+  <data name="SourceEdit_NameHelp" xml:space="preserve">
+    <value>Показывается в выпуске рядом с новостями из этого источника.</value>
+  </data>
+  <data name="SourceEdit_NoPlugins" xml:space="preserve">
+    <value>Нет доступных типов источников.</value>
+  </data>
+  <data name="SourceEdit_NotFound" xml:space="preserve">
+    <value>Такого источника больше нет.</value>
+  </data>
+  <data name="SourceEdit_NothingFound" xml:space="preserve">
+    <value>По этому адресу ничего не нашлось. Проверьте его или введите адрес ленты в форме ниже.</value>
+  </data>
+  <data name="SourceEdit_Pick" xml:space="preserve">
+    <value>Выбрать</value>
+  </data>
+  <data name="SourceEdit_Picked" xml:space="preserve">
+    <value>Выбрано</value>
+  </data>
+  <data name="SourceEdit_PluginMissing" xml:space="preserve">
+    <value>Тип источника «{0}» недоступен, поэтому изменить источник нельзя.</value>
+  </data>
+  <data name="SourceEdit_Search" xml:space="preserve">
+    <value>Найти</value>
+  </data>
+  <data name="SourceEdit_SearchFailed" xml:space="preserve">
+    <value>Поиск не удался.</value>
+  </data>
+  <data name="SourceEdit_SearchHelp" xml:space="preserve">
+    <value>Вставьте адрес сайта или его ленты и нажмите «Найти». Или заполните форму ниже сами.</value>
+  </data>
+  <data name="SourceEdit_SearchLabel" xml:space="preserve">
+    <value>Адрес сайта или ленты</value>
+  </data>
+  <data name="SourceEdit_SearchPlaceholder" xml:space="preserve">
+    <value>Адрес сайта или ленты, например lenta.ru</value>
+  </data>
+  <data name="SourceEdit_Searching" xml:space="preserve">
+    <value>Поиск…</value>
+  </data>
+  <data name="SourceEdit_SettingsTitle" xml:space="preserve">
+    <value>Настройки источника</value>
+  </data>
+  <data name="SourceEdit_Type" xml:space="preserve">
+    <value>Тип: {0}.</value>
+  </data>
+  <data name="Sources_Add" xml:space="preserve">
+    <value>Добавить источник</value>
+  </data>
+  <data name="Sources_ColActions" xml:space="preserve">
+    <value>Действия</value>
+  </data>
+  <data name="Sources_ColEnabled" xml:space="preserve">
+    <value>Вкл.</value>
+  </data>
+  <data name="Sources_ColLastFetch" xml:space="preserve">
+    <value>Последнее чтение</value>
+  </data>
+  <data name="Sources_ColName" xml:space="preserve">
+    <value>Название</value>
+  </data>
+  <data name="Sources_ColStatus" xml:space="preserve">
+    <value>Состояние</value>
+  </data>
+  <data name="Sources_ColType" xml:space="preserve">
+    <value>Тип</value>
+  </data>
+  <data name="Sources_DeleteFailed" xml:space="preserve">
+    <value>Не удалось удалить источник.</value>
+  </data>
+  <data name="Sources_DeleteText" xml:space="preserve">
+    <value>Собранные из него новости будут удалены. Готовые выпуски останутся без изменений.</value>
+  </data>
+  <data name="Sources_DeleteTitle" xml:space="preserve">
+    <value>Удалить «{0}»?</value>
+  </data>
+  <data name="Sources_Deleted" xml:space="preserve">
+    <value>«{0}» удалён.</value>
+  </data>
+  <data name="Sources_EmptyText" xml:space="preserve">
+    <value>Добавьте RSS-ленту новостного сайта или блога. Можно вставить просто адрес сайта — Paper AI сам найдёт ленту.</value>
+  </data>
+  <data name="Sources_EmptyTitle" xml:space="preserve">
+    <value>Источников пока нет</value>
+  </data>
+  <data name="Sources_EnabledFor" xml:space="preserve">
+    <value>Читать «{0}»</value>
+  </data>
+  <data name="Sources_Intro" xml:space="preserve">
+    <value>Откуда Paper AI берёт новости. При каждом сборе читаются все включённые источники.</value>
+  </data>
+  <data name="Sources_LoadFailed" xml:space="preserve">
+    <value>Не удалось загрузить источники.</value>
+  </data>
+  <data name="Sources_NeverFetched" xml:space="preserve">
+    <value>Ещё не читался</value>
+  </data>
+  <data name="Sources_SaveFailed" xml:space="preserve">
+    <value>Не удалось сохранить источник.</value>
+  </data>
+  <data name="Sources_StatusError" xml:space="preserve">
+    <value>Не удалось прочитать</value>
+  </data>
+  <data name="Sources_StatusOk" xml:space="preserve">
+    <value>Прочитано постов: {0}</value>
+  </data>
+  <data name="Sources_Title" xml:space="preserve">
+    <value>Источники</value>
+  </data>
+  <data name="Sources_TurnOff" xml:space="preserve">
+    <value>Выключить</value>
+  </data>
+  <data name="Sources_TurnOn" xml:space="preserve">
+    <value>Включить</value>
+  </data>
+  <data name="Sources_UnknownType" xml:space="preserve">
+    <value>Неизвестный ({0})</value>
+  </data>
+</root>

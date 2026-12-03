@@ -68,7 +68,7 @@ public partial class App : Application
 
             _services = BuildServices(paths, _loggerFactory, Dispatcher);
             await _services.InitializePaperAiAsync(CancellationToken.None);
-            ApplyUiCulture(_services.GetRequiredService<ISettingsStore>().Get().General.UiLanguage);
+            UiCulture.Apply(_services.GetRequiredService<ISettingsStore>().Get().General.UiLanguage);
 
             if (runOnce)
             {
@@ -132,24 +132,6 @@ public partial class App : Application
             RunStatus.Succeeded or RunStatus.Empty => ExitCodes.Ok,
             _ => ExitCodes.RunFailed,
         };
-    }
-
-    /// <summary>Sets the interface language: a two-letter code from settings, or the system language when empty.</summary>
-    internal static void ApplyUiCulture(string language)
-    {
-        if (string.IsNullOrWhiteSpace(language))
-            return;
-        try
-        {
-            var culture = CultureInfo.GetCultureInfo(language);
-            CultureInfo.DefaultThreadCurrentUICulture = culture;
-            CultureInfo.DefaultThreadCurrentCulture = culture;
-            CultureInfo.CurrentUICulture = culture;
-            CultureInfo.CurrentCulture = culture;
-        }
-        catch (CultureNotFoundException)
-        {
-        }
     }
 
     private static bool IsWebView2Available(out string? error)

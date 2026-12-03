@@ -1,0 +1,43 @@
+@* A modal question with two buttons. Shown while Visible is true. *@
+@if (Visible)
+{
+  <div class="dialog-backdrop" @onclick="Cancel">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="@_titleId" @onclick:stopPropagation="true">
+      <h2 id="@_titleId" class="dialog-title">@Title</h2>
+      @if (!string.IsNullOrEmpty(Text))
+      {
+        <p class="dialog-text">@Text</p>
+      }
+      <div class="dialog-actions">
+        <button type="button" class="btn @(Danger ? "btn-danger" : "btn-primary")" @onclick="Confirm">@ConfirmText</button>
+        <button type="button" class="btn" @onclick="Cancel">@L["Common_Cancel"]</button>
+      </div>
+    </div>
+  </div>
+}
+
+@code {
+    private readonly string _titleId = "dlg-" + Guid.NewGuid().ToString("N");
+
+    /// <summary>Whether the dialog is shown.</summary>
+    [Parameter] public bool Visible { get; set; }
+
+    /// <summary>The question.</summary>
+    [Parameter] public string? Title { get; set; }
+
+    /// <summary>Explanation under the question.</summary>
+    [Parameter] public string? Text { get; set; }
+
+    /// <summary>Caption of the confirming button.</summary>
+    [Parameter] public string? ConfirmText { get; set; }
+
+    /// <summary>Paints the confirming button as destructive.</summary>
+    [Parameter] public bool Danger { get; set; }
+
+    /// <summary>Called with <c>true</c> when confirmed and <c>false</c> when cancelled.</summary>
+    [Parameter] public EventCallback<bool> OnClose { get; set; }
+
+    private Task Confirm() => OnClose.InvokeAsync(true);
+
+    private Task Cancel() => OnClose.InvokeAsync(false);
+}

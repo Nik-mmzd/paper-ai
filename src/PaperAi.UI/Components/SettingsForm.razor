@@ -1,0 +1,103 @@
+@* Form fields generated from a plugin's settings schema. Secret values are never shown back. *@
+
+@foreach (var schemaField in Model.Schema.Fields)
+{
+  var field = schemaField;
+  var id = $"{IdPrefix}-{field.Key}";
+  var label = field.Label.Get(Lang.Culture);
+  var help = field.Help?.Get(Lang.Culture);
+  var error = Model.Errors.TryGetValue(field.Key, out var e) ? L[$"FieldError_{e}"].Value : null;
+
+  @switch (field.Kind)
+  {
+    case SettingKind.Boolean:
+      <div class="field@(error is null ? "" : " has-error")">
+        <label class="check">
+          <input id="@id" type="checkbox" checked="@IsOn(field.Key)" disabled="@Disabled"
+                 @onchange="ev => SetOn(field.Key, ev.Value is true)" />
+          <span>@label</span>
+        </label>
+        @if (error is not null)
+        {
+          <div class="field-error" role="alert">@error</div>
+        }
+        @if (!string.IsNullOrEmpty(help))
+        {
+          <div class="field-help">@help</div>
+        }
+      </div>
+      break;
+
+    case SettingKind.Choice:
+      <Field Label="@label" For="@id" Help="@help" Error="@error" Required="field.Required">
+        <select id="@id" disabled="@Disabled" @bind:get="Model.Get(field.Key)" @bind:set="v => Model.Set(field.Key, v)">
+          @if (!field.Required || string.IsNullOrEmpty(Model.Get(field.Key)))
+          {
+            <option value="">@L["Form_NotChosen"]</option>
+          }
+          @foreach (var choice in field.Choices)
+          {
+            <option value="@choice.Value">@choice.Label.Get(Lang.Culture)</option>
+          }
+        </select>
+      </Field>
+      break;
+
+    case SettingKind.Multiline:
+      <Field Label="@label" For="@id" Help="@help" Error="@error" Required="field.Required">
+        <textarea id="@id" rows="4" placeholder="@field.Placeholder" disabled="@Disabled"
+                  @bind:get="Model.Get(field.Key)" @bind:set="v => Model.Set(field.Key, v)" @bind:event="oninput"></textarea>
+      </Field>
+      break;
+
+    case SettingKind.Integer:
+      <Field Label="@label" For="@id" Help="@help" Error="@error" Required="field.Required">
+        <input id="@id" type="number" step="1" class="input-short" placeholder="@field.Placeholder" disabled="@Disabled"
+               @bind:get="Model.Get(field.Key)" @bind:set="v => Model.Set(field.Key, v)" />
+      </Field>
+      break;
+
+    case SettingKind.Secret:
+      var stored = Model.HasStoredSecret(field.Key);
+      <Field Label="@label" For="@id" Help="@help" Error="@error" Required="field.Required">
+        <input id="@id" type="password" autocomplete="new-password" spellcheck="false" disabled="@Disabled"
+               placeholder="@(stored ? L["Form_SecretKeep"] : field.Placeholder)"
+               @bind:get="Model.GetNewSecret(field.Key)" @bind:set="v => Model.SetNewSecret(field.Key, v)" @bind:event="oninput" />
+        <div class="secret-status">
+          @if (stored)
+          {
+            <span class="status status-ok"><Icon Name="check" />@L["Form_SecretSaved"]</span>
+            <button type="button" class="link-button" disabled="@Disabled" @onclick="() => Model.RemoveStoredSecret(field.Key)">@L["Form_SecretRemove"]</button>
+          }
+          else
+          {
+            <span class="muted">@L["Form_SecretNotSaved"]</span>
+          }
+        </div>
+      </Field>
+      break;
+
+    default:
+      <Field Label="@label" For="@id" Help="@help" Error="@error" Required="field.Required">
+        <input id="@id" type="text" placeholder="@field.Placeholder" disabled="@Disabled" spellcheck="@(field.Kind == SettingKind.Url ? "false" : null)"
+               inputmode="@(field.Kind == SettingKind.Url ? "url" : null)"
+               @bind:get="Model.Get(field.Key)" @bind:set="v => Model.Set(field.Key, v)" @bind:event="oninput" />
+      </Field>
+      break;
+  }
+}
+
+@code {
+    /// <summary>Form state.</summary>
+    [Parameter, EditorRequired] public SettingsFormModel Model { get; set; } = null!;
+
+    /// <summary>Prefix for element ids, unique on the page.</summary>
+    [Parameter] public string IdPrefix { get; set; } = "setting";
+
+    /// <summary>Disables all inputs, for example while saving.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    private bool IsOn(string key) => Model.Get(key) == "true";
+
+    private void SetOn(string key, bool value) => Model.Set(key, value ? "true" : "false");
+}

@@ -29,9 +29,42 @@ public partial class MainWindow : Window
             Directory.CreateDirectory(paths.RenderDirectory);
             e.WebView.CoreWebView2.SetVirtualHostNameToFolderMapping(
                 VirtualHostPreview.HostName, paths.RenderDirectory, CoreWebView2HostResourceAccessKind.Allow);
+            e.WebView.CoreWebView2.FrameNavigationStarting += OnFrameNavigationStarting;
+            ApplyWebViewBackground(WindowTheme.IsDark());
 #if !DEBUG
             e.WebView.CoreWebView2.Settings.AreDevToolsEnabled = false;
 #endif
         };
+    }
+
+    /// <inheritdoc />
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        WindowTheme.Attach(this, ApplyWebViewBackground);
+    }
+
+    /// <summary>
+    /// Links inside the issue preview (sources) open in the default browser instead of replacing the preview.
+    /// </summary>
+    private static void OnFrameNavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs e)
+    {
+        if (!Uri.TryCreate(e.Uri, UriKind.Absolute, out var uri)
+            || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
+            || string.Equals(uri.Host, VirtualHostPreview.HostName, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        e.Cancel = true;
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true })?.Dispose();
+    }
+
+    /// <summary>Avoids a white flash in dark mode while the page loads or reloads.</summary>
+    private void ApplyWebViewBackground(bool dark)
+    {
+        if (WebView.WebView is { } control)
+        {
+            var c = dark ? WindowTheme.DarkBackground : System.Windows.Media.Colors.White;
+            control.DefaultBackgroundColor = System.Drawing.Color.FromArgb(c.A, c.R, c.G, c.B);
+        }
     }
 }

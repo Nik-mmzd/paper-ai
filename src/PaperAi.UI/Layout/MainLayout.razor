@@ -1,0 +1,37 @@
+@inherits LayoutComponentBase
+
+<div class="shell">
+  <nav class="sidebar" aria-label="@L["Nav_Label"]">
+    <div class="brand">
+      <img class="brand-mark" src="_content/PaperAi.UI/paperai.svg" alt="" aria-hidden="true" />
+      <span class="brand-name">Paper AI</span>
+    </div>
+    <NavLink class="nav-item" href="" Match="NavLinkMatch.All"><Icon Name="issues" />@L["Nav_Issues"]</NavLink>
+    <NavLink class="nav-item" href="sources"><Icon Name="sources" />@L["Nav_Sources"]</NavLink>
+    <NavLink class="nav-item" href="model"><Icon Name="model" />@L["Nav_Model"]</NavLink>
+    <NavLink class="nav-item" href="settings"><Icon Name="settings" />@L["Nav_Settings"]</NavLink>
+    <div class="sidebar-spacer"></div>
+    <RunIndicator />
+  </nav>
+  <main class="content">
+    <ErrorBoundary @ref="_boundary">
+      <ChildContent>@Body</ChildContent>
+      <ErrorContent Context="error">
+        <div class="page">
+          <h1>@L["Error_PageTitle"]</h1>
+          <Notice Kind="NoticeKind.Error" Text="@L["Error_Page"]" Detail="@error.Message" />
+          <button type="button" class="btn btn-primary" @onclick="Recover">@L["Error_TryAgain"]</button>
+        </div>
+      </ErrorContent>
+    </ErrorBoundary>
+  </main>
+</div>
+
+@code {
+    private ErrorBoundary? _boundary;
+
+    /// <inheritdoc />
+    protected override void OnParametersSet() => _boundary?.Recover();
+
+    private void Recover() => _boundary?.Recover();
+}

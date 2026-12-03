@@ -1,0 +1,15 @@
+@* A progress bar; moves indefinitely while the total is unknown. *@
+<div class="progress@(Total > 0 ? "" : " indeterminate")" role="progressbar"
+     aria-valuemin="0" aria-valuemax="@(Total > 0 ? Total : null)" aria-valuenow="@(Total > 0 ? Done : null)">
+  <div class="progress-fill" style="@(Total > 0 ? $"width:{Percent}%" : null)"></div>
+</div>
+
+@code {
+    /// <summary>Finished units.</summary>
+    [Parameter] public int Done { get; set; }
+
+    /// <summary>All units; 0 when unknown.</summary>
+    [Parameter] public int Total { get; set; }
+
+    private string Percent => Math.Clamp(Done * 100.0 / Total, 0, 100).ToString("0.#", CultureInfo.InvariantCulture);
+}

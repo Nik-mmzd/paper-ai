@@ -29,6 +29,16 @@ public class OpenAiCompatibleClientTests
         }
     }
 
+    private sealed class SlowHandler(Func<int, TimeSpan> delay, Func<int> count) : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            var n = count();
+            await Task.Delay(delay(n == 0 ? 1 : n), ct);
+            return Json(HttpStatusCode.OK, Completion("{}"));
+        }
+    }
+
     private static HttpResponseMessage Json(HttpStatusCode code, string body) =>
         new(code) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
 
@@ -186,6 +196,34 @@ public class OpenAiCompatibleClientTests
         await Task.Delay(200, TestContext.Current.CancellationToken);
         Assert.Equal(2, Volatile.Read(ref calls));
         Assert.All(requests, r => Assert.False(r.IsCompleted));
+    }
+
+    [Fact]
+    public async Task Timeout_lowers_parallelism_and_retries()
+    {
+        var calls = 0;
+        var handler = new SlowHandler(n => n == 1 ? TimeSpan.FromSeconds(5) : TimeSpan.Zero, () => Interlocked.Increment(ref calls));
+        var limiter = new AdaptiveLimiter(4);
+        var client = new OpenAiCompatibleClient("https://llm.example/v1", SecretKey, "m", limiter, new FakeTimeProvider(),
+            NullLogger.Instance, new LlmClientOptions { RequestTimeout = TimeSpan.FromMilliseconds(300) }, new HttpClient(handler));
+
+        var response = await client.CompleteAsync(Request, TestContext.Current.CancellationToken);
+
+        Assert.Equal("{}", response.Content);
+        Assert.Equal(2, limiter.Limit);
+        Assert.Equal(2, calls);
+    }
+
+    [Fact]
+    public async Task Repeated_timeouts_at_one_request_fail()
+    {
+        var handler = new SlowHandler(_ => TimeSpan.FromSeconds(5), () => 0);
+        var client = new OpenAiCompatibleClient("https://llm.example/v1", SecretKey, "m", new AdaptiveLimiter(1), new FakeTimeProvider(),
+            NullLogger.Instance, new LlmClientOptions { RequestTimeout = TimeSpan.FromMilliseconds(200) }, new HttpClient(handler));
+
+        var e = await Assert.ThrowsAsync<LlmException>(() => client.CompleteAsync(Request, TestContext.Current.CancellationToken));
+
+        Assert.Contains("did not answer", e.Message);
     }
 
     [Fact]

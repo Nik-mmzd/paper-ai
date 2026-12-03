@@ -1,0 +1,33 @@
+@* The list of issues, newest first. *@
+
+<ul class="issue-list" aria-label="@L["Issues_ListLabel"]">
+  @foreach (var issue in Issues)
+  {
+    var id = issue.Id;
+    <li>
+      <button type="button" class="issue-item@(id == SelectedId ? " selected" : "")" aria-current="@(id == SelectedId ? "true" : null)"
+              @onclick="() => OnSelect.InvokeAsync(id)">
+        <span class="issue-item-head">
+          <span class="issue-number">@L["Issue_Number", id]</span>
+          @if (issue.Mode == RunMode.Period)
+          {
+            <span class="tag">@L["Issue_PeriodTag"]</span>
+          }
+        </span>
+        <span class="issue-date">@Fmt.DateTime(issue.CreatedAt)</span>
+        <span class="issue-period">@L["Issue_Covering", Fmt.Period(issue.PeriodFrom, issue.PeriodTo)]</span>
+      </button>
+    </li>
+  }
+</ul>
+
+@code {
+    /// <summary>Issues to list.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<IssueSummary> Issues { get; set; } = [];
+
+    /// <summary>The highlighted issue.</summary>
+    [Parameter] public long? SelectedId { get; set; }
+
+    /// <summary>Called with the id of the clicked issue.</summary>
+    [Parameter] public EventCallback<long> OnSelect { get; set; }
+}

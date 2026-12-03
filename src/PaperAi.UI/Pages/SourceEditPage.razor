@@ -1,0 +1,339 @@
+@page "/sources/new"
+@page "/sources/{Id:long}"
+@implements IDisposable
+@inject SourceRepository SourceStore
+@inject ISourceCatalog Catalog
+@inject ISecretStore Secrets
+@inject NavigationManager Navigation
+@inject ILogger<SourceEditPage> Logger
+
+<div class="page page-narrow">
+  <header class="page-header">
+    <h1>@(IsNew ? L["SourceEdit_AddTitle"] : L["SourceEdit_EditTitle"])</h1>
+  </header>
+
+  @if (_loadError is not null)
+  {
+    <Notice Kind="_loadError.Kind" Text="@_loadError.Text" Detail="@_loadError.Detail" />
+    <a class="btn" href="sources">@L["SourceEdit_BackToList"]</a>
+  }
+  else if (!_loaded)
+  {
+    <div class="preview-loading"><span class="spinner" aria-hidden="true"></span>@L["Common_Loading"]</div>
+  }
+  else if (_plugin is null)
+  {
+    @* Step 1: what kind of source. Skipped when only one kind is available. *@
+    <section class="card">
+      <h2 class="card-title">@L["SourceEdit_ChooseType"]</h2>
+      <div class="choice-list">
+        @foreach (var plugin in Catalog.Plugins)
+        {
+          var p = plugin;
+          <button type="button" class="choice-card" @onclick="() => ChoosePlugin(p)">
+            <span class="choice-title">@p.Info.Name.Get(Lang.Culture)</span>
+            @if (p.Info.Description is { } description)
+            {
+              <span class="choice-text">@description.Get(Lang.Culture)</span>
+            }
+          </button>
+        }
+      </div>
+      @if (Catalog.Plugins.Count == 0)
+      {
+        <Notice Kind="NoticeKind.Warning" Text="@L["SourceEdit_NoPlugins"]" />
+      }
+    </section>
+  }
+  else
+  {
+    <p class="page-intro">
+      @L["SourceEdit_Type", _plugin.Info.Name.Get(Lang.Culture)]
+      @if (IsNew && Catalog.Plugins.Count > 1)
+      {
+        <button type="button" class="link-button" @onclick="ResetPlugin">@L["SourceEdit_ChangeType"]</button>
+      }
+    </p>
+
+    @if (IsNew)
+    {
+      @* Step 2: find the source by a site or feed address. *@
+      <section class="card">
+        <h2 class="card-title">@L["SourceEdit_FindTitle"]</h2>
+        <form class="search-row" @onsubmit="SearchAsync" @onsubmit:preventDefault="true">
+          <input type="text" aria-label="@L["SourceEdit_SearchLabel"]" placeholder="@L["SourceEdit_SearchPlaceholder"]" spellcheck="false"
+                 @bind="_query" @bind:event="oninput" disabled="@_searching" />
+          <button type="submit" class="btn" disabled="@(_searching || string.IsNullOrWhiteSpace(_query))">
+            @if (_searching)
+            {
+              <span class="spinner" aria-hidden="true"></span>@L["SourceEdit_Searching"]
+            }
+            else
+            {
+              <Icon Name="search" />@L["SourceEdit_Search"]
+            }
+          </button>
+        </form>
+        <div class="field-help">@L["SourceEdit_SearchHelp"]</div>
+
+        @if (_searchError is not null)
+        {
+          <Notice Kind="_searchError.Kind" Text="@_searchError.Text" Detail="@_searchError.Detail" />
+        }
+        else if (_candidates is { Count: 0 })
+        {
+          <Notice Kind="NoticeKind.Info" Text="@L["SourceEdit_NothingFound"]" />
+        }
+        else if (_candidates is not null)
+        {
+          <ul class="candidate-list">
+            @foreach (var candidate in _candidates)
+            {
+              var c = candidate;
+              <li class="candidate@(c == _picked ? " picked" : "")">
+                <div class="candidate-body">
+                  <div class="cell-title">@c.Title</div>
+                  @if (!string.IsNullOrWhiteSpace(c.Description))
+                  {
+                    <div class="cell-sub">@c.Description</div>
+                  }
+                </div>
+                <button type="button" class="btn btn-small@(c == _picked ? " btn-primary" : "")" @onclick="() => Pick(c)">
+                  @if (c == _picked)
+                  {
+                    <Icon Name="check" />@L["SourceEdit_Picked"]
+                  }
+                  else
+                  {
+                    @L["SourceEdit_Pick"]
+                  }
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
+
+    @* Step 3: settings. *@
+    <section class="card">
+      <h2 class="card-title">@L["SourceEdit_SettingsTitle"]</h2>
+      <form @onsubmit="SaveAsync" @onsubmit:preventDefault="true">
+        <Field Label="@L["SourceEdit_Name"]" For="source-name" Help="@L["SourceEdit_NameHelp"]" Required="true"
+               Error="@(_nameMissing ? L["FieldError_Required"].Value : null)">
+          <input id="source-name" type="text" @bind="_name" @bind:event="oninput" @bind:after="OnNameChanged" disabled="@_saving" />
+        </Field>
+
+        <SettingsForm Model="_form!" IdPrefix="source" Disabled="_saving" />
+
+        @if (!IsNew)
+        {
+          <div class="field">
+            <label class="check">
+              <input type="checkbox" @bind="_enabled" disabled="@_saving" />
+              <span>@L["SourceEdit_Enabled"]</span>
+            </label>
+          </div>
+        }
+
+        @if (_saveError is not null)
+        {
+          <Notice Kind="_saveError.Kind" Text="@_saveError.Text" Detail="@_saveError.Detail" />
+        }
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" disabled="@_saving">
+            @if (_saving)
+            {
+              <span class="spinner" aria-hidden="true"></span>
+            }
+            @(IsNew ? L["SourceEdit_AddButton"] : L["Common_Save"])
+          </button>
+          <a class="btn" href="sources">@L["Common_Cancel"]</a>
+        </div>
+      </form>
+    </section>
+  }
+</div>
+
+@code {
+    private ISourcePlugin? _plugin;
+    private SettingsFormModel? _form;
+    private SourceRecord? _source;
+    private string _name = "";
+    private bool _enabled = true;
+    private bool _loaded;
+    private bool _saving;
+    private bool _searching;
+    private bool _nameMissing;
+    private bool _nameEdited;
+    private string _query = "";
+    private List<SourceCandidate>? _candidates;
+    private SourceCandidate? _picked;
+    private UiMessage? _loadError;
+    private UiMessage? _searchError;
+    private UiMessage? _saveError;
+    private CancellationTokenSource? _searchCts;
+
+    /// <summary>Source to edit; absent when adding.</summary>
+    [Parameter] public long? Id { get; set; }
+
+    private bool IsNew => Id is null;
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await Catalog.InitializeAsync(CancellationToken.None);
+            if (IsNew)
+            {
+                if (Catalog.Plugins.Count == 1)
+                    ChoosePlugin(Catalog.Plugins[0]);
+            }
+            else
+            {
+                _source = await SourceStore.GetAsync(Id!.Value, CancellationToken.None);
+                if (_source is null)
+                {
+                    _loadError = new UiMessage(NoticeKind.Warning, L["SourceEdit_NotFound"]);
+                    return;
+                }
+
+                _plugin = Catalog.Find(_source.PluginId);
+                if (_plugin is null)
+                {
+                    _loadError = new UiMessage(NoticeKind.Warning, L["SourceEdit_PluginMissing", _source.PluginId]);
+                    return;
+                }
+
+                var stored = await SourceSecrets.ListStoredAsync(Secrets, _source.Id, _plugin.SourceSettings, CancellationToken.None);
+                _form = new SettingsFormModel(_plugin.SourceSettings, _source.Settings, stored);
+                _name = _source.Name;
+                _nameEdited = true;
+                _enabled = _source.Enabled;
+            }
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Could not open the source editor");
+            _loadError = UiMessage.FromException(L["SourceEdit_LoadFailed"], e);
+        }
+        finally
+        {
+            _loaded = true;
+        }
+    }
+
+    private void ChoosePlugin(ISourcePlugin plugin)
+    {
+        _plugin = plugin;
+        _form = new SettingsFormModel(plugin.SourceSettings);
+        _candidates = null;
+        _picked = null;
+    }
+
+    private void ResetPlugin()
+    {
+        _searchCts?.Cancel();
+        _plugin = null;
+        _form = null;
+    }
+
+    private async Task SearchAsync()
+    {
+        if (_plugin is null || string.IsNullOrWhiteSpace(_query))
+            return;
+
+        _searchCts?.Cancel();
+        var cts = _searchCts = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+        _searching = true;
+        _searchError = null;
+        _candidates = null;
+        _picked = null;
+        try
+        {
+            var found = new List<SourceCandidate>();
+            await foreach (var candidate in _plugin.SearchSourcesAsync(_query.Trim(), cts.Token))
+                found.Add(candidate);
+            _candidates = found;
+            if (found.Count == 1)
+                Pick(found[0]);
+        }
+        catch (OperationCanceledException) when (cts.IsCancellationRequested && cts != _searchCts)
+        {
+            // A newer search replaced this one.
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Source search failed");
+            _searchError = UiMessage.FromException(L["SourceEdit_SearchFailed"], e);
+        }
+        finally
+        {
+            if (cts == _searchCts)
+                _searching = false;
+        }
+    }
+
+    private void OnNameChanged()
+    {
+        _nameMissing = false;
+        _nameEdited = !string.IsNullOrWhiteSpace(_name);
+    }
+
+    private void Pick(SourceCandidate candidate)
+    {
+        _picked = candidate;
+        _form?.Apply(candidate.Settings);
+        if (!_nameEdited || string.IsNullOrWhiteSpace(_name))
+        {
+            _name = candidate.Title;
+            _nameMissing = false;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_plugin is null || _form is null)
+            return;
+
+        _saveError = null;
+        var name = _name.Trim();
+        _nameMissing = name.Length == 0;
+        var valid = _form.Validate();
+        if (_nameMissing || !valid)
+            return;
+
+        _saving = true;
+        try
+        {
+            var values = _form.ToValues();
+            long id;
+            if (_source is null)
+            {
+                id = await SourceStore.AddAsync(_plugin.Info.Id, name, values, CancellationToken.None);
+            }
+            else
+            {
+                id = _source.Id;
+                await SourceStore.UpdateAsync(id, name, values, _enabled, CancellationToken.None);
+            }
+
+            await SourceSecrets.SaveAsync(Secrets, id, _form.SecretChanges(), CancellationToken.None);
+            Navigation.NavigateTo("sources");
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Could not save the source");
+            _saveError = UiMessage.FromException(L["Sources_SaveFailed"], e);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    /// <inheritdoc />
+    public void Dispose() => _searchCts?.Cancel();
+}

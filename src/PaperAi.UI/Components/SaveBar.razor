@@ -1,0 +1,35 @@
+@* The save button of a settings page with the unsaved-changes hint and the result of saving. *@
+<div class="save-bar@(Dirty ? " dirty" : "")">
+  <button type="submit" class="btn btn-primary" disabled="@Saving">
+    @if (Saving)
+    {
+      <span class="spinner" aria-hidden="true"></span>@L["Common_Saving"]
+    }
+    else
+    {
+      @L["Common_Save"]
+    }
+  </button>
+  @if (Message is not null)
+  {
+    <Notice Kind="Message.Kind" Text="@Message.Text" Detail="@Message.Detail" OnClose="OnDismiss" />
+  }
+  else if (Dirty)
+  {
+    <span class="muted">@L["Common_Unsaved"]</span>
+  }
+</div>
+
+@code {
+    /// <summary>Saving is in progress.</summary>
+    [Parameter] public bool Saving { get; set; }
+
+    /// <summary>There are unsaved changes.</summary>
+    [Parameter] public bool Dirty { get; set; }
+
+    /// <summary>Result of the last save.</summary>
+    [Parameter] public UiMessage? Message { get; set; }
+
+    /// <summary>Closes the message.</summary>
+    [Parameter] public EventCallback OnDismiss { get; set; }
+}

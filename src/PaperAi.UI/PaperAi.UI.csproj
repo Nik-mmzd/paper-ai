@@ -13,4 +13,8 @@
     <PackageReference Include="Microsoft.Extensions.Localization" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="PaperAi.UI.Tests" />
+  </ItemGroup>
+
 </Project>

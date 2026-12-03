@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:blazor="clr-namespace:Microsoft.AspNetCore.Components.WebView.Wpf;assembly=Microsoft.AspNetCore.Components.WebView.Wpf"
         xmlns:ui="clr-namespace:PaperAi.UI;assembly=PaperAi.UI"
-        Title="Paper AI" Height="760" Width="1120" MinHeight="480" MinWidth="720">
+        Title="Paper AI" Icon="Assets/paperai.ico" Height="760" Width="1120" MinHeight="480" MinWidth="720">
   <blazor:BlazorWebView x:Name="WebView" HostPage="wwwroot\index.html">
     <blazor:BlazorWebView.RootComponents>
       <blazor:RootComponent Selector="#app" ComponentType="{x:Type ui:Routes}" />

@@ -1,0 +1,28 @@
+<!-- Pixel-grid variant for 16–24 px: every unit is one pixel at 16×16. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="256" height="256" shape-rendering="crispEdges">
+  <title>Paper AI</title>
+  <path d="M3 0h10v1h1v1h1v1h1v10h-1v1h-1v1h-1v1H3v-1H2v-1H1v-1H0V3h1V2h1V1h1z" fill="#1F3C66"/>
+
+  <!-- Sheet -->
+  <rect x="2" y="4" width="10" height="10" fill="#FFFFFF"/>
+  <!-- Masthead -->
+  <rect x="3" y="5" width="7" height="2" fill="#1F3C66"/>
+  <!-- Columns -->
+  <g fill="#8E9AAB">
+    <rect x="3" y="8" width="3" height="1"/>
+    <rect x="7" y="8" width="4" height="1"/>
+    <rect x="3" y="10" width="3" height="1"/>
+    <rect x="7" y="10" width="4" height="1"/>
+    <rect x="3" y="12" width="3" height="1"/>
+    <rect x="7" y="12" width="4" height="1"/>
+  </g>
+
+  <!-- Sparkle -->
+  <g fill="#F6A928">
+    <rect x="12" y="1" width="1" height="1"/>
+    <rect x="11" y="2" width="3" height="1"/>
+    <rect x="10" y="3" width="5" height="1"/>
+    <rect x="11" y="4" width="3" height="1"/>
+    <rect x="12" y="5" width="1" height="1"/>
+  </g>
+</svg>

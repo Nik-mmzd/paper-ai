@@ -1,0 +1,37 @@
+@* A whole number with a label and a short explanation; values outside the range are pulled back into it. *@
+<Field Label="@Label" For="@Id" Help="@Help">
+  <input id="@Id" type="number" class="input-short" min="@Min" max="@Max" step="1" disabled="@Disabled"
+         @bind:get="Value" @bind:set="SetAsync" />
+</Field>
+
+@code {
+    /// <summary>Element id.</summary>
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    /// <summary>Label text.</summary>
+    [Parameter] public string? Label { get; set; }
+
+    /// <summary>Explanation under the input.</summary>
+    [Parameter] public string? Help { get; set; }
+
+    /// <summary>Smallest allowed value.</summary>
+    [Parameter] public int Min { get; set; } = int.MinValue;
+
+    /// <summary>Largest allowed value.</summary>
+    [Parameter] public int Max { get; set; } = int.MaxValue;
+
+    /// <summary>Disables the input.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>The value.</summary>
+    [Parameter] public int Value { get; set; }
+
+    /// <summary>Called when the value changes.</summary>
+    [Parameter] public EventCallback<int> ValueChanged { get; set; }
+
+    private Task SetAsync(int value)
+    {
+        Value = Math.Clamp(value, Min, Max);
+        return ValueChanged.InvokeAsync(Value);
+    }
+}

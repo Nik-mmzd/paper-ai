@@ -10,5 +10,6 @@
   <Folder Name="/tests/">
     <Project Path="tests/PaperAi.Core.Tests/PaperAi.Core.Tests.csproj" />
     <Project Path="tests/PaperAi.Sources.Rss.Tests/PaperAi.Sources.Rss.Tests.csproj" />
+    <Project Path="tests/PaperAi.UI.Tests/PaperAi.UI.Tests.csproj" />
   </Folder>
 </Solution>

@@ -1,0 +1,747 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Collect_AlreadyRunning" xml:space="preserve">
+    <value>News is already being collected. Please wait until it finishes.</value>
+  </data>
+  <data name="Collect_From" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="Collect_NoModel" xml:space="preserve">
+    <value>The model is not set up yet.</value>
+  </data>
+  <data name="Collect_NoModelLink" xml:space="preserve">
+    <value>Set up the model</value>
+  </data>
+  <data name="Collect_NoSources" xml:space="preserve">
+    <value>There are no sources turned on.</value>
+  </data>
+  <data name="Collect_NoSourcesLink" xml:space="preserve">
+    <value>Add a source</value>
+  </data>
+  <data name="Collect_Period" xml:space="preserve">
+    <value>News for a chosen period</value>
+  </data>
+  <data name="Collect_PeriodInvalid" xml:space="preserve">
+    <value>The start of the period must be earlier than its end.</value>
+  </data>
+  <data name="Collect_SinceLast" xml:space="preserve">
+    <value>What is new since the last collection</value>
+  </data>
+  <data name="Collect_Start" xml:space="preserve">
+    <value>Collect now</value>
+  </data>
+  <data name="Collect_StartFailed" xml:space="preserve">
+    <value>Could not start collecting.</value>
+  </data>
+  <data name="Collect_Title" xml:space="preserve">
+    <value>Collect news</value>
+  </data>
+  <data name="Collect_To" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="Common_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Common_Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Common_Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Common_Details" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="Common_Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Common_FixErrors" xml:space="preserve">
+    <value>Please correct the highlighted fields.</value>
+  </data>
+  <data name="Common_Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="Common_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Common_Saved" xml:space="preserve">
+    <value>Saved.</value>
+  </data>
+  <data name="Common_Saving" xml:space="preserve">
+    <value>Saving…</value>
+  </data>
+  <data name="Common_Unsaved" xml:space="preserve">
+    <value>You have unsaved changes.</value>
+  </data>
+  <data name="Error_Page" xml:space="preserve">
+    <value>This screen ran into a problem. Your data is safe.</value>
+  </data>
+  <data name="Error_PageTitle" xml:space="preserve">
+    <value>Something went wrong</value>
+  </data>
+  <data name="Error_TryAgain" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="FieldError_InvalidChoice" xml:space="preserve">
+    <value>Choose one of the options.</value>
+  </data>
+  <data name="FieldError_InvalidInteger" xml:space="preserve">
+    <value>Enter a whole number.</value>
+  </data>
+  <data name="FieldError_InvalidUrl" xml:space="preserve">
+    <value>This does not look like a web address. Example: https://example.com/feed</value>
+  </data>
+  <data name="FieldError_Required" xml:space="preserve">
+    <value>Please fill in this field.</value>
+  </data>
+  <data name="Field_Required" xml:space="preserve">
+    <value>Required</value>
+  </data>
+  <data name="Form_NotChosen" xml:space="preserve">
+    <value>— not chosen —</value>
+  </data>
+  <data name="Form_SecretKeep" xml:space="preserve">
+    <value>Saved. Type a new value to replace it</value>
+  </data>
+  <data name="Form_SecretNotSaved" xml:space="preserve">
+    <value>Not saved yet</value>
+  </data>
+  <data name="Form_SecretRemove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Form_SecretSaved" xml:space="preserve">
+    <value>Saved</value>
+  </data>
+  <data name="Issue_Covering" xml:space="preserve">
+    <value>Covers {0}</value>
+  </data>
+  <data name="Issue_Number" xml:space="preserve">
+    <value>No. {0}</value>
+  </data>
+  <data name="Issue_PeriodTag" xml:space="preserve">
+    <value>period</value>
+  </data>
+  <data name="Issues_EmptyModelLink" xml:space="preserve">
+    <value>Set up the model</value>
+  </data>
+  <data name="Issues_EmptyNoModel" xml:space="preserve">
+    <value>Sources are ready. Now choose the model that will read the news and write the issue.</value>
+  </data>
+  <data name="Issues_EmptyNoSources" xml:space="preserve">
+    <value>Start by adding a news source, for example the RSS feed of a news site.</value>
+  </data>
+  <data name="Issues_EmptyReady" xml:space="preserve">
+    <value>Everything is set up. Press “Collect now” to make the first issue.</value>
+  </data>
+  <data name="Issues_EmptyTitle" xml:space="preserve">
+    <value>No issues yet</value>
+  </data>
+  <data name="Issues_ListLabel" xml:space="preserve">
+    <value>Issues</value>
+  </data>
+  <data name="Issues_LoadFailed" xml:space="preserve">
+    <value>Could not load the issues.</value>
+  </data>
+  <data name="Issues_Title" xml:space="preserve">
+    <value>Issues</value>
+  </data>
+  <data name="Language_en" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Language_ru" xml:space="preserve">
+    <value>Русский</value>
+  </data>
+  <data name="LastRun_Cancelled" xml:space="preserve">
+    <value>stopped</value>
+  </data>
+  <data name="LastRun_Empty" xml:space="preserve">
+    <value>nothing new</value>
+  </data>
+  <data name="LastRun_Failed" xml:space="preserve">
+    <value>failed</value>
+  </data>
+  <data name="LastRun_Label" xml:space="preserve">
+    <value>Last collection: {0} —</value>
+  </data>
+  <data name="LastRun_Running" xml:space="preserve">
+    <value>in progress</value>
+  </data>
+  <data name="LastRun_Succeeded" xml:space="preserve">
+    <value>issue No. {0} made</value>
+  </data>
+  <data name="LastRun_SucceededNoIssue" xml:space="preserve">
+    <value>finished</value>
+  </data>
+  <data name="Limit_Lookback" xml:space="preserve">
+    <value>How far back to look, hours</value>
+  </data>
+  <data name="Limit_LookbackHelp" xml:space="preserve">
+    <value>When collecting what is new, older posts are not taken, even after a long break.</value>
+  </data>
+  <data name="Limit_Memory" xml:space="preserve">
+    <value>Remember published news, days</value>
+  </data>
+  <data name="Limit_MemoryHelp" xml:space="preserve">
+    <value>News published in this many recent days is not repeated in a new issue.</value>
+  </data>
+  <data name="Limit_Parallel" xml:space="preserve">
+    <value>Requests at the same time</value>
+  </data>
+  <data name="Limit_ParallelHelp" xml:space="preserve">
+    <value>How many news items the model reads at once. Use 1 for free models with strict limits.</value>
+  </data>
+  <data name="Limit_PerRun" xml:space="preserve">
+    <value>News per collection</value>
+  </data>
+  <data name="Limit_PerRunHelp" xml:space="preserve">
+    <value>The limit for one collection; the newest are kept. The issue says how many were left out.</value>
+  </data>
+  <data name="Limit_PerSource" xml:space="preserve">
+    <value>News per source</value>
+  </data>
+  <data name="Limit_PerSourceHelp" xml:space="preserve">
+    <value>How many of the newest posts are taken from each source in one collection.</value>
+  </data>
+  <data name="Limit_TextChars" xml:space="preserve">
+    <value>Text length for the model, characters</value>
+  </data>
+  <data name="Limit_TextCharsHelp" xml:space="preserve">
+    <value>Longer posts and articles are cut to this length before they are sent to the model.</value>
+  </data>
+  <data name="Limit_ThreadDepth" xml:space="preserve">
+    <value>Depth of reply chains</value>
+  </data>
+  <data name="Limit_ThreadDepthHelp" xml:space="preserve">
+    <value>How many replies in a chain are joined with the original post into one news item. 0 — do not join.</value>
+  </data>
+  <data name="ModelPage_CheapHelp" xml:space="preserve">
+    <value>Reads each news item, filters out ads and writes a short summary. A cheap or free model is enough.</value>
+  </data>
+  <data name="ModelPage_CheapTitle" xml:space="preserve">
+    <value>Main model</value>
+  </data>
+  <data name="ModelPage_ContentTitle" xml:space="preserve">
+    <value>Issue content</value>
+  </data>
+  <data name="ModelPage_Instructions" xml:space="preserve">
+    <value>Instructions for the editor</value>
+  </data>
+  <data name="ModelPage_InstructionsHelp" xml:space="preserve">
+    <value>In your own words: what news interests you, what to drop, what tone to use and how long the summaries should be.</value>
+  </data>
+  <data name="ModelPage_Intro" xml:space="preserve">
+    <value>Paper AI uses a language model to read the news, filter out ads and write the issue. Any service with an OpenAI-compatible API works, including a free Ollama on your own computer.</value>
+  </data>
+  <data name="ModelPage_IssueLanguage" xml:space="preserve">
+    <value>Language of the issue</value>
+  </data>
+  <data name="ModelPage_IssueLanguageHelp" xml:space="preserve">
+    <value>The issue is written in this language, whatever the language of the sources.</value>
+  </data>
+  <data name="ModelPage_LimitsHelp" xml:space="preserve">
+    <value>They keep the work fast and the cost low. The defaults suit most people.</value>
+  </data>
+  <data name="ModelPage_LimitsTitle" xml:space="preserve">
+    <value>Limits</value>
+  </data>
+  <data name="ModelPage_Rubrics" xml:space="preserve">
+    <value>Sections</value>
+  </data>
+  <data name="ModelPage_RubricsHelp" xml:space="preserve">
+    <value>One per line. Each news item goes into one of them; the last one takes everything that fits nowhere else.</value>
+  </data>
+  <data name="ModelPage_RubricsMissing" xml:space="preserve">
+    <value>Add at least one section.</value>
+  </data>
+  <data name="ModelPage_StrongHelp" xml:space="preserve">
+    <value>Merges repeated news and writes the notes of the issue. A stronger model writes better text.</value>
+  </data>
+  <data name="ModelPage_StrongSame" xml:space="preserve">
+    <value>Use the main model</value>
+  </data>
+  <data name="ModelPage_StrongTitle" xml:space="preserve">
+    <value>Model for writing the issue</value>
+  </data>
+  <data name="ModelPage_Title" xml:space="preserve">
+    <value>Model</value>
+  </data>
+  <data name="Model_Address" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="Model_AddressHelp" xml:space="preserve">
+    <value>Filled in for the chosen service. Change it only if your service has a different address.</value>
+  </data>
+  <data name="Model_AddressInvalid" xml:space="preserve">
+    <value>Enter an address that starts with http:// or https://.</value>
+  </data>
+  <data name="Model_ApiKey" xml:space="preserve">
+    <value>API key</value>
+  </data>
+  <data name="Model_Check" xml:space="preserve">
+    <value>Check</value>
+  </data>
+  <data name="Model_CheckFailed" xml:space="preserve">
+    <value>The model did not answer as expected.</value>
+  </data>
+  <data name="Model_CheckHelp" xml:space="preserve">
+    <value>Sends one short request with the settings as entered, before saving.</value>
+  </data>
+  <data name="Model_CheckOk" xml:space="preserve">
+    <value>The model works. It answered in {0} s.</value>
+  </data>
+  <data name="Model_Checking" xml:space="preserve">
+    <value>Checking…</value>
+  </data>
+  <data name="Model_Filter" xml:space="preserve">
+    <value>Filter models</value>
+  </data>
+  <data name="Model_FilterPlaceholder" xml:space="preserve">
+    <value>Search among {0} models</value>
+  </data>
+  <data name="Model_GetKey" xml:space="preserve">
+    <value>Get a key at {0}</value>
+  </data>
+  <data name="Model_KeyKeep" xml:space="preserve">
+    <value>Key saved. Paste a new one to replace it</value>
+  </data>
+  <data name="Model_KeyMissing" xml:space="preserve">
+    <value>No key yet — this service needs one.</value>
+  </data>
+  <data name="Model_KeyNotSaved" xml:space="preserve">
+    <value>No key saved.</value>
+  </data>
+  <data name="Model_KeyPlaceholder" xml:space="preserve">
+    <value>Paste the key here</value>
+  </data>
+  <data name="Model_KeyRemove" xml:space="preserve">
+    <value>Remove key</value>
+  </data>
+  <data name="Model_KeySaved" xml:space="preserve">
+    <value>Key saved</value>
+  </data>
+  <data name="Model_KeyUndoRemove" xml:space="preserve">
+    <value>Keep it</value>
+  </data>
+  <data name="Model_KeyWillRemove" xml:space="preserve">
+    <value>The key will be removed when you press Save.</value>
+  </data>
+  <data name="Model_KeyWillSave" xml:space="preserve">
+    <value>The new key will be saved when you press Save.</value>
+  </data>
+  <data name="Model_LoadModels" xml:space="preserve">
+    <value>Load list</value>
+  </data>
+  <data name="Model_LoadModelsFailed" xml:space="preserve">
+    <value>Could not load the list of models. Check the address and the key.</value>
+  </data>
+  <data name="Model_LoadingModels" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="Model_Model" xml:space="preserve">
+    <value>Model</value>
+  </data>
+  <data name="Model_ModelHelp" xml:space="preserve">
+    <value>The model name as the service writes it. Press “Load list” to choose from the list.</value>
+  </data>
+  <data name="Model_ModelMissing" xml:space="preserve">
+    <value>Choose a model.</value>
+  </data>
+  <data name="Model_ModelPlaceholder" xml:space="preserve">
+    <value>for example qwen3.5:4b</value>
+  </data>
+  <data name="Model_MoreModels" xml:space="preserve">
+    <value>{0} more — narrow the search.</value>
+  </data>
+  <data name="Model_NoKeyNeeded" xml:space="preserve">
+    <value>This service does not need a key.</value>
+  </data>
+  <data name="Model_NoModels" xml:space="preserve">
+    <value>The service returned an empty list.</value>
+  </data>
+  <data name="Model_Provider" xml:space="preserve">
+    <value>Service</value>
+  </data>
+  <data name="Model_ProviderCustom" xml:space="preserve">
+    <value>Other (enter the address)</value>
+  </data>
+  <data name="Model_ProviderHelp" xml:space="preserve">
+    <value>Where the model runs. Ollama runs on your own computer; the others are online services.</value>
+  </data>
+  <data name="Nav_Issues" xml:space="preserve">
+    <value>Issues</value>
+  </data>
+  <data name="Nav_Label" xml:space="preserve">
+    <value>Main menu</value>
+  </data>
+  <data name="Nav_Model" xml:space="preserve">
+    <value>Model</value>
+  </data>
+  <data name="Nav_Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Nav_Sources" xml:space="preserve">
+    <value>Sources</value>
+  </data>
+  <data name="NotFound_Back" xml:space="preserve">
+    <value>Back to issues</value>
+  </data>
+  <data name="NotFound_Title" xml:space="preserve">
+    <value>Page not found</value>
+  </data>
+  <data name="Output_markdown" xml:space="preserve">
+    <value>Markdown</value>
+  </data>
+  <data name="Output_pdf" xml:space="preserve">
+    <value>PDF</value>
+  </data>
+  <data name="Preview_Failed" xml:space="preserve">
+    <value>Could not show this issue.</value>
+  </data>
+  <data name="Preview_FrameTitle" xml:space="preserve">
+    <value>Issue No. {0}</value>
+  </data>
+  <data name="Preview_Loading" xml:space="preserve">
+    <value>Preparing the issue…</value>
+  </data>
+  <data name="Preview_MakingPdf" xml:space="preserve">
+    <value>Making PDF…</value>
+  </data>
+  <data name="Preview_MarkdownFailed" xml:space="preserve">
+    <value>Could not save the Markdown file.</value>
+  </data>
+  <data name="Preview_MarkdownSaved" xml:space="preserve">
+    <value>Saved as {0}.</value>
+  </data>
+  <data name="Preview_NotAvailable" xml:space="preserve">
+    <value>Preview is not available here.</value>
+  </data>
+  <data name="Preview_OpenPdf" xml:space="preserve">
+    <value>Open PDF</value>
+  </data>
+  <data name="Preview_PdfFailed" xml:space="preserve">
+    <value>Could not make or open the PDF.</value>
+  </data>
+  <data name="Preview_SaveMarkdown" xml:space="preserve">
+    <value>Save Markdown</value>
+  </data>
+  <data name="Preview_SavingMarkdown" xml:space="preserve">
+    <value>Saving…</value>
+  </data>
+  <data name="Preview_Template" xml:space="preserve">
+    <value>Layout</value>
+  </data>
+  <data name="RunIndicator_Finished" xml:space="preserve">
+    <value>Collection finished</value>
+  </data>
+  <data name="RunIndicator_Open" xml:space="preserve">
+    <value>Open issues</value>
+  </data>
+  <data name="RunIndicator_Running" xml:space="preserve">
+    <value>Collecting news</value>
+  </data>
+  <data name="RunShort_Cancelled" xml:space="preserve">
+    <value>Stopped</value>
+  </data>
+  <data name="RunShort_Empty" xml:space="preserve">
+    <value>Nothing new this time</value>
+  </data>
+  <data name="RunShort_Failed" xml:space="preserve">
+    <value>Could not make the issue</value>
+  </data>
+  <data name="RunShort_Succeeded" xml:space="preserve">
+    <value>Issue No. {0} is ready</value>
+  </data>
+  <data name="RunStage_Analyzing" xml:space="preserve">
+    <value>Reading the news</value>
+  </data>
+  <data name="RunStage_Collecting" xml:space="preserve">
+    <value>Reading sources</value>
+  </data>
+  <data name="RunStage_Composing" xml:space="preserve">
+    <value>Writing the issue</value>
+  </data>
+  <data name="RunStage_Filtering" xml:space="preserve">
+    <value>Filtering out ads</value>
+  </data>
+  <data name="RunStage_FullText" xml:space="preserve">
+    <value>Downloading articles</value>
+  </data>
+  <data name="RunStage_Publishing" xml:space="preserve">
+    <value>Saving the issue</value>
+  </data>
+  <data name="RunStage_Starting" xml:space="preserve">
+    <value>Starting…</value>
+  </data>
+  <data name="Run_Cancel" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="Run_Cancelled" xml:space="preserve">
+    <value>Collecting was stopped. Nothing is lost: the news will go into the next issue.</value>
+  </data>
+  <data name="Run_Counters" xml:space="preserve">
+    <value>Sources read: {0} (could not be read: {1}). News considered: {2}. Ads removed: {3}. Notes in the issue: {4}.</value>
+  </data>
+  <data name="Run_Empty" xml:space="preserve">
+    <value>There is no new news for this period, so no issue was made.</value>
+  </data>
+  <data name="Run_EmptyNoSources" xml:space="preserve">
+    <value>There are no sources turned on. Add or turn on a source.</value>
+  </data>
+  <data name="Run_EmptySourcesFailed" xml:space="preserve">
+    <value>None of the sources could be read. Check the internet connection and the source addresses.</value>
+  </data>
+  <data name="Run_Failed" xml:space="preserve">
+    <value>Could not make the issue. The collected news is kept and will go into the next issue.</value>
+  </data>
+  <data name="Run_Progress" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="Run_Stopping" xml:space="preserve">
+    <value>Stopping…</value>
+  </data>
+  <data name="Run_Succeeded" xml:space="preserve">
+    <value>Issue No. {0} is ready.</value>
+  </data>
+  <data name="Run_SucceededOutputFailed" xml:space="preserve">
+    <value>Issue No. {0} is ready, but it could not be saved as {1}.</value>
+  </data>
+  <data name="Run_SucceededPartly" xml:space="preserve">
+    <value>Issue No. {0} is ready, but some news could not be processed. They will go into the next issue.</value>
+  </data>
+  <data name="SettingsPage_FileName" xml:space="preserve">
+    <value>File name</value>
+  </data>
+  <data name="SettingsPage_FileNameExample" xml:space="preserve">
+    <value>Example: {0}</value>
+  </data>
+  <data name="SettingsPage_FileNameHelp" xml:space="preserve">
+    <value>{publication} — publication name, {date} — date, {date:yyyy-MM-dd HH-mm} — date in your own format, {id} — issue number.</value>
+  </data>
+  <data name="SettingsPage_Folder" xml:space="preserve">
+    <value>Folder</value>
+  </data>
+  <data name="SettingsPage_FolderFailed" xml:space="preserve">
+    <value>Could not open the folder.</value>
+  </data>
+  <data name="SettingsPage_FolderHelp" xml:space="preserve">
+    <value>Leave it empty to use the folder shown in grey.</value>
+  </data>
+  <data name="SettingsPage_FontSize" xml:space="preserve">
+    <value>Text size</value>
+  </data>
+  <data name="SettingsPage_FontSizeValue" xml:space="preserve">
+    <value>{0} %</value>
+  </data>
+  <data name="SettingsPage_InterfaceTitle" xml:space="preserve">
+    <value>Interface</value>
+  </data>
+  <data name="SettingsPage_LookTitle" xml:space="preserve">
+    <value>Look of the issue</value>
+  </data>
+  <data name="SettingsPage_MarkdownEnabled" xml:space="preserve">
+    <value>Save Markdown (plain text with simple formatting)</value>
+  </data>
+  <data name="SettingsPage_OpenFolder" xml:space="preserve">
+    <value>Open folder</value>
+  </data>
+  <data name="SettingsPage_OutputHelp" xml:space="preserve">
+    <value>Each new issue can be saved to a folder automatically.</value>
+  </data>
+  <data name="SettingsPage_OutputTitle" xml:space="preserve">
+    <value>Files after each collection</value>
+  </data>
+  <data name="SettingsPage_PaperSize" xml:space="preserve">
+    <value>Paper size</value>
+  </data>
+  <data name="SettingsPage_PdfEnabled" xml:space="preserve">
+    <value>Save PDF</value>
+  </data>
+  <data name="SettingsPage_PdfUnavailable" xml:space="preserve">
+    <value>PDF cannot be made in this environment.</value>
+  </data>
+  <data name="SettingsPage_PublicationNames" xml:space="preserve">
+    <value>Publication names</value>
+  </data>
+  <data name="SettingsPage_PublicationNamesHelp" xml:space="preserve">
+    <value>One per line. Each issue gets one of them at random.</value>
+  </data>
+  <data name="SettingsPage_Template" xml:space="preserve">
+    <value>Layout</value>
+  </data>
+  <data name="SettingsPage_Title" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="SettingsPage_UiLanguage" xml:space="preserve">
+    <value>Interface language</value>
+  </data>
+  <data name="SettingsPage_UiLanguageHelp" xml:space="preserve">
+    <value>The window reloads after saving.</value>
+  </data>
+  <data name="SettingsPage_UiLanguageSystem" xml:space="preserve">
+    <value>As in the system</value>
+  </data>
+  <data name="Settings_LoadFailed" xml:space="preserve">
+    <value>Could not load the settings.</value>
+  </data>
+  <data name="Settings_SaveFailed" xml:space="preserve">
+    <value>Could not save the settings.</value>
+  </data>
+  <data name="SourceEdit_AddButton" xml:space="preserve">
+    <value>Add source</value>
+  </data>
+  <data name="SourceEdit_AddTitle" xml:space="preserve">
+    <value>Add a source</value>
+  </data>
+  <data name="SourceEdit_BackToList" xml:space="preserve">
+    <value>Back to sources</value>
+  </data>
+  <data name="SourceEdit_ChangeType" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="SourceEdit_ChooseType" xml:space="preserve">
+    <value>What kind of source?</value>
+  </data>
+  <data name="SourceEdit_EditTitle" xml:space="preserve">
+    <value>Edit source</value>
+  </data>
+  <data name="SourceEdit_Enabled" xml:space="preserve">
+    <value>Read this source when collecting news</value>
+  </data>
+  <data name="SourceEdit_FindTitle" xml:space="preserve">
+    <value>Find the source</value>
+  </data>
+  <data name="SourceEdit_LoadFailed" xml:space="preserve">
+    <value>Could not open the source.</value>
+  </data>
+  <data name="SourceEdit_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="SourceEdit_NameHelp" xml:space="preserve">
+    <value>Shown in the issue next to the news from this source.</value>
+  </data>
+  <data name="SourceEdit_NoPlugins" xml:space="preserve">
+    <value>No source types are available.</value>
+  </data>
+  <data name="SourceEdit_NotFound" xml:space="preserve">
+    <value>This source no longer exists.</value>
+  </data>
+  <data name="SourceEdit_NothingFound" xml:space="preserve">
+    <value>Nothing was found at this address. Check it, or enter the feed address in the form below.</value>
+  </data>
+  <data name="SourceEdit_Pick" xml:space="preserve">
+    <value>Use this</value>
+  </data>
+  <data name="SourceEdit_Picked" xml:space="preserve">
+    <value>Chosen</value>
+  </data>
+  <data name="SourceEdit_PluginMissing" xml:space="preserve">
+    <value>The source type “{0}” is not available, so this source cannot be edited.</value>
+  </data>
+  <data name="SourceEdit_Search" xml:space="preserve">
+    <value>Find</value>
+  </data>
+  <data name="SourceEdit_SearchFailed" xml:space="preserve">
+    <value>The search did not work.</value>
+  </data>
+  <data name="SourceEdit_SearchHelp" xml:space="preserve">
+    <value>Paste the address of a site or of its feed and press Find. Or fill in the form below yourself.</value>
+  </data>
+  <data name="SourceEdit_SearchLabel" xml:space="preserve">
+    <value>Site or feed address</value>
+  </data>
+  <data name="SourceEdit_SearchPlaceholder" xml:space="preserve">
+    <value>Site or feed address, for example lenta.ru</value>
+  </data>
+  <data name="SourceEdit_Searching" xml:space="preserve">
+    <value>Searching…</value>
+  </data>
+  <data name="SourceEdit_SettingsTitle" xml:space="preserve">
+    <value>Source settings</value>
+  </data>
+  <data name="SourceEdit_Type" xml:space="preserve">
+    <value>Type: {0}.</value>
+  </data>
+  <data name="Sources_Add" xml:space="preserve">
+    <value>Add source</value>
+  </data>
+  <data name="Sources_ColActions" xml:space="preserve">
+    <value>Actions</value>
+  </data>
+  <data name="Sources_ColEnabled" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="Sources_ColLastFetch" xml:space="preserve">
+    <value>Last read</value>
+  </data>
+  <data name="Sources_ColName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Sources_ColStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Sources_ColType" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Sources_DeleteFailed" xml:space="preserve">
+    <value>Could not delete the source.</value>
+  </data>
+  <data name="Sources_DeleteText" xml:space="preserve">
+    <value>The news collected from it will be removed. Issues already made stay as they are.</value>
+  </data>
+  <data name="Sources_DeleteTitle" xml:space="preserve">
+    <value>Delete “{0}”?</value>
+  </data>
+  <data name="Sources_Deleted" xml:space="preserve">
+    <value>“{0}” deleted.</value>
+  </data>
+  <data name="Sources_EmptyText" xml:space="preserve">
+    <value>Add the RSS feed of a news site or blog. You can paste just the site address — Paper AI will find its feed.</value>
+  </data>
+  <data name="Sources_EmptyTitle" xml:space="preserve">
+    <value>No sources yet</value>
+  </data>
+  <data name="Sources_EnabledFor" xml:space="preserve">
+    <value>Read “{0}”</value>
+  </data>
+  <data name="Sources_Intro" xml:space="preserve">
+    <value>Where Paper AI takes the news from. Each collection reads every source that is turned on.</value>
+  </data>
+  <data name="Sources_LoadFailed" xml:space="preserve">
+    <value>Could not load the sources.</value>
+  </data>
+  <data name="Sources_NeverFetched" xml:space="preserve">
+    <value>Not read yet</value>
+  </data>
+  <data name="Sources_SaveFailed" xml:space="preserve">
+    <value>Could not save the source.</value>
+  </data>
+  <data name="Sources_StatusError" xml:space="preserve">
+    <value>Could not read</value>
+  </data>
+  <data name="Sources_StatusOk" xml:space="preserve">
+    <value>Read {0} posts</value>
+  </data>
+  <data name="Sources_Title" xml:space="preserve">
+    <value>Sources</value>
+  </data>
+  <data name="Sources_TurnOff" xml:space="preserve">
+    <value>Turn off</value>
+  </data>
+  <data name="Sources_TurnOn" xml:space="preserve">
+    <value>Turn on</value>
+  </data>
+  <data name="Sources_UnknownType" xml:space="preserve">
+    <value>Unknown ({0})</value>
+  </data>
+</root>

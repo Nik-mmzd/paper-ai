@@ -1,0 +1,281 @@
+@* Provider, address, API key and model of one profile, with "Load models" and "Check". *@
+@implements IDisposable
+@inject ILlmModelLister ModelLister
+@inject ModelProbe Probe
+@inject ISecretStore Secrets
+@inject ILogger<ModelProfileEditor> Logger
+
+<div class="form-grid">
+  <Field Label="@L["Model_Provider"]" For="@($"{IdPrefix}-provider")" Help="@L["Model_ProviderHelp"]">
+    <select id="@($"{IdPrefix}-provider")" disabled="@Disabled" @bind:get="Draft.Provider" @bind:set="SetProvider">
+      @foreach (var preset in ProviderPresets.All)
+      {
+        <option value="@preset.Id">@(preset.Id == ProviderPresets.Custom ? L["Model_ProviderCustom"] : preset.Name)</option>
+      }
+    </select>
+  </Field>
+
+  <Field Label="@L["Model_Address"]" For="@($"{IdPrefix}-address")" Error="@_addressError" Help="@L["Model_AddressHelp"]">
+    <input id="@($"{IdPrefix}-address")" type="text" inputmode="url" spellcheck="false" disabled="@Disabled"
+           placeholder="https://example.com/v1"
+           @bind:get="Draft.BaseUrl" @bind:set="SetAddress" @bind:event="oninput" />
+  </Field>
+</div>
+
+@if (ShowKey)
+{
+  var preset = Draft.Preset;
+  <Field Label="@L["Model_ApiKey"]" For="@($"{IdPrefix}-key")">
+    <input id="@($"{IdPrefix}-key")" type="password" autocomplete="new-password" spellcheck="false" disabled="@Disabled"
+           placeholder="@(Draft.KeyIsKept ? L["Model_KeyKeep"] : L["Model_KeyPlaceholder"])"
+           @bind:get="Draft.NewApiKey" @bind:set="SetKey" @bind:event="oninput" />
+    <div class="secret-status">
+      @if (!string.IsNullOrWhiteSpace(Draft.NewApiKey))
+      {
+        <span class="muted">@L["Model_KeyWillSave"]</span>
+      }
+      else if (Draft.KeyIsKept)
+      {
+        <span class="status status-ok"><Icon Name="check" />@L["Model_KeySaved"]</span>
+        <button type="button" class="link-button" disabled="@Disabled" @onclick="RemoveKey">@L["Model_KeyRemove"]</button>
+      }
+      else if (Draft.HasStoredKey)
+      {
+        <span class="muted">@L["Model_KeyWillRemove"]</span>
+        <button type="button" class="link-button" disabled="@Disabled" @onclick="KeepKey">@L["Model_KeyUndoRemove"]</button>
+      }
+      else
+      {
+        <span class="muted">@(preset is { RequiresKey: true } ? L["Model_KeyMissing"] : L["Model_KeyNotSaved"])</span>
+      }
+      @if (preset?.KeyUrl is { } keyUrl)
+      {
+        <a class="link-button" href="@keyUrl" target="_blank" rel="noopener noreferrer">@L["Model_GetKey", preset.Name]</a>
+      }
+    </div>
+  </Field>
+}
+else
+{
+  <p class="field-help">@L["Model_NoKeyNeeded"]</p>
+}
+
+<Field Label="@L["Model_Model"]" For="@($"{IdPrefix}-model")" Error="@_modelError" Help="@L["Model_ModelHelp"]">
+  <div class="input-row">
+    <input id="@($"{IdPrefix}-model")" type="text" spellcheck="false" disabled="@Disabled" placeholder="@L["Model_ModelPlaceholder"]"
+           @bind:get="Draft.Model" @bind:set="SetModel" @bind:event="oninput" />
+    <button type="button" class="btn" disabled="@(Disabled || _loadingModels)" @onclick="LoadModelsAsync">
+      @if (_loadingModels)
+      {
+        <span class="spinner" aria-hidden="true"></span>@L["Model_LoadingModels"]
+      }
+      else
+      {
+        <Icon Name="refresh" />@L["Model_LoadModels"]
+      }
+    </button>
+  </div>
+</Field>
+
+@if (_models is not null)
+{
+  <div class="model-picker">
+    @if (_models.Count == 0)
+    {
+      <div class="muted">@L["Model_NoModels"]</div>
+    }
+    else
+    {
+      <input type="search" class="model-filter" aria-label="@L["Model_Filter"]" placeholder="@L["Model_FilterPlaceholder", _models.Count]"
+             @bind="_filter" @bind:event="oninput" />
+      <ul class="model-list" role="listbox" aria-label="@L["Model_Model"]">
+        @foreach (var model in FilteredModels)
+        {
+          var m = model;
+          <li role="option" aria-selected="@(m == Draft.Model ? "true" : "false")">
+            <button type="button" class="model-option@(m == Draft.Model ? " selected" : "")" @onclick="() => SetModel(m)">@m</button>
+          </li>
+        }
+      </ul>
+      @if (FilteredCount > MaxShown)
+      {
+        <div class="muted small">@L["Model_MoreModels", FilteredCount - MaxShown]</div>
+      }
+    }
+  </div>
+}
+@if (_listError is not null)
+{
+  <Notice Kind="_listError.Kind" Text="@_listError.Text" Detail="@_listError.Detail" OnClose="() => _listError = null" />
+}
+
+<div class="check-row">
+  <button type="button" class="btn" disabled="@(Disabled || _checking)" @onclick="CheckAsync">
+    @if (_checking)
+    {
+      <span class="spinner" aria-hidden="true"></span>@L["Model_Checking"]
+    }
+    else
+    {
+      <Icon Name="check" />@L["Model_Check"]
+    }
+  </button>
+  <span class="muted small">@L["Model_CheckHelp"]</span>
+</div>
+@if (_checkResult is not null)
+{
+  <Notice Kind="_checkResult.Kind" Text="@_checkResult.Text" Detail="@_checkResult.Detail" OnClose="() => _checkResult = null" />
+}
+
+@code {
+    private const int MaxShown = 200;
+
+    private List<string>? _models;
+    private string _filter = "";
+    private bool _loadingModels;
+    private bool _checking;
+    private string? _addressError;
+    private string? _modelError;
+    private UiMessage? _listError;
+    private UiMessage? _checkResult;
+    private readonly CancellationTokenSource _cts = new();
+
+    /// <summary>The profile being edited.</summary>
+    [Parameter, EditorRequired] public ModelProfileDraft Draft { get; set; } = null!;
+
+    /// <summary>Prefix for element ids, unique on the page.</summary>
+    [Parameter] public string IdPrefix { get; set; } = "profile";
+
+    /// <summary>Disables the inputs, for example while saving.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Called after any change.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private bool ShowKey => Draft.HasStoredKey || Draft.Preset is null || Draft.Preset.RequiresKey || Draft.Provider == ProviderPresets.Custom;
+
+    private IEnumerable<string> Filtered =>
+        _models is null ? [] : _models.Where(m => string.IsNullOrWhiteSpace(_filter) || m.Contains(_filter.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    private IEnumerable<string> FilteredModels => Filtered.Take(MaxShown);
+
+    private int FilteredCount => Filtered.Count();
+
+    /// <summary>Checks the address and the model name; returns <c>false</c> and shows errors when they are not usable.</summary>
+    public bool Validate(bool requireModel)
+    {
+        _addressError = Uri.TryCreate(Draft.BaseUrl.Trim(), UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
+            ? null
+            : L["Model_AddressInvalid"].Value;
+        _modelError = requireModel && string.IsNullOrWhiteSpace(Draft.Model) ? L["Model_ModelMissing"].Value : null;
+        StateHasChanged();
+        return _addressError is null && _modelError is null;
+    }
+
+    private Task SetProvider(string? value)
+    {
+        Draft.ChooseProvider(value ?? ProviderPresets.Custom);
+        _addressError = null;
+        _models = null;
+        _checkResult = null;
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task SetAddress(string? value)
+    {
+        Draft.SetBaseUrl(value);
+        _addressError = null;
+        _models = null;
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task SetKey(string? value)
+    {
+        Draft.NewApiKey = value ?? "";
+        if (!string.IsNullOrWhiteSpace(Draft.NewApiKey))
+            Draft.RemoveStoredKey = false;
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task RemoveKey()
+    {
+        Draft.RemoveStoredKey = true;
+        Draft.NewApiKey = "";
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task KeepKey()
+    {
+        Draft.RemoveStoredKey = false;
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task SetModel(string? value)
+    {
+        Draft.Model = value ?? "";
+        _modelError = null;
+        return OnChanged.InvokeAsync();
+    }
+
+    private async Task LoadModelsAsync()
+    {
+        _listError = null;
+        if (!Validate(requireModel: false))
+            return;
+
+        _loadingModels = true;
+        try
+        {
+            var key = await Draft.ResolveKeyAsync(Secrets, _cts.Token);
+            _models = (await ModelLister.ListModelsAsync(Draft.BaseUrl.Trim(), key, _cts.Token))
+                .Order(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            _filter = "";
+        }
+        catch (OperationCanceledException) when (_cts.IsCancellationRequested)
+        {
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning("Could not load the model list: {Error}", e.Message);
+            _models = null;
+            _listError = UiMessage.FromException(L["Model_LoadModelsFailed"], e);
+        }
+        finally
+        {
+            _loadingModels = false;
+        }
+    }
+
+    private async Task CheckAsync()
+    {
+        _checkResult = null;
+        if (!Validate(requireModel: true))
+            return;
+
+        _checking = true;
+        try
+        {
+            var key = await Draft.ResolveKeyAsync(Secrets, _cts.Token);
+            var result = await Probe.CheckAsync(Draft.ToProfile(), key, _cts.Token);
+            _checkResult = result.Ok
+                ? new UiMessage(NoticeKind.Success, L["Model_CheckOk", Fmt.Seconds(result.Elapsed)])
+                : new UiMessage(NoticeKind.Error, L["Model_CheckFailed"], result.Message);
+        }
+        catch (OperationCanceledException) when (_cts.IsCancellationRequested)
+        {
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning("Model check failed: {Error}", e.Message);
+            _checkResult = UiMessage.FromException(L["Model_CheckFailed"], e);
+        }
+        finally
+        {
+            _checking = false;
+        }
+    }
+
+    /// <inheritdoc />
+    public void Dispose() => _cts.Cancel();
+}

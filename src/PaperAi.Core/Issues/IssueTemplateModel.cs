@@ -165,7 +165,8 @@ internal static class IssueTemplateModel
 
         return new ScriptObject
         {
-            ["title"] = esc.Text(hyphenate(note.Title)),
+            // The lead headline spans the page; hyphenating it only hurts.
+            ["title"] = esc.Text(isLead ? note.Title : hyphenate(note.Title)),
             ["rubric"] = esc.Text(note.Rubric),
             ["text"] = string.Join(esc.ParagraphSeparator, paragraphs),
             ["paragraphs"] = new ScriptArray(paragraphs),
