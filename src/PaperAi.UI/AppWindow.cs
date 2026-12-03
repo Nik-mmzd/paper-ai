@@ -8,6 +8,9 @@ public interface IAppWindow
 
     /// <summary>Opens the window on the issues screen with the issue selected; <c>null</c> selects the latest one.</summary>
     void ShowIssue(long? issueId);
+
+    /// <summary>Quits the program, as "Exit" in the tray menu does: a running collection asks first.</summary>
+    void Exit();
 }
 
 /// <summary>

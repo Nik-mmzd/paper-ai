@@ -16,6 +16,12 @@
     <div class="sidebar-spacer"></div>
     <UpdateLink />
     <RunIndicator />
+    @if (_window is not null)
+    {
+      <button type="button" class="nav-item nav-exit" title="@L["Nav_ExitHint"]" @onclick="_window.Exit">
+        <Icon Name="power" />@L["Nav_Exit"]
+      </button>
+    }
   </nav>
   <main class="content">
     <ErrorBoundary @ref="_boundary">
@@ -36,13 +42,18 @@
 @inject IssueNavigation IssueRequests
 @inject NavigationManager Navigation
 @inject ISettingsStore SettingsStore
+@inject IServiceProvider Services
 
 @code {
     private ErrorBoundary? _boundary;
 
+    // The desktop host only: the web mode is stopped from its terminal.
+    private IAppWindow? _window;
+
     /// <inheritdoc />
     protected override void OnInitialized()
     {
+        _window = Services.GetService<IAppWindow>();
         IssueRequests.Requested += OnIssueRequested;
         if (!SettingsStore.Get().General.SetupDone)
             Navigation.NavigateTo("welcome", replace: true);

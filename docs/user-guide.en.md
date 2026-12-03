@@ -194,7 +194,9 @@ reason. A plugin is a program with full access to your computer: install only pl
 - **About**: **Check for updates once a day** and **Check now**. Paper AI only asks GitHub for the number of the latest
   version; nothing is sent about you and nothing is installed by itself.
 
-## The tray (Windows)
+## The tray and quitting (Windows)
+
+To quit Paper AI, click **Exit** at the bottom of the side panel.
 
 Closing the window keeps Paper AI running in the tray, so the schedule keeps working. The icon's menu has **Open Paper
 AI**, **Collect now**, **Latest issue** and **Exit**. After a scheduled collection, and after any collection that ends

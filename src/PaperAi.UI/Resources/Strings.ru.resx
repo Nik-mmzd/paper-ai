@@ -426,6 +426,12 @@
   <data name="Model_ProviderHelp" xml:space="preserve">
     <value>Где работает модель. Ollama работает на вашем компьютере, остальные — онлайн-сервисы.</value>
   </data>
+  <data name="Nav_Exit" xml:space="preserve">
+    <value>Выход</value>
+  </data>
+  <data name="Nav_ExitHint" xml:space="preserve">
+    <value>Завершить работу Paper AI. Сбор по расписанию не идёт, пока программа не запущена снова.</value>
+  </data>
   <data name="Nav_Issues" xml:space="preserve">
     <value>Выпуски</value>
   </data>

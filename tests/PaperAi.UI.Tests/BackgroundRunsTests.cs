@@ -116,5 +116,9 @@ public sealed class BackgroundRunsTests : IDisposable
         public List<long?> Opened { get; } = [];
 
         public void ShowIssue(long? issueId) => Opened.Add(issueId);
+
+        public void Exit()
+        {
+        }
     }
 }

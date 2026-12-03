@@ -30,7 +30,8 @@ Windows 11 and with an up-to-date Windows 10; if it is missing, Paper AI tells y
 3. Start `PaperAi\PaperAi.exe`. A three-step setup asks for the language, the model and the first source.
 
 There is no installer: the folder is the whole program. Paper AI keeps running in the tray when its window is closed;
-to quit, choose "Exit" in the tray icon's menu (or turn this off on the "Schedule and output" screen).
+to quit, click "Exit" at the bottom of the side panel or in the tray icon's menu (or turn the tray off on the
+"Schedule and output" screen).
 
 ### "Windows protected your PC"
 

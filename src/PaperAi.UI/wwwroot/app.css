@@ -120,6 +120,9 @@ h2 { font-size: 16px; font-weight: 600; }
 .nav-item:hover { background: var(--hover); }
 .nav-item.active { background: var(--surface); color: var(--accent); font-weight: 600; box-shadow: var(--shadow); }
 .nav-item:focus-visible { outline: none; box-shadow: var(--focus); }
+button.nav-item { width: 100%; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.nav-exit { margin-top: 6px; color: var(--muted); }
+.nav-exit:hover { color: var(--text); }
 
 .sidebar-spacer { flex: 1; }
 

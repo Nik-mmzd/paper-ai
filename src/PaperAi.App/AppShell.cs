@@ -137,6 +137,9 @@ internal sealed class AppShell(Application app, Dispatcher dispatcher, string tr
         });
     }
 
+    /// <inheritdoc />
+    public void Exit() => dispatcher.BeginInvoke(() => _ = ExitAsync());
+
     /// <summary>
     /// Quits the program: asks first when a run is in progress, stops it (its posts stay queued), stores the
     /// schedule state and shuts down.
