@@ -82,9 +82,9 @@ public class IssueLanguageTests
         var path = temp.Combine("settings.json");
         File.WriteAllText(path, """{ "model": { "issueLanguage": "Українська" } }""");
 
-        var s = new JsonSettingsStore(path, Microsoft.Extensions.Logging.Abstractions.NullLogger<JsonSettingsStore>.Instance).Get();
+        var e = new JsonSettingsStore(path, Microsoft.Extensions.Logging.Abstractions.NullLogger<JsonSettingsStore>.Instance).Get().Editions[0];
 
-        Assert.Equal("uk", s.Model.IssueLanguage);
-        Assert.Contains("Політика", s.Model.Rubrics);
+        Assert.Equal("uk", e.Content.IssueLanguage);
+        Assert.Contains("Політика", e.Content.Rubrics);
     }
 }

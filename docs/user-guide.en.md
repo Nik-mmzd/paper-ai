@@ -7,10 +7,11 @@ This guide goes through Paper AI screen by screen. How to download and start it 
 
 ## How a collection works
 
-Every collection, started by **Collect now** or by the schedule, goes the same way:
+Every collection makes an issue of one edition (see "Editions" below), whether **Collect now** or the schedule starts
+it, and goes the same way:
 
-1. Paper AI reads every source that is turned on and takes the posts that are new since the last collection, but not
-   older than a day (the "How far back to look" limit on the **Content** screen).
+1. Paper AI reads the sources of the edition that are turned on and takes the posts that are new since the last
+   collection, but not older than a day (the "How far back to look" limit on the **Content** screen).
 2. The ad rules of the **Filters** screen drop marked ads. They cost nothing.
 3. When a feed gives only the beginning of an article, Paper AI downloads the whole article from the site.
 4. The main model reads every post: whether it is an ad, whether it is worth the issue, which section it belongs to, a
@@ -20,19 +21,44 @@ Every collection, started by **Collect now** or by the schedule, goes the same w
    already in recent issues and writes the notes, the most important first.
 7. The issue appears on the **Issues** screen and, if you set it up, is saved into files and printed.
 
-A post that went into an issue does not come back in later issues. If a collection stops halfway (you pressed **Stop**,
-the model failed or a spending limit was reached), the posts not yet processed wait for the next collection: nothing is
-lost.
+A post that went into an issue does not come back in later issues of the same edition. If a collection stops halfway
+(you pressed **Stop**, the model failed or a spending limit was reached), the posts not yet processed wait for the next
+collection: nothing is lost.
+
+## Editions
+
+An edition is a newspaper of its own: its sources, language, sections, instructions for the editor, models, limits,
+look, files, printing and schedule. For example, a morning news paper in Russian and a weekly technology digest in
+English. The first edition ("Main") is made at the first start; after an update from version 1.0 it holds all the
+earlier settings, sources and issues.
+
+- **Shared by all editions**: the sources and the posts collected from them, the ad filters, the models and the spending
+  limits, the plugins and the settings of the program. A source is read once, and every edition that reads it analyses
+  its posts by its own instructions. When the instructions and the model are the same (say, in a copy of an edition),
+  the answers of the model are reused and not paid for again.
+- **Each edition's own**: its issues and their numbers (each edition starts at No. 1), "Filtered", the folders for files.
+- **The current edition** is chosen at the top of the side panel (the switch appears when there is more than one). The
+  **Issues**, **Content** and **Schedule and output** screens and the **Filtered** list work with it. If the "Content"
+  or "Schedule and output" screen has unsaved changes when you choose another edition, the screen stays on the edition
+  you were editing and offers to save the changes or drop them.
+- The **Editions** screen: **Create** (a name and a language; a new edition starts with the defaults of its language
+  and reads no sources until you mark them), **Make a copy** (the same settings and sources, but the copy's schedule is
+  off, so that two editions do not start collecting and printing at once), **Rename**, **Open** and **Delete**.
+  Deleting removes the edition's issues from the program; PDF and Markdown files on disk and the sources stay. The only
+  edition cannot be deleted.
+- One collection runs at a time. When several editions are scheduled for the same time, they run one after another,
+  and a collection that waited for another is not counted as missed.
 
 ## First start
 
 A short setup asks three things; each step can be skipped and changed later:
 
-1. **Language** of the interface and of the issue. The issue can be in any language, whatever the language of the
-   sources.
+1. **Language** of the interface and of the issues of the first edition. The issue can be in any language, whatever the
+   language of the sources.
 2. **Model**: the service, the key and the model name; press **Check** to make sure it answers (see the next section).
    This becomes the first model in **Settings** → **Models**.
-3. **First source**: paste the address of a news site, press **Find**, and Paper AI finds its feed.
+3. **First source**: paste the address of a news site, press **Find**, and Paper AI finds its feed. The source goes
+   into the first edition.
 
 ## Choosing a model
 
@@ -52,7 +78,8 @@ data folder: encrypted for your Windows account on Windows, and in a file only y
 You can set up several models, each with its own name, service, key and number of requests at the same time
 (**Settings** → **Models**, **Add a model**): say, a local `local-ollama-qwen3` and a paid `anthropic-haiku`. The
 **model for analysis** reads every post, so a cheap or free one is enough. The **model for writing the issue** writes
-the notes; by default it is the same one, and you can choose another, stronger one.
+the notes; by default it is the same one, and you can choose another, stronger one. These are the defaults of the
+program; an edition can have its own (the **Content** screen → **Models**).
 
 ## Screens
 
@@ -77,7 +104,7 @@ the notes; by default it is the same one, and you can choose another, stronger o
 While a collection runs, its steps are shown here and at the bottom of the side panel on every screen; **Stop** ends it,
 and the posts not yet processed wait for the next collection.
 
-On the left is the list of issues, with the period, the tokens spent and the cost. On the right is the selected issue.
+On the left is the list of issues of the current edition, with the number, the period, the tokens spent and the cost. On the right is the selected issue.
 The **Digest** / **Newspaper** switch changes its layout without asking the model again. Above the issue:
 
 - **Open PDF** (Windows) saves the issue as PDF into the folder of the "Schedule and output" screen and opens it.
@@ -91,8 +118,11 @@ Links to the sources under each note open in your browser.
 
 ### Sources
 
-The list shows every source, whether it is on, when it was last read and how it went. The switch turns a source off
-without deleting it; deleting a source removes the posts collected from it, while finished issues stay.
+The list shows every source; sources are shared by the editions. It shows whether a source is on, when it was last read
+and how it went. The **On** switch turns a source off for all editions without deleting it; deleting a source removes
+the posts collected from it, while finished issues stay. With several editions the **In edition** switch marks whether
+the current edition reads the source, and the source form has a **Read by the editions** list. A new source goes into
+the current edition.
 
 **Add source** first asks what kind of source it is:
 
@@ -125,13 +155,14 @@ An article plugin can download such pages for you.
 Changed rules apply from the next collection. Whatever the rules miss, the model drops by your instructions for the
 editor (the **Content** screen).
 
-**Filtered** shows the posts that did not make it into issues, and why: ads by rules (with the rule), ads by the model,
+The rules are shared by all editions. **Filtered** shows the posts of the current edition that did not make it into its
+issues, and why: ads by rules (with the rule), ads by the model,
 not interesting, repeats, and posts below the cut (less important than what went in). Choose the period and the kind;
 the headline opens the original post.
 
 ### Content
 
-What goes into the issue and how it looks.
+What goes into the issues of the current edition and how they look.
 
 - **Language of the issue**: pick one or type any language as a code (`uk`) or a name. The headings of the printed issue
   are built in for English, Russian and Ukrainian; other languages get English headings.
@@ -144,6 +175,8 @@ What goes into the issue and how it looks.
   to that language. If you have edited some of them, Paper AI offers to replace them with the defaults of the new
   language in one click. Under these fields there is a link **Use the defaults for the issue language** whenever the
   field holds something else.
+- **Models**: the model for analysis and the model for writing the issue of this edition: the **Program default** (chosen
+  in **Settings** → **Models**) or any of your models.
 - **Look of the issue**: **Layout** (newspaper, digest or a layout of a plugin or your own), **Paper size** (A4, A5,
   Letter), **Text size**, **Publication names** (one per line) and **How issues get their name**: a new random name for
   every issue, or one name picked once (**Pick another** changes it).
@@ -162,12 +195,15 @@ What goes into the issue and how it looks.
 
 ### Schedule and output
 
-- **Schedule**: lines of "days of the week and time"; the next collection is shown under them. **Run a missed
-  collection later**: if the computer was off or asleep at the scheduled time, Paper AI collects once, a minute after it
-  starts or wakes up. The schedule works only while Paper AI runs.
+Everything on this screen belongs to the current edition.
+
+- **Schedule**: lines of "days of the week and time"; the next collection is shown under them. The schedule works only
+  while Paper AI runs; a missed collection is caught up by **Run a missed collection later** (**Settings** → **Start
+  and tray**).
 - **Files after each collection**: **Save PDF** (Windows), **Save Markdown** and formats of plugins, each into its folder
-  (empty means `Documents/Paper AI`). **File name** may use `{publication}`, `{date}`, `{date:yyyy-MM-dd HH-mm}` (a date
-  in your own format) and `{id}` (the issue number).
+  (empty means `Documents/Paper AI/<edition name>`). **File name** may use `{publication}` (the name in the masthead),
+  `{edition}` (the edition), `{date}`, `{date:yyyy-MM-dd HH-mm}` (a date in your own format) and `{id}` (the issue number
+  in the edition).
 - **Printing** (Windows): issues collected on schedule, or with `--run`, can go straight to a printer, with copies and
   two-sided printing. **Print at most, pages** is a safety limit: a longer issue is not printed, and you get a
   notification instead. **Collect now** never prints by itself.
@@ -186,10 +222,12 @@ reason. A plugin is a program with full access to your computer: install only pl
 Settings of the program itself.
 
 - **Interface language**: as in the system, English or Russian.
-- **Start and tray** (Windows): **Start Paper AI with Windows** (then it opens no window, only the tray icon; with the
-  tray turned off the window opens minimized) and **Keep running in the tray when the window is closed**.
-- **Models**: see "Choosing a model" above. The list of models (**Edit**, remove, **Add a model**), the **Model for
-  analysis** and the **Model for writing the issue**. Each model has its own **Requests at the same time**: use 1 for
+- **Start and tray**: **Start Paper AI with Windows** (then it opens no window, only the tray icon; with the tray turned
+  off the window opens minimized), **Keep running in the tray when the window is closed** and **Run a missed collection
+  later**: if the computer was off or asleep at a scheduled time, Paper AI collects once, a minute after it starts or
+  wakes up. The first two exist on Windows only; on Linux and macOS the section is called **Schedule**.
+- **Models**: see "Choosing a model" above. The list of models (**Edit**, remove, **Add a model**), and the default
+  **Model for analysis** and **Model for writing the issue** of all editions. Each model has its own **Requests at the same time**: use 1 for
   free models with strict limits. **Price per million tokens** is needed only for services that do not publish their
   prices (for example Anthropic); local models are free. **Spending** shows the cost of the last 30 days and has two
   limits: **Limit per collection** and **Limit per 30 days**. When a limit is reached, the collection stops asking the
@@ -205,10 +243,12 @@ Settings of the program itself.
 To quit Paper AI, click **Exit** at the bottom of the side panel.
 
 Closing the window keeps Paper AI running in the tray, so the schedule keeps working. The icon's menu has **Open Paper
-AI**, **Collect now**, **Latest issue** and **Exit**. After a scheduled collection, and after any collection that ends
+AI**, **Collect now** (a submenu of the editions when there are several), **Latest issue** (the latest of all editions)
+and **Exit**. After a scheduled collection, and after any collection that ends
 while the window is closed, a notification tells the result; clicking it opens the issue.
 
-With **Keep running in the tray when the window is closed** turned off (the **Schedule** screen) there is no tray icon
+With **Keep running in the tray when the window is closed** turned off (**Settings** → **Start and tray**) there is no
+tray icon
 at all, and closing the window quits Paper AI. Instead of a notification about a scheduled collection, the window's
 taskbar button flashes when the window is in the background.
 
@@ -216,7 +256,7 @@ taskbar button flashes when the window is in the background.
 
 A new look of the issue needs no programming: copy the `templates/digest` folder from the program folder into
 `templates/<name>/` in the data folder, change `template.json` (the name), `template.html` and `style.css`, and choose
-the layout on the **Content** screen. What a template can use is described in [plugins.md](plugins.md#templates).
+the layout on the **Content** screen of the edition. What a template can use is described in [plugins.md](plugins.md#templates).
 
 ## When something goes wrong
 
@@ -226,7 +266,7 @@ the layout on the **Content** screen. What a template can use is described in [p
   collection**.
 - "Price unknown": the cost is not counted in dollars and spending limits do not apply; enter the price in the model
   settings.
-- No new issue: there was nothing new since the last collection, or the sources could not be read; the **Sources**
-  screen shows the status of each.
+- No new issue: there was nothing new since the last collection, the sources could not be read (the **Sources** screen
+  shows the status of each), or the edition reads no source that is turned on (the **In edition** switch).
 - To report a problem, attach the latest log file (**Settings → Data and log**) to an issue on
   [GitHub](https://github.com/Nik-mmzd/paper-ai/issues). Keys never get into the log.

@@ -189,7 +189,7 @@ public class CostTests
         await h.AddSourceAsync("https://a.example/rss", "A", Make.News("a1", Make.Now.AddHours(-1), "Новость", title: "Новость"));
         var outcome = await h.RunAsync();
 
-        var summary = (await h.Issues.ListAsync(10, Ct)).Single();
+        var summary = (await h.Issues.ListAsync(null, 10, Ct)).Single();
 
         Assert.Equal(outcome.IssueId, summary.Id);
         Assert.Equal(0.01m, summary.Usage!.CostUsd);

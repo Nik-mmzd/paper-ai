@@ -3,6 +3,7 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using PaperAi.Core.Platform;
 using PaperAi.Core.Scheduling;
+using PaperAi.Core.Settings;
 using PaperAi.UI.Components;
 using PaperAi.UI.Resources;
 using PaperAi.UI.Runs;
@@ -26,9 +27,12 @@ public static class UiServiceCollectionExtensions
         services.AddSingleton<UiFormat>();
         services.AddSingleton<RunCoordinator>();
         services.AddSingleton<IssueNavigation>();
+        services.AddSingleton<EditionSelection>();
+        services.AddScoped<EditionContext>();
         services.AddSingleton(sp => new BackgroundRuns(
             sp.GetRequiredService<RunCoordinator>(),
             sp.GetRequiredService<RunScheduler>(),
+            sp.GetRequiredService<ISettingsStore>(),
             sp.GetRequiredService<IStringLocalizer<Strings>>(),
             sp.GetRequiredService<ILogger<BackgroundRuns>>(),
             sp.GetService<INotifier>(),

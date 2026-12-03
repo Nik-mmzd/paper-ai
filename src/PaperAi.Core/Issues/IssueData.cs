@@ -6,6 +6,11 @@ namespace PaperAi.Core.Issues;
 /// </summary>
 public sealed record IssueData
 {
+    /// <summary>
+    /// Number of the issue within its edition; <c>null</c> for issues made before editions, whose number is their id.
+    /// </summary>
+    public long? Number { get; init; }
+
     /// <summary>Publication name for the masthead.</summary>
     public required string PublicationName { get; init; }
 

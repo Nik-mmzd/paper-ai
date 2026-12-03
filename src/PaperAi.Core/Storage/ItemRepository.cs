@@ -10,9 +10,11 @@ public sealed class ItemRepository(Database db, TimeProvider time)
     private const string Columns =
         """
         id, source_id, external_id, published_at, fetched_at, url, title, text, links_json, reply_to_external_id,
-        context_only, needs_full_text, full_text, full_text_status, rule_verdict, rule_reason,
-        analysis_hash, analysis_verdict, analysis_json
+        context_only, needs_full_text, full_text, full_text_status, rule_verdict, rule_reason
         """;
+
+    // Sources the edition reads.
+    private const string InEdition = "source_id IN (SELECT source_id FROM edition_sources WHERE edition_id = @editionId)";
 
     /// <summary>Stores fetched items; existing ones are updated in place. Returns how many were new.</summary>
     public async Task<int> UpsertAsync(long sourceId, IReadOnlyList<NewsItem> items, CancellationToken ct)
@@ -71,21 +73,25 @@ public sealed class ItemRepository(Database db, TimeProvider time)
     }
 
     /// <summary>
-    /// Posts published in [<paramref name="from"/>, <paramref name="to"/>] that are not context-only;
-    /// unless <paramref name="includeIssued"/>, posts already consumed by an issue are skipped.
+    /// Posts of the edition's sources published in [<paramref name="from"/>, <paramref name="to"/>] that are not
+    /// context-only; unless <paramref name="includeIssued"/>, posts already consumed by an issue of the edition are
+    /// skipped. Another edition taking a post does not consume it here.
     /// </summary>
     public async Task<IReadOnlyList<StoredItem>> GetWindowAsync(
-        DateTimeOffset from, DateTimeOffset to, bool includeIssued, CancellationToken ct)
+        string editionId, DateTimeOffset from, DateTimeOffset to, bool includeIssued, CancellationToken ct)
     {
         await using var c = await db.OpenAsync(ct);
         var sql = $"""
             SELECT {Columns} FROM items
-            WHERE published_at >= @from AND published_at <= @to AND context_only = 0
-            {(includeIssued ? "" : "AND NOT EXISTS (SELECT 1 FROM issue_items ii WHERE ii.item_id = items.id)")}
+            WHERE published_at >= @from AND published_at <= @to AND context_only = 0 AND {InEdition}
+            {(includeIssued ? "" : """
+                AND NOT EXISTS (SELECT 1 FROM issue_items ii JOIN issues s ON s.id = ii.issue_id
+                                WHERE ii.item_id = items.id AND s.edition_id = @editionId)
+                """)}
             ORDER BY published_at DESC, id DESC
             """;
         var rows = await c.QueryAsync<Row>(new CommandDefinition(
-            sql, new { from = Time.ToMs(from), to = Time.ToMs(to) }, cancellationToken: ct));
+            sql, new { editionId, from = Time.ToMs(from), to = Time.ToMs(to) }, cancellationToken: ct));
         return rows.Select(Map).ToList();
     }
 
@@ -134,12 +140,36 @@ public sealed class ItemRepository(Database db, TimeProvider time)
             new { id, fullText, status }, cancellationToken: ct));
     }
 
-    public async Task SaveAnalysisAsync(long id, string hash, string verdict, string json, CancellationToken ct)
+    /// <summary>Stores the analysis of a post for an edition, replacing the edition's earlier one.</summary>
+    public async Task SaveAnalysisAsync(long id, string editionId, string hash, string verdict, string json, CancellationToken ct)
     {
         await using var c = await db.OpenAsync(ct);
         await c.ExecuteAsync(new CommandDefinition(
-            "UPDATE items SET analysis_hash = @hash, analysis_verdict = @verdict, analysis_json = @json WHERE id = @id",
-            new { id, hash, verdict, json }, cancellationToken: ct));
+            """
+            INSERT INTO item_analyses (item_id, edition_id, hash, verdict, json) VALUES (@id, @editionId, @hash, @verdict, @json)
+            ON CONFLICT (item_id, edition_id) DO UPDATE SET hash = excluded.hash, verdict = excluded.verdict, json = excluded.json
+            """,
+            new { id, editionId, hash, verdict, json }, cancellationToken: ct));
+    }
+
+    /// <summary>
+    /// Stored analyses of the posts by any edition, as answers to reuse: the analysis is found by its hash.
+    /// </summary>
+    public async Task<AnalysisCache> GetAnalysesAsync(IReadOnlyCollection<long> ids, CancellationToken ct)
+    {
+        var cache = new AnalysisCache();
+        if (ids.Count == 0)
+            return cache;
+        await using var c = await db.OpenAsync(ct);
+        foreach (var chunk in ids.Distinct().Chunk(500))
+        {
+            var rows = await c.QueryAsync<(long ItemId, string EditionId, string Hash, string Json)>(new CommandDefinition(
+                "SELECT item_id, edition_id, hash, json FROM item_analyses WHERE item_id IN @chunk", new { chunk }, cancellationToken: ct));
+            foreach (var (itemId, editionId, hash, json) in rows)
+                cache.Add(itemId, editionId, hash, json);
+        }
+
+        return cache;
     }
 
     /// <summary>Deletes posts published and fetched before <paramref name="cutoff"/>. Issues keep their data.</summary>
@@ -152,27 +182,33 @@ public sealed class ItemRepository(Database db, TimeProvider time)
     }
 
     /// <summary>
-    /// Posts published since <paramref name="since"/> that did not become notes: ads, posts the model skipped and
-    /// repeats. Newest first. Context-only ancestors are left out.
+    /// Posts of the edition's sources published since <paramref name="since"/> that did not become notes of the
+    /// edition: ads, posts its model skipped and repeats. Newest first. Context-only ancestors are left out.
     /// </summary>
-    public async Task<IReadOnlyList<FilteredItem>> ListFilteredAsync(DateTimeOffset since, int limit, CancellationToken ct)
+    public async Task<IReadOnlyList<FilteredItem>> ListFilteredAsync(string editionId, DateTimeOffset since, int limit, CancellationToken ct)
     {
         await using var c = await db.OpenAsync(ct);
-        // A run that publishes nothing records no roles, so verdicts stored on the post count as well.
+        // A run that publishes nothing records no roles, so verdicts stored for the post count as well.
         var rows = await c.QueryAsync<FilteredRow>(new CommandDefinition(
             """
+            WITH edition_roles AS (
+                SELECT ii.item_id, ii.issue_id, ii.role FROM issue_items ii
+                JOIN issues s ON s.id = ii.issue_id
+                WHERE s.edition_id = @editionId)
             SELECT i.id, s.name AS source_name, i.published_at, i.url, i.title, substr(i.text, 1, 600) AS text,
-                   i.rule_verdict, i.rule_reason, i.analysis_verdict,
-                   (SELECT ii.role FROM issue_items ii WHERE ii.item_id = i.id ORDER BY ii.issue_id DESC LIMIT 1) AS role
+                   i.rule_verdict, i.rule_reason, a.verdict AS analysis_verdict,
+                   (SELECT r.role FROM edition_roles r WHERE r.item_id = i.id ORDER BY r.issue_id DESC LIMIT 1) AS role
             FROM items i
             JOIN sources s ON s.id = i.source_id
+            JOIN edition_sources es ON es.source_id = i.source_id AND es.edition_id = @editionId
+            LEFT JOIN item_analyses a ON a.item_id = i.id AND a.edition_id = @editionId
             WHERE i.published_at >= @since AND i.context_only = 0
-              AND (i.rule_verdict = 'ad' OR i.analysis_verdict IN ('ad', 'skip')
-                   OR EXISTS (SELECT 1 FROM issue_items ii WHERE ii.item_id = i.id AND ii.role IN ('duplicate', 'dropped', 'cut')))
+              AND (i.rule_verdict = 'ad' OR a.verdict IN ('ad', 'skip')
+                   OR EXISTS (SELECT 1 FROM edition_roles r WHERE r.item_id = i.id AND r.role IN ('duplicate', 'dropped', 'cut')))
             ORDER BY i.published_at DESC, i.id DESC
             LIMIT @limit
             """,
-            new { since = Time.ToMs(since), limit }, cancellationToken: ct));
+            new { editionId, since = Time.ToMs(since), limit }, cancellationToken: ct));
 
         var result = new List<FilteredItem>();
         foreach (var r in rows)
@@ -227,9 +263,6 @@ public sealed class ItemRepository(Database db, TimeProvider time)
         FullTextStatus = r.full_text_status,
         RuleVerdict = r.rule_verdict,
         RuleReason = r.rule_reason,
-        AnalysisHash = r.analysis_hash,
-        AnalysisVerdict = r.analysis_verdict,
-        AnalysisJson = r.analysis_json,
     };
 
 #pragma warning disable IDE1006 // Column names
@@ -265,9 +298,26 @@ public sealed class ItemRepository(Database db, TimeProvider time)
         public string? full_text_status { get; set; }
         public string? rule_verdict { get; set; }
         public string? rule_reason { get; set; }
-        public string? analysis_hash { get; set; }
-        public string? analysis_verdict { get; set; }
-        public string? analysis_json { get; set; }
     }
 #pragma warning restore IDE1006
+}
+
+/// <summary>Stored analyses of posts, by post and hash, for reuse within a run.</summary>
+public sealed class AnalysisCache
+{
+    private readonly Dictionary<(long ItemId, string Hash), string> _json = [];
+    private readonly HashSet<(long ItemId, string EditionId, string Hash)> _stored = [];
+
+    /// <summary>Remembers an analysis an edition stored.</summary>
+    public void Add(long itemId, string editionId, string hash, string json)
+    {
+        _json[(itemId, hash)] = json;
+        _stored.Add((itemId, editionId, hash));
+    }
+
+    /// <summary>The stored analysis JSON of the post for the hash, or <c>null</c>.</summary>
+    public string? Find(long itemId, string hash) => _json.GetValueOrDefault((itemId, hash));
+
+    /// <summary>Whether the edition has this analysis stored already.</summary>
+    public bool IsStoredFor(long itemId, string editionId, string hash) => _stored.Contains((itemId, editionId, hash));
 }

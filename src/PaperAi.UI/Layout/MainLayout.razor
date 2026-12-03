@@ -6,11 +6,25 @@
       <img class="brand-mark" src="_content/PaperAi.UI/paperai.svg" alt="" aria-hidden="true" />
       <span class="brand-name">Paper AI</span>
     </div>
+    @if (Editions.HasSeveral)
+    {
+      @* The edition the screens below work with. *@
+      <div class="edition-switch">
+        <label class="edition-switch-label" for="edition-switch">@L["Editions_Current"]</label>
+        <select id="edition-switch" value="@Editions.Id" @onchange="e => Editions.Select(e.Value as string ?? string.Empty)">
+          @foreach (var edition in Editions.All)
+          {
+            <option value="@edition.Id">@edition.Name</option>
+          }
+        </select>
+      </div>
+    }
     <NavLink class="nav-item" href="" Match="NavLinkMatch.All"><Icon Name="issues" />@L["Nav_Issues"]</NavLink>
     <NavLink class="nav-item" href="sources"><Icon Name="sources" />@L["Nav_Sources"]</NavLink>
     <NavLink class="nav-item" href="filters"><Icon Name="filter" />@L["Nav_Filters"]</NavLink>
     <NavLink class="nav-item" href="content"><Icon Name="edit" />@L["Nav_Content"]</NavLink>
     <NavLink class="nav-item" href="schedule"><Icon Name="schedule" />@L["Nav_Schedule"]</NavLink>
+    <NavLink class="nav-item" href="editions"><Icon Name="editions" />@L["Nav_Editions"]</NavLink>
     <NavLink class="nav-item" href="plugins"><Icon Name="plugin" />@L["Nav_Plugins"]</NavLink>
     <NavLink class="nav-item" href="settings"><Icon Name="settings" />@L["Nav_Settings"]</NavLink>
     <div class="sidebar-spacer"></div>
@@ -40,6 +54,7 @@
 @implements IDisposable
 @inject ILogger<MainLayout> Log
 @inject IssueNavigation IssueRequests
+@inject EditionContext Editions
 @inject NavigationManager Navigation
 @inject ISettingsStore SettingsStore
 @inject IServiceProvider Services
@@ -55,6 +70,7 @@
     {
         _window = Services.GetService<IAppWindow>();
         IssueRequests.Requested += OnIssueRequested;
+        Editions.Changed += OnEditionsChanged;
         if (!SettingsStore.Get().General.SetupDone)
             Navigation.NavigateTo("welcome", replace: true);
     }
@@ -71,6 +87,8 @@
 
     private void OnIssueRequested() => _ = InvokeAsync(ShowRequestedIssue);
 
+    private void OnEditionsChanged() => _ = InvokeAsync(StateHasChanged);
+
     private void ShowRequestedIssue()
     {
         if (IssueRequests.TryTake(out var issueId))
@@ -81,6 +99,7 @@
     public void Dispose()
     {
         IssueRequests.Requested -= OnIssueRequested;
+        Editions.Changed -= OnEditionsChanged;
         Log.LogInformation("Interface closed");
     }
 

@@ -4,6 +4,7 @@
 @inject RunRepository RunLog
 @inject SourceRepository SourceStore
 @inject ISettingsStore SettingsStore
+@inject EditionContext Editions
 @inject TimeProvider Time
 @inject ILogger<CollectCard> Logger
 
@@ -12,6 +13,10 @@
   {
     var progress = Runs.Progress;
     <div class="collect-running">
+      @if (Runs.Options?.EditionId is { } running && running != Editions.Id && SettingsStore.Get().FindEdition(running) is { } other)
+      {
+        <p class="muted">@L["Collect_OtherEdition", other.Name]</p>
+      }
       <RunSteps Current="progress?.Stage" />
       <div class="collect-status">
         <span class="spinner" aria-hidden="true"></span>
@@ -107,6 +112,12 @@
       <div class="notice-text">@L["Collect_NoSources"] <a href="sources/new">@L["Collect_NoSourcesLink"]</a></div>
     </Notice>
   }
+  else if (_problem == Problem.NoEditionSources)
+  {
+    <Notice Kind="NoticeKind.Warning" OnClose="ClearProblem">
+      <div class="notice-text">@L["Collect_NoEditionSources"] <a href="sources">@L["Collect_NoEditionSourcesLink"]</a></div>
+    </Notice>
+  }
   else if (_problem == Problem.NoModel)
   {
     <Notice Kind="NoticeKind.Warning" OnClose="ClearProblem">
@@ -120,7 +131,7 @@
 
   @if (!Runs.IsRunning && Runs.LastOutcome is { } outcome)
   {
-    var result = RunText.Describe(L, outcome);
+    var result = RunText.Describe(L, outcome, withEdition: outcome.EditionId.Length > 0 && outcome.EditionId != Editions.Id);
     <Notice Kind="result.Kind" Text="@result.Text" Detail="@result.Detail" OnClose="Runs.ClearOutcome" />
     @if (Fmt.Usage(L, outcome.Usage) is { Length: > 0 } spent)
     {
@@ -134,6 +145,7 @@
     {
         None,
         NoSources,
+        NoEditionSources,
         NoModel,
     }
 
@@ -161,8 +173,16 @@
         _from = to.AddHours(-24);
         _wasRunning = Runs.IsRunning;
         Runs.Changed += OnRunChanged;
+        Editions.Changed += OnEditionsChanged;
         await LoadLastRunAsync();
     }
+
+    private void OnEditionsChanged() => _ = InvokeAsync(async () =>
+    {
+        ClearProblem();
+        await LoadLastRunAsync();
+        StateHasChanged();
+    });
 
     private void SetMode(RunMode mode)
     {
@@ -191,7 +211,7 @@
         var start = ToOffset(from);
         var end = ToOffset(to);
         var options = new RunOptions(RunTrigger.Manual, RunMode.Period, start, end) { Selection = _selection, LimitMultiplier = _multiplier };
-        return RunLimits.For(options, SettingsStore.Get().Collection, start, end);
+        return RunLimits.For(options, Editions.Current.Collection, start, end);
     }
 
     private string LimitText(int limit) =>
@@ -209,6 +229,7 @@
         _starting = true;
         try
         {
+            var editionId = Editions.Id;
             var sources = await SourceStore.ListAsync(CancellationToken.None);
             if (!sources.Any(s => s.Enabled))
             {
@@ -216,13 +237,20 @@
                 return;
             }
 
-            if (!SettingsStore.Get().Model.IsModelSetUp)
+            if (!sources.Any(s => s.Enabled && s.Editions.Contains(editionId)))
+            {
+                _problem = Problem.NoEditionSources;
+                return;
+            }
+
+            var settings = SettingsStore.Get();
+            if (!settings.IsModelSetUp(settings.EditionOrFirst(editionId)))
             {
                 _problem = Problem.NoModel;
                 return;
             }
 
-            var options = new RunOptions(RunTrigger.Manual);
+            var options = new RunOptions(RunTrigger.Manual) { EditionId = editionId };
             if (_mode == RunMode.Period)
             {
                 if (_from is not { } fromLocal || _to is not { } toLocal)
@@ -241,6 +269,7 @@
 
                 options = new RunOptions(RunTrigger.Manual, RunMode.Period, from, to)
                 {
+                    EditionId = editionId,
                     Selection = _selection,
                     LimitMultiplier = _multiplier,
                 };
@@ -269,7 +298,7 @@
         if (_wasRunning && !running)
         {
             await LoadLastRunAsync();
-            if (Runs.LastOutcome is { IssueId: { } issueId })
+            if (Runs.LastOutcome is { IssueId: { } issueId } outcome && outcome.EditionId == Editions.Id)
                 await OnIssueCreated.InvokeAsync(issueId);
         }
 
@@ -281,7 +310,7 @@
     {
         try
         {
-            _lastRun = (await RunLog.ListAsync(1, CancellationToken.None)).FirstOrDefault();
+            _lastRun = (await RunLog.ListAsync(Editions.Id, 1, CancellationToken.None)).FirstOrDefault();
         }
         catch (Exception e)
         {
@@ -300,5 +329,9 @@
         new(value.Year, value.Month, value.Day, value.Hour, value.Minute, 0, DateTimeKind.Unspecified);
 
     /// <inheritdoc />
-    public void Dispose() => Runs.Changed -= OnRunChanged;
+    public void Dispose()
+    {
+        Runs.Changed -= OnRunChanged;
+        Editions.Changed -= OnEditionsChanged;
+    }
 }

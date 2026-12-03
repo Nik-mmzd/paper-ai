@@ -1,3 +1,4 @@
+using PaperAi.Core.Settings;
 using PaperAi.Core.Pipeline;
 using PaperAi.Core.Storage;
 
@@ -53,10 +54,11 @@ public class ImportanceSelectorTests
     public async Task Run_puts_only_the_most_important_news_in_the_issue_and_does_not_carry_the_rest_over()
     {
         using var h = new PipelineHarness();
-        var s = h.Settings.Get();
-        s.Collection.IssueMaxPerSource = 2;
-        s.Collection.IssueMaxNews = 2;
-        await h.Settings.SaveAsync(s, CancellationToken.None);
+        h.ChangeSettings(s =>
+        {
+            s.Editions[0].Collection.IssueMaxPerSource = 2;
+            s.Editions[0].Collection.IssueMaxNews = 2;
+        });
         await h.AddSourceAsync("https://a.example/rss", "A",
             Make.News("a1", Now.AddHours(-1), "Главное [rubric=Политика] [imp=5]", title: "Главное"),
             Make.News("a2", Now.AddHours(-2), "Важное [rubric=Политика] [imp=4]", title: "Важное"),
@@ -71,7 +73,7 @@ public class ImportanceSelectorTests
         Assert.Equal(["Важное", "Главное"], titles);
         Assert.Equal(2, first.Counters.CutByImportance);
         Assert.Equal(2, first.Issue.Stats.SkippedByLimits);
-        var filtered = await h.Items.ListFilteredAsync(Now.AddDays(-1), 100, CancellationToken.None);
+        var filtered = await h.Items.ListFilteredAsync(Edition.MainId, Now.AddDays(-1), 100, CancellationToken.None);
         Assert.Equal(["Среднее", "Мелочь"], filtered.Where(f => f.Outcome == FilterOutcome.BelowTheCut).Select(f => f.Title));
 
         h.Time.Advance(TimeSpan.FromHours(1));

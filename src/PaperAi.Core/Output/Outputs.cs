@@ -73,17 +73,17 @@ public sealed class PageLimitExceededException(int pages, int limit, string prin
     public string PrinterName { get; } = printerName;
 }
 
-/// <summary>A destination for finished issues.</summary>
+/// <summary>A destination for finished issues; each edition configures its own.</summary>
 public interface IIssueOutput
 {
     /// <summary>Stable identifier: <c>pdf</c>, <c>markdown</c>.</summary>
     string Id { get; }
 
-    /// <summary>Whether the output is on for this run.</summary>
-    bool IsEnabled(AppSettings settings, RunTrigger trigger);
+    /// <summary>Whether the output is on for this run of the edition.</summary>
+    bool IsEnabled(Edition edition, RunTrigger trigger);
 
-    /// <summary>Writes the issue and returns the file path.</summary>
-    Task<string> WriteAsync(long issueId, IssueData issue, AppSettings settings, CancellationToken ct);
+    /// <summary>Writes an issue of the edition and returns the file path.</summary>
+    Task<string> WriteAsync(long issueId, IssueData issue, Edition edition, CancellationToken ct);
 }
 
 /// <summary>Result of one output.</summary>
@@ -124,14 +124,14 @@ public sealed class PdfFolderOutput(IIssueRenderer renderer, IIssuePrinter print
 {
     public string Id => OutputIds.Pdf;
 
-    public bool IsEnabled(AppSettings settings, RunTrigger trigger) => settings.Output.PdfEnabled;
+    public bool IsEnabled(Edition edition, RunTrigger trigger) => edition.Output.PdfEnabled;
 
-    public async Task<string> WriteAsync(long issueId, IssueData issue, AppSettings settings, CancellationToken ct)
+    public async Task<string> WriteAsync(long issueId, IssueData issue, Edition edition, CancellationToken ct)
     {
-        var html = await renderer.RenderHtmlFileAsync(issue, issueId, settings.Issue.Template, settings.Issue, ct);
-        var folder = OutputFiles.ResolveFolder(settings.Output.PdfFolder, paths);
-        var target = OutputFiles.UniquePath(folder, OutputFiles.BuildName(settings.Output.FileNameTemplate, issue, issueId, time), ".pdf");
-        await printer.PrintToPdfAsync(html, target, settings.Issue.PaperSize, ct);
+        var html = await renderer.RenderHtmlFileAsync(issue, issueId, edition.Issue.Template, edition.Issue, ct);
+        var folder = OutputFiles.ResolveFolder(edition.Output.PdfFolder, edition, paths);
+        var target = OutputFiles.UniquePath(folder, OutputFiles.BuildName(edition.Output.FileNameTemplate, issue, issueId, edition, time), ".pdf");
+        await printer.PrintToPdfAsync(html, target, edition.Issue.PaperSize, ct);
         return target;
     }
 }
@@ -144,40 +144,36 @@ public sealed class MarkdownFolderOutput(IIssueRenderer renderer, IAppPaths path
 
     public string Id => OutputIds.Markdown;
 
-    public bool IsEnabled(AppSettings settings, RunTrigger trigger) => settings.Output.MarkdownEnabled;
+    public bool IsEnabled(Edition edition, RunTrigger trigger) => edition.Output.MarkdownEnabled;
 
-    public async Task<string> WriteAsync(long issueId, IssueData issue, AppSettings settings, CancellationToken ct)
+    public async Task<string> WriteAsync(long issueId, IssueData issue, Edition edition, CancellationToken ct)
     {
-        var text = await renderer.RenderTextAsync(issue, issueId, TemplateId, settings.Issue, ct);
-        var folder = OutputFiles.ResolveFolder(settings.Output.MarkdownFolder, paths);
-        var target = OutputFiles.UniquePath(folder, OutputFiles.BuildName(settings.Output.FileNameTemplate, issue, issueId, time), ".md");
+        var text = await renderer.RenderTextAsync(issue, issueId, TemplateId, edition.Issue, ct);
+        var folder = OutputFiles.ResolveFolder(edition.Output.MarkdownFolder, edition, paths);
+        var target = OutputFiles.UniquePath(folder, OutputFiles.BuildName(edition.Output.FileNameTemplate, issue, issueId, edition, time), ".md");
         await File.WriteAllTextAsync(target, text, ct);
         return target;
     }
 }
 
-/// <summary>
-/// Printing on paper. Works only for runs that nobody watches: the built-in schedule and <c>--run</c>, which
-/// external schedulers start. "Collect now" in the window never prints by itself.
-/// </summary>
 /// <summary>Files in the formats of presentation plugins, each into its folder.</summary>
 public sealed class PluginFormatsOutput(IssueLayouts layouts, IAppPaths paths, TimeProvider time) : IIssueOutput
 {
     public string Id => OutputIds.Formats;
 
-    public bool IsEnabled(AppSettings settings, RunTrigger trigger) => settings.Output.Formats.Any(f => f.Enabled);
+    public bool IsEnabled(Edition edition, RunTrigger trigger) => edition.Output.Formats.Any(f => f.Enabled);
 
     /// <summary>Writes every enabled format; one that fails does not stop the others. Returns the first file.</summary>
-    public async Task<string> WriteAsync(long issueId, IssueData issue, AppSettings settings, CancellationToken ct)
+    public async Task<string> WriteAsync(long issueId, IssueData issue, Edition edition, CancellationToken ct)
     {
         var written = new List<string>();
         var errors = new List<string>();
-        var name = OutputFiles.BuildName(settings.Output.FileNameTemplate, issue, issueId, time);
-        foreach (var format in settings.Output.Formats.Where(f => f.Enabled))
+        var name = OutputFiles.BuildName(edition.Output.FileNameTemplate, issue, issueId, edition, time);
+        foreach (var format in edition.Output.Formats.Where(f => f.Enabled))
         {
             try
             {
-                written.Add(await layouts.ExportAsync(issue, issueId, format.Id, OutputFiles.ResolveFolder(format.Folder, paths), name, settings.Issue, ct));
+                written.Add(await layouts.ExportAsync(issue, issueId, format.Id, OutputFiles.ResolveFolder(format.Folder, edition, paths), name, edition.Issue, ct));
             }
             catch (Exception e) when (e is not OperationCanceledException || !ct.IsCancellationRequested)
             {
@@ -191,20 +187,24 @@ public sealed class PluginFormatsOutput(IssueLayouts layouts, IAppPaths paths, T
     }
 }
 
+/// <summary>
+/// Printing on paper. Works only for runs that nobody watches: the built-in schedule and <c>--run</c>, which
+/// external schedulers start. "Collect now" in the window never prints by itself.
+/// </summary>
 public sealed class PrinterOutput(IIssueRenderer renderer, IIssuePrinter printer) : IIssueOutput
 {
     public string Id => OutputIds.Print;
 
-    public bool IsEnabled(AppSettings settings, RunTrigger trigger) =>
-        settings.Output.PrintEnabled && trigger is RunTrigger.Scheduled or RunTrigger.CommandLine;
+    public bool IsEnabled(Edition edition, RunTrigger trigger) =>
+        edition.Output.PrintEnabled && trigger is RunTrigger.Scheduled or RunTrigger.CommandLine;
 
     /// <summary>Prints and returns the printer name.</summary>
     /// <exception cref="PageLimitExceededException">The issue is longer than the limit; it was not printed.</exception>
-    public async Task<string> WriteAsync(long issueId, IssueData issue, AppSettings settings, CancellationToken ct)
+    public async Task<string> WriteAsync(long issueId, IssueData issue, Edition edition, CancellationToken ct)
     {
-        var html = await renderer.RenderHtmlFileAsync(issue, issueId, settings.Issue.Template, settings.Issue, ct);
-        var o = settings.Output;
-        var result = await printer.PrintAsync(html, new PrintRequest(settings.Issue.PaperSize, o.PrinterName, o.PrintCopies, o.PrintTwoSided, o.PrintMaxPages), ct);
+        var html = await renderer.RenderHtmlFileAsync(issue, issueId, edition.Issue.Template, edition.Issue, ct);
+        var o = edition.Output;
+        var result = await printer.PrintAsync(html, new PrintRequest(edition.Issue.PaperSize, o.PrinterName, o.PrintCopies, o.PrintTwoSided, o.PrintMaxPages), ct);
         if (!result.Printed)
             throw new PageLimitExceededException(result.Pages, o.PrintMaxPages, result.PrinterName);
         return result.PrinterName;
@@ -214,21 +214,36 @@ public sealed class PrinterOutput(IIssueRenderer renderer, IIssuePrinter printer
 /// <summary>File naming for outputs.</summary>
 public static partial class OutputFiles
 {
-    /// <summary>The configured folder, or the default output folder when empty. Created if missing.</summary>
-    public static string ResolveFolder(string configured, IAppPaths paths)
+    /// <summary>
+    /// The configured folder, or the default folder of the edition when empty: a folder named after the edition in the
+    /// default output folder. Created if missing.
+    /// </summary>
+    public static string ResolveFolder(string configured, Edition edition, IAppPaths paths)
     {
-        var folder = string.IsNullOrWhiteSpace(configured) ? paths.DefaultOutputDirectory : Environment.ExpandEnvironmentVariables(configured);
+        ArgumentNullException.ThrowIfNull(edition);
+        var folder = string.IsNullOrWhiteSpace(configured) ? DefaultFolder(edition, paths) : Environment.ExpandEnvironmentVariables(configured);
         Directory.CreateDirectory(folder);
         return folder;
     }
 
-    /// <summary>
-    /// Expands <c>{publication}</c>, <c>{id}</c>, <c>{date}</c> and <c>{date:format}</c> (local time) and removes
-    /// characters not allowed in file names.
-    /// </summary>
-    public static string BuildName(string template, IssueData issue, long issueId, TimeProvider time)
+    /// <summary>The default folder of the edition's files: its name in the default output folder.</summary>
+    public static string DefaultFolder(Edition edition, IAppPaths paths)
     {
+        ArgumentNullException.ThrowIfNull(edition);
+        ArgumentNullException.ThrowIfNull(paths);
+        return Path.Combine(paths.DefaultOutputDirectory, SafeName(edition.Name, edition.Id));
+    }
+
+    /// <summary>
+    /// Expands <c>{publication}</c>, <c>{edition}</c>, <c>{id}</c> (the issue number), <c>{date}</c> and
+    /// <c>{date:format}</c> (local time) and removes characters not allowed in file names.
+    /// </summary>
+    public static string BuildName(string template, IssueData issue, long issueId, Edition edition, TimeProvider time)
+    {
+        ArgumentNullException.ThrowIfNull(issue);
+        ArgumentNullException.ThrowIfNull(edition);
         var local = TimeZoneInfo.ConvertTime(issue.CreatedAt, time.LocalTimeZone);
+        var number = issue.Number ?? issueId;
         var name = Placeholder().Replace(template, m =>
         {
             var key = m.Groups[1].Value.ToLowerInvariant();
@@ -236,15 +251,34 @@ public static partial class OutputFiles
             return key switch
             {
                 "publication" => issue.PublicationName,
-                "id" => issueId.ToString(CultureInfo.InvariantCulture),
+                "edition" => edition.Name,
+                "id" => number.ToString(CultureInfo.InvariantCulture),
                 "date" => local.ToString(format ?? "yyyy-MM-dd", CultureInfo.InvariantCulture),
                 _ => m.Value,
             };
         });
 
+        return SafeName(name, $"issue-{number}");
+    }
+
+    /// <summary>The text with characters not allowed in file names replaced; <paramref name="fallback"/> when nothing is left.</summary>
+    private static string SafeName(string text, string fallback)
+    {
         var invalid = Path.GetInvalidFileNameChars().Concat([':', '*', '?', '"', '<', '>', '|', '/', '\\']).ToHashSet();
-        name = new string(name.Select(ch => invalid.Contains(ch) ? '_' : ch).ToArray()).Trim().TrimEnd('.');
-        return string.IsNullOrWhiteSpace(name) ? $"issue-{issueId}" : name;
+        var name = new string(text.Select(ch => invalid.Contains(ch) ? '_' : ch).ToArray()).Trim().TrimEnd('.');
+        return string.IsNullOrWhiteSpace(name) || IsDeviceName(name) ? fallback : name;
+    }
+
+    /// <summary>
+    /// Names Windows keeps for devices (<c>CON</c>, <c>NUL</c>, <c>COM1</c>…), also with an extension: a file or folder of
+    /// that name cannot be made.
+    /// </summary>
+    private static bool IsDeviceName(string name)
+    {
+        var stem = name.Split('.')[0].TrimEnd().ToUpperInvariant();
+        return stem is "CON" or "PRN" or "AUX" or "NUL"
+               || (stem.Length == 4 && (stem.StartsWith("COM", StringComparison.Ordinal) || stem.StartsWith("LPT", StringComparison.Ordinal))
+                   && stem[3] is >= '0' and <= '9');
     }
 
     /// <summary>A path in the folder that does not overwrite an existing file: <c>name.pdf</c>, <c>name (2).pdf</c>...</summary>

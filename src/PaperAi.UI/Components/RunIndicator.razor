@@ -1,6 +1,7 @@
 @* Compact run state for the sidebar: visible on every screen while a run is in progress or its result is unread. *@
 @implements IDisposable
 @inject RunCoordinator Runs
+@inject EditionContext Editions
 
 @if (Runs.IsRunning)
 {
@@ -10,6 +11,10 @@
       <span class="spinner" aria-hidden="true"></span>
       @(Runs.IsCancelling ? L["Run_Stopping"] : L["RunIndicator_Running"])
     </span>
+    @if (Editions.HasSeveral && Editions.All.FirstOrDefault(e => e.Id == Runs.Options?.EditionId) is { } running)
+    {
+      <span class="run-indicator-step">@L["Page_Edition", running.Name]</span>
+    }
     @if (progress is not null)
     {
       <span class="run-indicator-step">@L["Run_StepOf", Array.IndexOf(RunSteps.Stages, progress.Stage) + 1, RunSteps.Stages.Length]</span>
@@ -29,6 +34,10 @@ else if (Runs.LastOutcome is { } outcome)
   var message = RunText.Describe(L, outcome);
   <a class="run-indicator done notice-@message.Kind.ToString().ToLowerInvariant()" href="" title="@message.Text">
     <span class="run-indicator-title">@L["RunIndicator_Finished"]</span>
+    @if (Editions.HasSeveral && outcome.EditionName.Length > 0)
+    {
+      <span class="run-indicator-step">@L["Page_Edition", outcome.EditionName]</span>
+    }
     <span class="run-indicator-stage">@RunText.Short(L, outcome)</span>
     @if (Fmt.Usage(L, outcome.Usage) is { Length: > 0 } spent)
     {
@@ -38,10 +47,18 @@ else if (Runs.LastOutcome is { } outcome)
 }
 
 @code {
-    protected override void OnInitialized() => Runs.Changed += OnRunChanged;
+    protected override void OnInitialized()
+    {
+        Runs.Changed += OnRunChanged;
+        Editions.Changed += OnRunChanged;
+    }
 
     private void OnRunChanged() => _ = InvokeAsync(StateHasChanged);
 
     /// <inheritdoc />
-    public void Dispose() => Runs.Changed -= OnRunChanged;
+    public void Dispose()
+    {
+        Runs.Changed -= OnRunChanged;
+        Editions.Changed -= OnRunChanged;
+    }
 }

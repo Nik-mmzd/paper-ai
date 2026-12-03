@@ -142,15 +142,15 @@ public sealed class ServerTests : IAsyncLifetime
     public void Has_no_pdf_or_printing_and_previews_through_the_server()
     {
         var services = _app!.Services;
-        var settings = services.GetRequiredService<ISettingsStore>().Get();
-        settings.Output.PdfEnabled = true;
-        settings.Output.PrintEnabled = true;
+        var edition = services.GetRequiredService<ISettingsStore>().Get().Editions[0];
+        edition.Output.PdfEnabled = true;
+        edition.Output.PrintEnabled = true;
 
         Assert.Null(services.GetService<IIssuePrinter>());
         Assert.Null(services.GetService<IShellLauncher>());
         Assert.Null(services.GetService<INotifier>());
         Assert.Null(services.GetService<IAutostart>());
-        var enabled = services.GetServices<IIssueOutput>().Where(o => o.IsEnabled(settings, RunTrigger.Scheduled)).Select(o => o.Id);
+        var enabled = services.GetServices<IIssueOutput>().Where(o => o.IsEnabled(edition, RunTrigger.Scheduled)).Select(o => o.Id);
         Assert.DoesNotContain(OutputIds.Pdf, enabled);
         Assert.DoesNotContain(OutputIds.Print, enabled);
         Assert.IsType<PaperAi.Core.Secrets.PlainFileSecretStore>(services.GetRequiredService<ISecretStore>());

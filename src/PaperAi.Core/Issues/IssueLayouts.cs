@@ -179,7 +179,7 @@ public sealed class IssueLayouts(TemplateCatalog templates, ISourceCatalog plugi
     public static IssueDocument ToDocument(IssueData issue, long issueId)
     {
         ArgumentNullException.ThrowIfNull(issue);
-        return new IssueDocument(issueId, issue.PublicationName, issue.Language, issue.CreatedAt, issue.PeriodFrom, issue.PeriodTo,
+        return new IssueDocument(issue.Number ?? issueId, issue.PublicationName, issue.Language, issue.CreatedAt, issue.PeriodFrom, issue.PeriodTo,
             issue.Lead is { } lead ? ToArticle(lead) : null,
             issue.Sections.Select(s => new IssueRubric(s.Rubric, s.Notes.Select(ToArticle).ToList())).ToList())
         {

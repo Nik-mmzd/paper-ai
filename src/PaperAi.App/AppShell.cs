@@ -233,21 +233,22 @@ internal sealed class AppShell(Application app, Dispatcher dispatcher, string tr
         }
     }
 
-    private void CollectNow()
+    private void CollectNow(string editionId)
     {
         if (_services is null)
             return;
-        if (!_services.GetRequiredService<BackgroundRuns>().CollectNow())
+        if (!_services.GetRequiredService<BackgroundRuns>().CollectNow(editionId))
             ShowWindow();
         else
-            _logger?.LogInformation("Collection started from the tray");
+            _logger?.LogInformation("Collection of the edition {EditionId} started from the tray", editionId);
     }
 
+    /// <summary>The latest issue of any edition.</summary>
     private async void ShowLatestIssue()
     {
         try
         {
-            var latest = (await _services!.GetRequiredService<IssueRepository>().ListAsync(1, CancellationToken.None)).FirstOrDefault();
+            var latest = (await _services!.GetRequiredService<IssueRepository>().ListAsync(null, 1, CancellationToken.None)).FirstOrDefault();
             _logger?.LogInformation("Latest issue requested from the tray: {IssueId}", latest?.Id);
             ShowIssue(latest?.Id);
         }
@@ -298,6 +299,8 @@ internal sealed class AppShell(Application app, Dispatcher dispatcher, string tr
             _logger?.LogInformation("Tray icon removed: staying in the tray is off");
         }
 
+        // The editions change only with the settings; progress reports update the rest.
+        _tray?.SetEditions(_services.GetRequiredService<ISettingsStore>().Get().Editions.Select(e => (e.Id, e.Name)).ToList());
         UpdateTray();
     }
 

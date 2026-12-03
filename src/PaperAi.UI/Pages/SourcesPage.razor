@@ -1,5 +1,7 @@
 @page "/sources"
+@implements IDisposable
 @inject SourceRepository SourceStore
+@inject EditionContext Editions
 @inject ItemRepository Items
 @inject TimeProvider Time
 @inject ISourceCatalog Catalog
@@ -43,6 +45,10 @@
             <th>@L["Sources_ColName"]</th>
             <th>@L["Sources_ColType"]</th>
             <th class="col-center">@L["Sources_ColEnabled"]</th>
+            @if (ShowMembership)
+            {
+              <th class="col-center" title="@L["Sources_InEditionHint", Editions.Current.Name]">@L["Sources_ColInEdition"]</th>
+            }
             <th>@L["Sources_ColLastFetch"]</th>
             <th>@L["Sources_ColStatus"]</th>
             <th class="col-actions"><span class="visually-hidden">@L["Sources_ColActions"]</span></th>
@@ -68,6 +74,17 @@
                   <span class="switch-track" aria-hidden="true"></span>
                 </label>
               </td>
+              @if (ShowMembership)
+              {
+                var member = s.Editions.Contains(Editions.Id);
+                <td class="col-center">
+                  <label class="switch" title="@L["Sources_InEditionHint", Editions.Current.Name]">
+                    <input type="checkbox" checked="@member" disabled="@_busy" @onchange="e => SetInEditionAsync(s, e.Value is true)"
+                           aria-label="@L["Sources_InEditionFor", s.Name, Editions.Current.Name]" />
+                    <span class="switch-track" aria-hidden="true"></span>
+                  </label>
+                </td>
+              }
               <td class="col-nowrap">
                 @if (s.LastFetchAt is { } at)
                 {
@@ -136,9 +153,16 @@
     private SourceRecord? _toDelete;
     private UiMessage? _message;
 
+    /// <summary>
+    /// Whether to show which sources the current edition reads: with several editions, or when the only one leaves some
+    /// source out.
+    /// </summary>
+    private bool ShowMembership => Editions.HasSeveral || _sources.Any(s => !s.Editions.Contains(Editions.Id));
+
     /// <inheritdoc />
     protected override async Task OnInitializedAsync()
     {
+        Editions.Changed += OnEditionsChanged;
         try
         {
             await Catalog.InitializeAsync(CancellationToken.None);
@@ -166,6 +190,30 @@
         finally
         {
             _loaded = true;
+        }
+    }
+
+    private void OnEditionsChanged() => _ = InvokeAsync(StateHasChanged);
+
+    /// <inheritdoc />
+    public void Dispose() => Editions.Changed -= OnEditionsChanged;
+
+    private async Task SetInEditionAsync(SourceRecord source, bool member)
+    {
+        _busy = true;
+        try
+        {
+            await SourceStore.SetInEditionAsync(source.Id, Editions.Id, member, CancellationToken.None);
+            await LoadAsync();
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Could not change the editions of source {SourceId}", source.Id);
+            _message = UiMessage.FromException(L["Sources_SaveFailed"], e);
+        }
+        finally
+        {
+            _busy = false;
         }
     }
 

@@ -127,7 +127,7 @@
     <value>Use the defaults (in English)</value>
   </data>
   <data name="ContentPage_Intro" xml:space="preserve">
-    <value>The language of the issue, its sections, the instructions for the editor, its look and the limits. Models are set up in the program settings:</value>
+    <value>The language of the issues of this edition, its rubrics, the instructions for the editor, its models, its look and the limits.</value>
   </data>
   <data name="ContentPage_ModelsLink" xml:space="preserve">
     <value>Settings → Models</value>
@@ -625,7 +625,7 @@
     <value>Example: {0}</value>
   </data>
   <data name="SettingsPage_FileNameHelp" xml:space="preserve">
-    <value>{publication} — publication name, {date} — date, {date:yyyy-MM-dd HH-mm} — date in your own format, {id} — issue number.</value>
+    <value>{publication} — name in the masthead, {edition} — edition, {date} — date, {date:yyyy-MM-dd HH-mm} — date in your own format, {id} — issue number.</value>
   </data>
   <data name="SettingsPage_Folder" xml:space="preserve">
     <value>Folder</value>
@@ -823,7 +823,7 @@
     <value>Read “{0}”</value>
   </data>
   <data name="Sources_Intro" xml:space="preserve">
-    <value>Where Paper AI takes the news from. Each collection reads every source that is turned on.</value>
+    <value>Where Paper AI takes the news from. Sources are shared by the editions: each edition reads the sources marked for it that are turned on.</value>
   </data>
   <data name="Sources_LoadFailed" xml:space="preserve">
     <value>Could not load the sources.</value>
@@ -1559,5 +1559,158 @@
   </data>
   <data name="Web_ConsoleBusyWithRun" xml:space="preserve">
     <value>Paper AI is collecting an issue without the interface (started with --run). Start it again when the collection is over.</value>
+  </data>
+  <data name="Nav_Editions" xml:space="preserve">
+    <value>Editions</value>
+  </data>
+  <data name="Editions_Current" xml:space="preserve">
+    <value>Edition</value>
+  </data>
+  <data name="Page_Edition" xml:space="preserve">
+    <value>Edition “{0}”</value>
+  </data>
+  <data name="Run_WithEdition" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="Issues_EmptyNoEditionSources" xml:space="preserve">
+    <value>This edition reads no sources yet. Mark the sources it should read on the “Sources” screen.</value>
+  </data>
+  <data name="Issues_EmptySourcesLink" xml:space="preserve">
+    <value>Choose sources</value>
+  </data>
+  <data name="Collect_NoEditionSources" xml:space="preserve">
+    <value>This edition reads no sources that are turned on.</value>
+  </data>
+  <data name="Collect_NoEditionSourcesLink" xml:space="preserve">
+    <value>Choose sources</value>
+  </data>
+  <data name="Collect_OtherEdition" xml:space="preserve">
+    <value>The edition “{0}” is being collected.</value>
+  </data>
+  <data name="Edition_UnsavedOther" xml:space="preserve">
+    <value>These are unsaved changes of the edition “{0}”: save them, or</value>
+  </data>
+  <data name="Edition_DiscardAndOpen" xml:space="preserve">
+    <value>drop them and open “{0}”</value>
+  </data>
+  <data name="Edition_Gone" xml:space="preserve">
+    <value>This edition was deleted, so the changes cannot be saved.</value>
+  </data>
+  <data name="ContentPage_ModelsTitle" xml:space="preserve">
+    <value>Models</value>
+  </data>
+  <data name="ContentPage_ModelsHelp" xml:space="preserve">
+    <value>The models of this edition. The models themselves and the defaults of the program are set up in</value>
+  </data>
+  <data name="ContentPage_ProgramDefault" xml:space="preserve">
+    <value>Program default ({0})</value>
+  </data>
+  <data name="ContentPage_NoModel" xml:space="preserve">
+    <value>not set up</value>
+  </data>
+  <data name="FiltersPage_FilteredEdition" xml:space="preserve">
+    <value>The list is for the edition “{0}”; the rules above apply to all editions.</value>
+  </data>
+  <data name="Sources_ColInEdition" xml:space="preserve">
+    <value>In edition</value>
+  </data>
+  <data name="Sources_InEditionHint" xml:space="preserve">
+    <value>Whether the edition “{0}” reads the source</value>
+  </data>
+  <data name="Sources_InEditionFor" xml:space="preserve">
+    <value>The edition “{1}” reads {0}</value>
+  </data>
+  <data name="SourceEdit_Editions" xml:space="preserve">
+    <value>Read by the editions</value>
+  </data>
+  <data name="SourceEdit_EditionsHelp" xml:space="preserve">
+    <value>The source is read once; each marked edition makes its own issues of its news.</value>
+  </data>
+  <data name="SourceEdit_NoEditions" xml:space="preserve">
+    <value>No edition reads this source, so it is not collected.</value>
+  </data>
+  <data name="Editions_Title" xml:space="preserve">
+    <value>Editions</value>
+  </data>
+  <data name="Editions_Intro" xml:space="preserve">
+    <value>An edition is a newspaper of its own: its sources, language, rubrics, models, look, output and schedule. Sources, ad filters and models are shared. The issues, content and schedule screens work with the current edition, which is chosen at the top of the side panel.</value>
+  </data>
+  <data name="Editions_CurrentTag" xml:space="preserve">
+    <value>Current</value>
+  </data>
+  <data name="Editions_Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="Editions_Rename" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="Editions_Copy" xml:space="preserve">
+    <value>Make a copy</value>
+  </data>
+  <data name="Editions_Stats" xml:space="preserve">
+    <value>Sources: {0} · issues: {1} · {2}</value>
+  </data>
+  <data name="Editions_ScheduleNext" xml:space="preserve">
+    <value>next collection {0}</value>
+  </data>
+  <data name="Editions_ScheduleOff" xml:space="preserve">
+    <value>no schedule</value>
+  </data>
+  <data name="Editions_Running" xml:space="preserve">
+    <value>This edition is being collected now.</value>
+  </data>
+  <data name="Editions_NewTitle" xml:space="preserve">
+    <value>New edition</value>
+  </data>
+  <data name="Editions_NewHelp" xml:space="preserve">
+    <value>A new edition starts with the defaults of its language and reads no sources yet.</value>
+  </data>
+  <data name="Editions_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Editions_Create" xml:space="preserve">
+    <value>Create</value>
+  </data>
+  <data name="Editions_NameTaken" xml:space="preserve">
+    <value>Another edition already has this name.</value>
+  </data>
+  <data name="Editions_Created" xml:space="preserve">
+    <value>The edition “{0}” is created and opened. Now mark the sources it reads:</value>
+  </data>
+  <data name="Editions_CreatedLink" xml:space="preserve">
+    <value>Sources</value>
+  </data>
+  <data name="Editions_CopyName" xml:space="preserve">
+    <value>{0} (copy)</value>
+  </data>
+  <data name="Editions_Copied" xml:space="preserve">
+    <value>A copy “{0}” is made. It reads the same sources; its schedule is off until you turn it on.</value>
+  </data>
+  <data name="Editions_DeleteTitle" xml:space="preserve">
+    <value>Delete the edition “{0}”?</value>
+  </data>
+  <data name="Editions_DeleteText" xml:space="preserve">
+    <value>Its issues ({0}) are deleted with it. PDF and Markdown files on disk and the sources stay.</value>
+  </data>
+  <data name="Editions_Deleted" xml:space="preserve">
+    <value>The edition “{0}” is deleted.</value>
+  </data>
+  <data name="Editions_LastOne" xml:space="preserve">
+    <value>The only edition cannot be deleted.</value>
+  </data>
+  <data name="Editions_SaveFailed" xml:space="preserve">
+    <value>Could not save the edition.</value>
+  </data>
+  <data name="Web_ConsoleNoEdition" xml:space="preserve">
+    <value>There is no edition “{0}”. Editions: {1}.</value>
+  </data>
+  <data name="Web_ConsoleEdition" xml:space="preserve">
+    <value>Edition “{0}”:</value>
+  </data>
+  <data name="SettingsPage_ScheduleTitle" xml:space="preserve">
+    <value>Schedule</value>
+  </data>
+  <data name="Edition_GoneUnsaved" xml:space="preserve">
+    <value>This edition was deleted, so these changes cannot be saved:</value>
   </data>
 </root>

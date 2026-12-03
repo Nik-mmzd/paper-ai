@@ -7,19 +7,19 @@ public class LanguageContentTests
     [Fact]
     public void Defaults_of_earlier_versions_count_as_untouched_when_the_language_changes()
     {
-        var settings = AppSettings.CreateDefault(new System.Globalization.CultureInfo("ru-RU"));
-        settings.Model.EditorialInstructions = """
+        var edition = AppSettings.CreateDefault(new System.Globalization.CultureInfo("ru-RU")).Editions[0];
+        edition.Content.EditorialInstructions = """
             Интересны значимые события: политика, экономика, технологии, наука, общество.
             Отсеивай рекламу, розыгрыши, опросы, мемы и посты без новостного содержания.
             Тон нейтральный, без оценок и кликбейта. Пересказ короткий и по фактам.
             """;
-        settings.Issue.PublicationNames = ["Первый кAIнал", "AI Times"];
+        edition.Issue.PublicationNames = ["Первый кAIнал", "AI Times"];
 
-        DefaultContent.SwitchIssueLanguage(settings, "uk");
+        DefaultContent.SwitchIssueLanguage(edition, "uk");
 
-        Assert.Equal(DefaultContent.Rubrics("uk"), settings.Model.Rubrics);
-        Assert.Equal(DefaultContent.EditorialInstructions("uk"), settings.Model.EditorialInstructions);
-        Assert.Equal(DefaultContent.PublicationNames("uk"), settings.Issue.PublicationNames);
+        Assert.Equal(DefaultContent.Rubrics("uk"), edition.Content.Rubrics);
+        Assert.Equal(DefaultContent.EditorialInstructions("uk"), edition.Content.EditorialInstructions);
+        Assert.Equal(DefaultContent.PublicationNames("uk"), edition.Issue.PublicationNames);
     }
 
     [Fact]

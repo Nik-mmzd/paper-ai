@@ -46,7 +46,7 @@ public class PrintingTests
     public void Printing_is_only_for_unattended_runs(RunTrigger trigger, bool expected)
     {
         var output = new PrinterOutput(new FakeRenderer(), new FakePrinter());
-        var settings = new AppSettings();
+        var settings = new Edition();
 
         Assert.False(output.IsEnabled(settings, trigger));
         settings.Output.PrintEnabled = true;
@@ -58,7 +58,7 @@ public class PrintingTests
     {
         var printer = new FakePrinter { Pages = 4 };
         var output = new PrinterOutput(new FakeRenderer(), printer);
-        var settings = new AppSettings();
+        var settings = new Edition();
         settings.Issue.PaperSize = "A5";
         settings.Output.PrinterName = "Kitchen";
         settings.Output.PrintCopies = 2;
@@ -75,7 +75,7 @@ public class PrintingTests
     public async Task An_issue_over_the_page_limit_is_not_printed()
     {
         var output = new PrinterOutput(new FakeRenderer(), new FakePrinter { Pages = 12 });
-        var settings = new AppSettings();
+        var settings = new Edition();
         settings.Output.PrintMaxPages = 8;
 
         var e = await Assert.ThrowsAsync<PageLimitExceededException>(() => output.WriteAsync(5, IssueTestKit.LoadSample("en"), settings, CancellationToken.None));

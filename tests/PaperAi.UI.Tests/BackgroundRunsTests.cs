@@ -27,7 +27,7 @@ public sealed class BackgroundRunsTests : IDisposable
         var settings = new FakeSettingsStore();
         var scheduler = new RunScheduler(settings, new AppStateRepository(db), time, NullLogger<RunScheduler>.Instance);
         _runs = new RunCoordinator((_, _, _) => _next.Task, time, NullLogger<RunCoordinator>.Instance);
-        _background = new BackgroundRuns(_runs, scheduler, Ui.Localizer("en"), NullLogger<BackgroundRuns>.Instance, _notifier, _window);
+        _background = new BackgroundRuns(_runs, scheduler, settings, Ui.Localizer("en"), NullLogger<BackgroundRuns>.Instance, _notifier, _window);
         _background.Start();
     }
 
@@ -94,9 +94,10 @@ public sealed class BackgroundRunsTests : IDisposable
     {
         _next = new TaskCompletionSource<RunOutcome>();
 
-        Assert.True(_background.CollectNow());
+        Assert.True(_background.CollectNow("main"));
         Assert.Equal(RunTrigger.Manual, _runs.Options!.Trigger);
-        Assert.False(_background.CollectNow());
+        Assert.Equal("main", _runs.Options.EditionId);
+        Assert.False(_background.CollectNow("main"));
 
         _next.SetResult(new RunOutcome(1, RunStatus.Empty, null, null, new RunCounters { Sources = 1 }, null, []));
         await _runs.WhenIdleAsync();

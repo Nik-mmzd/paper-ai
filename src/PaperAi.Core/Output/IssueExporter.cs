@@ -6,8 +6,8 @@ using PaperAi.Core.Storage;
 namespace PaperAi.Core.Output;
 
 /// <summary>
-/// Actions on a finished issue from the interface: preview with any template, save PDF or Markdown.
-/// None of them calls the model.
+/// Actions on a finished issue from the interface: preview with any template, save PDF or Markdown. The look, the
+/// folders and the file names come from the edition of the issue. None of them calls the model.
 /// </summary>
 public sealed class IssueExporter(
     IssueRepository issues,
@@ -24,8 +24,8 @@ public sealed class IssueExporter(
     /// <summary>Renders the issue with an HTML template and returns the file path.</summary>
     public async Task<string> RenderHtmlAsync(long issueId, string templateId, CancellationToken ct)
     {
-        var issue = await LoadAsync(issueId, ct);
-        return await renderer.RenderHtmlFileAsync(issue, issueId, templateId, settings.Get().Issue, ct);
+        var (issue, edition) = await LoadAsync(issueId, ct);
+        return await renderer.RenderHtmlFileAsync(issue, issueId, templateId, edition.Issue, ct);
     }
 
     /// <summary>Saves a PDF into the configured folder with the given template (or the default one) and remembers the path.</summary>
@@ -34,12 +34,11 @@ public sealed class IssueExporter(
         if (printer is null)
             throw new NotSupportedException("PDF printing is not available in this environment.");
 
-        var s = settings.Get();
-        var issue = await LoadAsync(issueId, ct);
-        var html = await renderer.RenderHtmlFileAsync(issue, issueId, templateId ?? s.Issue.Template, s.Issue, ct);
-        var folder = OutputFiles.ResolveFolder(s.Output.PdfFolder, paths);
-        var target = OutputFiles.UniquePath(folder, OutputFiles.BuildName(s.Output.FileNameTemplate, issue, issueId, time), ".pdf");
-        await printer.PrintToPdfAsync(html, target, s.Issue.PaperSize, ct);
+        var (issue, edition) = await LoadAsync(issueId, ct);
+        var html = await renderer.RenderHtmlFileAsync(issue, issueId, templateId ?? edition.Issue.Template, edition.Issue, ct);
+        var folder = OutputFiles.ResolveFolder(edition.Output.PdfFolder, edition, paths);
+        var target = OutputFiles.UniquePath(folder, OutputFiles.BuildName(edition.Output.FileNameTemplate, issue, issueId, edition, time), ".pdf");
+        await printer.PrintToPdfAsync(html, target, edition.Issue.PaperSize, ct);
         await issues.SetOutputPathsAsync(issueId, target, null, ct);
         return target;
     }
@@ -58,20 +57,18 @@ public sealed class IssueExporter(
         if (printer is null)
             throw new NotSupportedException("Printing is not available in this environment.");
 
-        var s = settings.Get();
-        var issue = await LoadAsync(issueId, ct);
-        var html = await renderer.RenderHtmlFileAsync(issue, issueId, templateId ?? s.Issue.Template, s.Issue, ct);
-        return await printer.PrintAsync(html, new PrintRequest(s.Issue.PaperSize, printerName, Math.Clamp(copies, 1, 99), twoSided, null), ct);
+        var (issue, edition) = await LoadAsync(issueId, ct);
+        var html = await renderer.RenderHtmlFileAsync(issue, issueId, templateId ?? edition.Issue.Template, edition.Issue, ct);
+        return await printer.PrintAsync(html, new PrintRequest(edition.Issue.PaperSize, printerName, Math.Clamp(copies, 1, 99), twoSided, null), ct);
     }
 
     /// <summary>Saves Markdown into the configured folder and remembers the path.</summary>
     public async Task<string> SaveMarkdownAsync(long issueId, CancellationToken ct)
     {
-        var s = settings.Get();
-        var issue = await LoadAsync(issueId, ct);
-        var text = await renderer.RenderTextAsync(issue, issueId, MarkdownFolderOutput.TemplateId, s.Issue, ct);
-        var folder = OutputFiles.ResolveFolder(s.Output.MarkdownFolder, paths);
-        var target = OutputFiles.UniquePath(folder, OutputFiles.BuildName(s.Output.FileNameTemplate, issue, issueId, time), ".md");
+        var (issue, edition) = await LoadAsync(issueId, ct);
+        var text = await renderer.RenderTextAsync(issue, issueId, MarkdownFolderOutput.TemplateId, edition.Issue, ct);
+        var folder = OutputFiles.ResolveFolder(edition.Output.MarkdownFolder, edition, paths);
+        var target = OutputFiles.UniquePath(folder, OutputFiles.BuildName(edition.Output.FileNameTemplate, issue, issueId, edition, time), ".md");
         await File.WriteAllTextAsync(target, text, ct);
         await issues.SetOutputPathsAsync(issueId, null, target, ct);
         return target;
@@ -79,19 +76,28 @@ public sealed class IssueExporter(
 
     /// <summary>
     /// Saves the issue in a file format of a presentation plugin, into the folder configured for that format (or the
-    /// default output folder), and returns the path.
+    /// default folder of the edition), and returns the path.
     /// </summary>
     public async Task<string> SaveFormatAsync(long issueId, string formatId, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(layouts);
-        var s = settings.Get();
-        var issue = await LoadAsync(issueId, ct);
-        var configured = s.Output.Formats.FirstOrDefault(f => string.Equals(f.Id, formatId, StringComparison.OrdinalIgnoreCase));
-        var folder = OutputFiles.ResolveFolder(configured?.Folder ?? "", paths);
+        var (issue, edition) = await LoadAsync(issueId, ct);
+        var configured = edition.Output.Formats.FirstOrDefault(f => string.Equals(f.Id, formatId, StringComparison.OrdinalIgnoreCase));
+        var folder = OutputFiles.ResolveFolder(configured?.Folder ?? "", edition, paths);
         return await layouts.ExportAsync(issue, issueId, formatId, folder,
-            OutputFiles.BuildName(s.Output.FileNameTemplate, issue, issueId, time), s.Issue, ct);
+            OutputFiles.BuildName(edition.Output.FileNameTemplate, issue, issueId, edition, time), edition.Issue, ct);
     }
 
-    private async Task<IssueData> LoadAsync(long issueId, CancellationToken ct) =>
-        await issues.GetDataAsync(issueId, ct) ?? throw new KeyNotFoundException($"Issue {issueId} does not exist.");
+    /// <summary>The settings of the issue's edition; of the first edition when the issue's one is gone.</summary>
+    public async Task<Edition> GetEditionAsync(long issueId, CancellationToken ct)
+    {
+        var summary = await issues.GetSummaryAsync(issueId, ct);
+        return settings.Get().EditionOrFirst(summary?.EditionId);
+    }
+
+    private async Task<(IssueData Issue, Edition Edition)> LoadAsync(long issueId, CancellationToken ct)
+    {
+        var issue = await issues.GetDataAsync(issueId, ct) ?? throw new KeyNotFoundException($"Issue {issueId} does not exist.");
+        return (issue, await GetEditionAsync(issueId, ct));
+    }
 }

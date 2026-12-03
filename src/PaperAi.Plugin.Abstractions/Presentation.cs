@@ -57,7 +57,7 @@ public sealed record IssueLayout(string Id, LocalizedText Name);
 public sealed record RenderRequest(string LayoutId, string OutputDirectory, string PaperSize, int FontScalePercent);
 
 /// <summary>An issue as presentation plugins see it. Texts are plain, not escaped for any format.</summary>
-/// <param name="Number">Issue number.</param>
+/// <param name="Number">Issue number; issues of each edition are numbered on their own.</param>
 /// <param name="Publication">Publication name for the masthead.</param>
 /// <param name="Language">Issue language code, for example <c>ru</c>.</param>
 /// <param name="CreatedAt">When the issue was made.</param>

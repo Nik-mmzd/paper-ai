@@ -159,7 +159,7 @@ public class RunServiceTests
 
         var request = Assert.Single(h.Plugin.Requests);
         Assert.Null(request.NotAfter);
-        Assert.Equal(h.Settings.Get().Collection.MaxItemsPerSource, request.MaxItems);
+        Assert.Equal(h.Main.Collection.MaxItemsPerSource, request.MaxItems);
     }
 
     [Fact]

@@ -45,6 +45,12 @@ public static class DefaultContent
         _ => ["AI Times", "The Neural York Times", "The Washington Prompt", "The Tokenomist", "Inference Times", "The Wall Street Neural"],
     };
 
+    /// <summary>
+    /// Name of the first edition for an interface language: the one the first start creates and the one the settings
+    /// of earlier versions become.
+    /// </summary>
+    public static string EditionName(string uiLanguage) => BaseLanguage(uiLanguage) == "ru" ? "Основное" : "Main";
+
     /// <summary>Whether the language has defaults of its own; other languages get the English ones.</summary>
     public static bool HasOwnDefaults(string language) => BaseLanguage(language) is "ru" or "uk" or "en";
 
@@ -74,17 +80,17 @@ public static class DefaultContent
     /// Changes the issue language. Rubrics, editorial instructions and publication names that still hold the
     /// defaults of the previous language are replaced by the defaults of the new one; edited values stay.
     /// </summary>
-    public static void SwitchIssueLanguage(AppSettings settings, string language)
+    public static void SwitchIssueLanguage(Edition edition, string language)
     {
-        ArgumentNullException.ThrowIfNull(settings);
-        var previous = settings.Model.IssueLanguage;
+        ArgumentNullException.ThrowIfNull(edition);
+        var previous = edition.Content.IssueLanguage;
         var next = IssueLanguages.Normalize(language);
         if (string.Equals(previous, next, StringComparison.OrdinalIgnoreCase))
             return;
 
-        settings.Model.IssueLanguage = next;
-        var content = LanguageContent.Of(settings).SwitchLanguage(previous, next);
-        content.ApplyTo(settings);
+        edition.Content.IssueLanguage = next;
+        var content = LanguageContent.Of(edition).SwitchLanguage(previous, next);
+        content.ApplyTo(edition);
     }
 
     internal static bool SameItems(IEnumerable<string>? a, IEnumerable<string> b) =>
@@ -175,20 +181,20 @@ public enum LanguageParts
 /// <param name="PublicationNames">Publication names.</param>
 public sealed record LanguageContent(IReadOnlyList<string> Rubrics, string Instructions, IReadOnlyList<string> PublicationNames)
 {
-    /// <summary>The content of the settings.</summary>
-    public static LanguageContent Of(AppSettings settings)
+    /// <summary>The content of an edition.</summary>
+    public static LanguageContent Of(Edition edition)
     {
-        ArgumentNullException.ThrowIfNull(settings);
-        return new LanguageContent(settings.Model.Rubrics, settings.Model.EditorialInstructions, settings.Issue.PublicationNames);
+        ArgumentNullException.ThrowIfNull(edition);
+        return new LanguageContent(edition.Content.Rubrics, edition.Content.EditorialInstructions, edition.Issue.PublicationNames);
     }
 
-    /// <summary>Writes the content into the settings.</summary>
-    public void ApplyTo(AppSettings settings)
+    /// <summary>Writes the content into an edition.</summary>
+    public void ApplyTo(Edition edition)
     {
-        ArgumentNullException.ThrowIfNull(settings);
-        settings.Model.Rubrics = Rubrics.ToList();
-        settings.Model.EditorialInstructions = Instructions;
-        settings.Issue.PublicationNames = PublicationNames.ToList();
+        ArgumentNullException.ThrowIfNull(edition);
+        edition.Content.Rubrics = Rubrics.ToList();
+        edition.Content.EditorialInstructions = Instructions;
+        edition.Issue.PublicationNames = PublicationNames.ToList();
     }
 
     /// <summary>Parts that still hold a default of <paramref name="previous"/> become the defaults of <paramref name="next"/>.</summary>

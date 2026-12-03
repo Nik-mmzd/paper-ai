@@ -16,6 +16,9 @@ public sealed record SourceRecord(
     string? LastError,
     int? LastItemCount)
 {
+    /// <summary>Ids of the editions that read the source.</summary>
+    public IReadOnlyList<string> Editions { get; init; } = [];
+
     /// <summary>The source as the plugin sees it.</summary>
     public SourceConfig ToConfig() => new(Id, Name, Settings);
 }
@@ -39,9 +42,6 @@ public sealed record StoredItem
     public string? FullTextStatus { get; init; }
     public string? RuleVerdict { get; init; }
     public string? RuleReason { get; init; }
-    public string? AnalysisHash { get; init; }
-    public string? AnalysisVerdict { get; init; }
-    public string? AnalysisJson { get; init; }
 
     /// <summary>The best available text: the downloaded article if any, otherwise the post text.</summary>
     public string BestText => FullTextStatus == FullTextStatuses.Ok && !string.IsNullOrWhiteSpace(FullText) ? FullText : Text;
@@ -114,6 +114,7 @@ public enum RunStatus
 /// <summary>A row of the run log.</summary>
 public sealed record RunRecord(
     long Id,
+    string EditionId,
     DateTimeOffset StartedAt,
     DateTimeOffset? FinishedAt,
     RunTrigger Trigger,
@@ -127,11 +128,14 @@ public sealed record RunRecord(
     long CompletionTokens,
     long? IssueId,
     decimal CostUsd = 0,
-    bool CostComplete = true);
+    bool CostComplete = true,
+    long? IssueNumber = null);
 
-/// <summary>An issue without its data, for lists.</summary>
+/// <summary>An issue without its data, for lists. <c>Number</c> counts within the edition; <c>Id</c> among all issues.</summary>
 public sealed record IssueSummary(
     long Id,
+    string EditionId,
+    long Number,
     DateTimeOffset CreatedAt,
     DateTimeOffset PeriodFrom,
     DateTimeOffset PeriodTo,

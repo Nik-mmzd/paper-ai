@@ -127,7 +127,7 @@
     <value>Взять стандартные (на английском)</value>
   </data>
   <data name="ContentPage_Intro" xml:space="preserve">
-    <value>Язык выпуска, рубрики, указания редактору, вид выпуска и ограничения. Модели настраиваются в настройках программы:</value>
+    <value>Язык выпусков этого издания, рубрики, указания редактору, модели, вид выпуска и ограничения.</value>
   </data>
   <data name="ContentPage_ModelsLink" xml:space="preserve">
     <value>Настройки → Модели</value>
@@ -625,7 +625,7 @@
     <value>Пример: {0}</value>
   </data>
   <data name="SettingsPage_FileNameHelp" xml:space="preserve">
-    <value>{publication} — название издания, {date} — дата, {date:yyyy-MM-dd HH-mm} — дата в своём формате, {id} — номер выпуска.</value>
+    <value>{publication} — название в шапке выпуска, {edition} — издание, {date} — дата, {date:yyyy-MM-dd HH-mm} — дата в своём формате, {id} — номер выпуска.</value>
   </data>
   <data name="SettingsPage_Folder" xml:space="preserve">
     <value>Папка</value>
@@ -823,7 +823,7 @@
     <value>Читать «{0}»</value>
   </data>
   <data name="Sources_Intro" xml:space="preserve">
-    <value>Откуда Paper AI берёт новости. При каждом сборе читаются все включённые источники.</value>
+    <value>Откуда Paper AI берёт новости. Источники общие для всех изданий: каждое издание читает отмеченные для него включённые источники.</value>
   </data>
   <data name="Sources_LoadFailed" xml:space="preserve">
     <value>Не удалось загрузить источники.</value>
@@ -1559,5 +1559,158 @@
   </data>
   <data name="Web_ConsoleBusyWithRun" xml:space="preserve">
     <value>Paper AI сейчас собирает выпуск без интерфейса (запуск с ключом --run). Запустите программу снова, когда сбор закончится.</value>
+  </data>
+  <data name="Nav_Editions" xml:space="preserve">
+    <value>Издания</value>
+  </data>
+  <data name="Editions_Current" xml:space="preserve">
+    <value>Издание</value>
+  </data>
+  <data name="Page_Edition" xml:space="preserve">
+    <value>Издание «{0}»</value>
+  </data>
+  <data name="Run_WithEdition" xml:space="preserve">
+    <value>«{0}»: {1}</value>
+  </data>
+  <data name="Issues_EmptyNoEditionSources" xml:space="preserve">
+    <value>Это издание пока не читает ни одного источника. Отметьте нужные источники на экране «Источники».</value>
+  </data>
+  <data name="Issues_EmptySourcesLink" xml:space="preserve">
+    <value>Выбрать источники</value>
+  </data>
+  <data name="Collect_NoEditionSources" xml:space="preserve">
+    <value>Это издание не читает ни одного включённого источника.</value>
+  </data>
+  <data name="Collect_NoEditionSourcesLink" xml:space="preserve">
+    <value>Выбрать источники</value>
+  </data>
+  <data name="Collect_OtherEdition" xml:space="preserve">
+    <value>Идёт сбор издания «{0}».</value>
+  </data>
+  <data name="Edition_UnsavedOther" xml:space="preserve">
+    <value>Здесь несохранённые изменения издания «{0}»: сохраните их или</value>
+  </data>
+  <data name="Edition_DiscardAndOpen" xml:space="preserve">
+    <value>отбросьте и откройте «{0}»</value>
+  </data>
+  <data name="Edition_Gone" xml:space="preserve">
+    <value>Это издание удалено, поэтому изменения сохранить нельзя.</value>
+  </data>
+  <data name="ContentPage_ModelsTitle" xml:space="preserve">
+    <value>Модели</value>
+  </data>
+  <data name="ContentPage_ModelsHelp" xml:space="preserve">
+    <value>Модели этого издания. Сами модели и модели по умолчанию настраиваются в разделе</value>
+  </data>
+  <data name="ContentPage_ProgramDefault" xml:space="preserve">
+    <value>По умолчанию программы ({0})</value>
+  </data>
+  <data name="ContentPage_NoModel" xml:space="preserve">
+    <value>не настроена</value>
+  </data>
+  <data name="FiltersPage_FilteredEdition" xml:space="preserve">
+    <value>Список — для издания «{0}»; правила выше действуют на все издания.</value>
+  </data>
+  <data name="Sources_ColInEdition" xml:space="preserve">
+    <value>В издании</value>
+  </data>
+  <data name="Sources_InEditionHint" xml:space="preserve">
+    <value>Читает ли источник издание «{0}»</value>
+  </data>
+  <data name="Sources_InEditionFor" xml:space="preserve">
+    <value>Издание «{1}» читает «{0}»</value>
+  </data>
+  <data name="SourceEdit_Editions" xml:space="preserve">
+    <value>Читают издания</value>
+  </data>
+  <data name="SourceEdit_EditionsHelp" xml:space="preserve">
+    <value>Источник читается один раз, а каждое отмеченное издание делает из его новостей свои выпуски.</value>
+  </data>
+  <data name="SourceEdit_NoEditions" xml:space="preserve">
+    <value>Этот источник не читает ни одно издание, поэтому он не собирается.</value>
+  </data>
+  <data name="Editions_Title" xml:space="preserve">
+    <value>Издания</value>
+  </data>
+  <data name="Editions_Intro" xml:space="preserve">
+    <value>Издание — отдельная газета: свои источники, язык, рубрики, модели, вид, вывод и расписание. Источники, фильтры рекламы и модели общие. Экраны «Выпуски», «Содержание» и «Расписание и вывод» работают с текущим изданием — оно выбирается вверху боковой панели.</value>
+  </data>
+  <data name="Editions_CurrentTag" xml:space="preserve">
+    <value>Текущее</value>
+  </data>
+  <data name="Editions_Open" xml:space="preserve">
+    <value>Открыть</value>
+  </data>
+  <data name="Editions_Rename" xml:space="preserve">
+    <value>Переименовать</value>
+  </data>
+  <data name="Editions_Copy" xml:space="preserve">
+    <value>Создать копию</value>
+  </data>
+  <data name="Editions_Stats" xml:space="preserve">
+    <value>Источников: {0} · выпусков: {1} · {2}</value>
+  </data>
+  <data name="Editions_ScheduleNext" xml:space="preserve">
+    <value>следующий сбор {0}</value>
+  </data>
+  <data name="Editions_ScheduleOff" xml:space="preserve">
+    <value>без расписания</value>
+  </data>
+  <data name="Editions_Running" xml:space="preserve">
+    <value>Это издание сейчас собирается.</value>
+  </data>
+  <data name="Editions_NewTitle" xml:space="preserve">
+    <value>Новое издание</value>
+  </data>
+  <data name="Editions_NewHelp" xml:space="preserve">
+    <value>Новое издание начинается со стандартных настроек своего языка и пока не читает ни одного источника.</value>
+  </data>
+  <data name="Editions_Name" xml:space="preserve">
+    <value>Название</value>
+  </data>
+  <data name="Editions_Create" xml:space="preserve">
+    <value>Создать</value>
+  </data>
+  <data name="Editions_NameTaken" xml:space="preserve">
+    <value>Издание с таким названием уже есть.</value>
+  </data>
+  <data name="Editions_Created" xml:space="preserve">
+    <value>Издание «{0}» создано и открыто. Теперь отметьте источники, которые оно читает:</value>
+  </data>
+  <data name="Editions_CreatedLink" xml:space="preserve">
+    <value>Источники</value>
+  </data>
+  <data name="Editions_CopyName" xml:space="preserve">
+    <value>{0} (копия)</value>
+  </data>
+  <data name="Editions_Copied" xml:space="preserve">
+    <value>Создана копия «{0}». Она читает те же источники; её расписание выключено, пока вы его не включите.</value>
+  </data>
+  <data name="Editions_DeleteTitle" xml:space="preserve">
+    <value>Удалить издание «{0}»?</value>
+  </data>
+  <data name="Editions_DeleteText" xml:space="preserve">
+    <value>Вместе с изданием удаляются его выпуски ({0}). Файлы PDF и Markdown на диске и источники остаются.</value>
+  </data>
+  <data name="Editions_Deleted" xml:space="preserve">
+    <value>Издание «{0}» удалено.</value>
+  </data>
+  <data name="Editions_LastOne" xml:space="preserve">
+    <value>Единственное издание удалить нельзя.</value>
+  </data>
+  <data name="Editions_SaveFailed" xml:space="preserve">
+    <value>Не удалось сохранить издание.</value>
+  </data>
+  <data name="Web_ConsoleNoEdition" xml:space="preserve">
+    <value>Издания «{0}» нет. Издания: {1}.</value>
+  </data>
+  <data name="Web_ConsoleEdition" xml:space="preserve">
+    <value>Издание «{0}»:</value>
+  </data>
+  <data name="SettingsPage_ScheduleTitle" xml:space="preserve">
+    <value>Расписание</value>
+  </data>
+  <data name="Edition_GoneUnsaved" xml:space="preserve">
+    <value>Это издание удалено, поэтому эти изменения сохранить нельзя:</value>
   </data>
 </root>

@@ -27,14 +27,11 @@ public sealed class ScheduleRuleDraft
     }
 }
 
-/// <summary>The schedule being edited on the "Schedule and output" screen.</summary>
+/// <summary>The schedule of an edition being edited on the "Schedule and output" screen.</summary>
 public sealed class ScheduleDraft
 {
     /// <summary>Run by the schedule.</summary>
     public bool Enabled { get; set; }
-
-    /// <summary>Catch up a run missed while the computer was off.</summary>
-    public bool RunMissedOnStartup { get; set; }
 
     /// <summary>Times of day.</summary>
     public List<ScheduleRuleDraft> Rules { get; } = [];
@@ -49,7 +46,7 @@ public sealed class ScheduleDraft
     public static ScheduleDraft From(ScheduleSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        var draft = new ScheduleDraft { Enabled = settings.Enabled, RunMissedOnStartup = settings.RunMissedOnStartup };
+        var draft = new ScheduleDraft { Enabled = settings.Enabled };
         foreach (var rule in settings.Rules)
         {
             var item = new ScheduleRuleDraft { Time = rule.Time };
@@ -90,7 +87,6 @@ public sealed class ScheduleDraft
     {
         ArgumentNullException.ThrowIfNull(settings);
         settings.Enabled = Enabled;
-        settings.RunMissedOnStartup = RunMissedOnStartup;
         settings.Rules = ToRules();
     }
 
@@ -100,7 +96,7 @@ public sealed class ScheduleDraft
 
     /// <summary>A string that changes whenever the draft does, to detect unsaved changes.</summary>
     public string Snapshot() => string.Join('\u001e',
-        Enabled, RunMissedOnStartup,
+        Enabled,
         string.Join('\u001f', Rules.Select(r => r.Time + ":" + string.Join(',', r.Days.Order()))));
 
     /// <summary>Days of the week starting from the first day of the week of the culture.</summary>

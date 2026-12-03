@@ -13,10 +13,21 @@ public static class RunText
     /// <summary>Name of a pipeline step.</summary>
     public static string Stage(IStringLocalizer<Strings> l, RunStage stage) => l[$"RunStage_{stage}"];
 
-    /// <summary>The message shown after a run started from the interface.</summary>
-    public static UiMessage Describe(IStringLocalizer<Strings> l, RunOutcome outcome)
+    /// <summary>
+    /// The message shown after a run started from the interface; <paramref name="withEdition"/> names the edition,
+    /// for a run of an edition other than the one on screen.
+    /// </summary>
+    public static UiMessage Describe(IStringLocalizer<Strings> l, RunOutcome outcome, bool withEdition = false)
     {
         ArgumentNullException.ThrowIfNull(outcome);
+        var message = DescribeCore(l, outcome);
+        return withEdition && outcome.EditionName.Length > 0
+            ? message with { Text = l["Run_WithEdition", outcome.EditionName, message.Text] }
+            : message;
+    }
+
+    private static UiMessage DescribeCore(IStringLocalizer<Strings> l, RunOutcome outcome)
+    {
         var c = outcome.Counters;
         if (outcome.StoppedByBudget)
             return new UiMessage(NoticeKind.Warning, l["Run_StoppedByBudget"], outcome.Error);
@@ -31,7 +42,7 @@ public static class RunText
                 if (outcome.Error is not null)
                     detail.AppendLine().Append(outcome.Error);
 
-                var number = outcome.IssueId ?? 0;
+                var number = outcome.IssueNumber ?? 0;
                 if (failedOutputs.Count > 0)
                 {
                     var names = string.Join(", ", failedOutputs.Select(o => OutputName(l, o.OutputId)));
@@ -66,7 +77,7 @@ public static class RunText
             return l["RunShort_Budget"];
         return outcome.Status switch
         {
-            RunStatus.Succeeded => l["RunShort_Succeeded", outcome.IssueId ?? 0],
+            RunStatus.Succeeded => l["RunShort_Succeeded", outcome.IssueNumber ?? 0],
             RunStatus.Empty => l["RunShort_Empty"],
             RunStatus.Cancelled => l["RunShort_Cancelled"],
             _ => l["RunShort_Failed"],
@@ -77,7 +88,7 @@ public static class RunText
     public static string Status(IStringLocalizer<Strings> l, RunRecord run) => run.Status switch
     {
         RunStatus.Running => l["LastRun_Running"],
-        RunStatus.Succeeded when run.IssueId is { } id => l["LastRun_Succeeded", id],
+        RunStatus.Succeeded when (run.IssueNumber ?? run.IssueId) is { } number => l["LastRun_Succeeded", number],
         RunStatus.Succeeded => l["LastRun_SucceededNoIssue"],
         RunStatus.Empty => l["LastRun_Empty"],
         RunStatus.Cancelled => l["LastRun_Cancelled"],

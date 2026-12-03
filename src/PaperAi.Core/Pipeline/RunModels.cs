@@ -12,6 +12,9 @@ namespace PaperAi.Core.Pipeline;
 /// <param name="To">End of the period (period mode); now when omitted.</param>
 public sealed record RunOptions(RunTrigger Trigger, RunMode Mode = RunMode.SinceLastRun, DateTimeOffset? From = null, DateTimeOffset? To = null)
 {
+    /// <summary>The edition to make an issue of; <c>null</c> means the first one.</summary>
+    public string? EditionId { get; init; }
+
     /// <summary>Overrides the per-run post limit (developer checks with a small budget).</summary>
     public int? MaxItemsPerRun { get; init; }
 
@@ -114,6 +117,15 @@ public sealed record RunOutcome(
     string? Error,
     IReadOnlyList<OutputResult> Outputs)
 {
+    /// <summary>The edition the run made an issue of; empty when the run could not start.</summary>
+    public string EditionId { get; init; } = "";
+
+    /// <summary>Name of that edition.</summary>
+    public string EditionName { get; init; } = "";
+
+    /// <summary>Number of the issue within the edition.</summary>
+    public long? IssueNumber => Issue?.Number ?? IssueId;
+
     /// <summary>Tokens and money the run spent.</summary>
     public Llm.UsageTotals Usage { get; init; } = Llm.UsageTotals.Zero;
 

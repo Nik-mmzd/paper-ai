@@ -117,6 +117,9 @@ public async Task<AuthStep> ContinueAuthAsync(string? input, CancellationToken c
   period, not of today, fill `MaxItems`. The cursor is `null` then, and the returned one is not kept. A collection by
   day may ask for a large `MaxItems` (10 000): everything of the period, within the plugin's own limits. Plugins that
   ignore `NotAfter` still work, the core drops later items, but a period far in the past may then come out empty.
+- Sources are shared by the editions of Paper AI, and the cursor belongs to the source. A collection of each edition
+  that reads the source calls `FetchAsync`, so the plugin may be asked again soon after the previous call; with a cursor
+  it only needs to return what is new since then. Paper AI stores every item once and gives it to each edition.
 - `NewsItem`: `ExternalId` must be stable; `Links` lists every address in the post, hidden links and buttons included
   (ad filters look at them); set `NeedsFullText` when the text is only a preview and the core should download the
   article at `Url`.
@@ -242,8 +245,8 @@ Both parts are optional; a plugin offers either or both.
 
 - **Page layouts.** `Layouts` lists them; `RenderAsync(issue, request)` writes the page into `request.OutputDirectory`
   (an empty folder of this issue and layout) and returns its file name. Put styles, fonts and pictures next to it and
-  use relative paths; the page must not need the network. Paper AI shows the layout in "Settings" and in the preview
-  switcher and prints it and saves it as PDF like its own templates. `request.PaperSize` and
+  use relative paths; the page must not need the network. Paper AI offers the layout on the "Content" screen of every
+  edition and in the preview switcher, and prints it and saves it as PDF like its own templates. `request.PaperSize` and
   `request.FontScalePercent` carry the user's choice.
 - **File formats.** `FileFormats` lists them (name and extension, for example `.docx`); `ExportAsync(issue, request)`
   writes one file into `request.OutputDirectory` and returns its name. Paper AI moves it where the user wants it, under
@@ -251,7 +254,8 @@ Both parts are optional; a plugin offers either or both.
   "Issues" screen and as "Save as …" on "Schedule and output" (after every collection, each into its folder).
 
 `IssueDocument` holds the issue in plain text: escape it yourself for HTML or XML. Paragraphs of a note are separated
-by blank lines; `Lead` is the top story and `Rubrics` hold the other notes, the most important first. Layout and format
+by blank lines; `Lead` is the top story and `Rubrics` hold the other notes, the most important first. `Number` counts
+the issues of one edition. Layout and format
 ids are stored in the settings as `<plugin id>:<id>`, so keep them stable. An exception or a file outside the given
 folder counts as a failure and is shown to the user like a broken template.
 
@@ -279,8 +283,9 @@ Every text is already escaped for the format of the template (HTML or Markdown):
 Ukrainian texts in HTML already carry soft hyphens. Templates run in a sandbox: no `include`, no access to .NET objects,
 and limits on loops and recursion. The data a template sees:
 
-- `issue`: `publication`, `language`, `number`, `number_text`, `date`, `date_long`, `time`, `period`, `created_iso`,
-  `period_from_iso`, `period_to_iso`, `lead` (the top note or null), `sections`, `note_count`, `is_empty`, `stats`.
+- `issue`: `publication`, `language`, `number` (within the edition), `number_text`, `date`, `date_long`, `time`, `period`,
+  `created_iso`, `period_from_iso`, `period_to_iso`, `lead` (the top note or null), `sections`, `note_count`, `is_empty`,
+  `stats`.
 - A section: `rubric`, `anchor`, `notes`, `note_count`.
 - A note: `title`, `rubric`, `text`, `paragraphs`, `importance` (1–5), `is_lead`, `sources`, `source_count`.
 - A source: `name`, `title`, `url` (http and https only, otherwise null), `host`, `time`, `datetime_iso`.

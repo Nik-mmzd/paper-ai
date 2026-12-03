@@ -16,6 +16,7 @@ public sealed class RunSchedulerTests : IDisposable
     private readonly JsonSettingsStore _settings;
     private readonly AppStateRepository _state;
     private readonly List<DateTimeOffset> _started = [];
+    private readonly List<string> _startedEditions = [];
 
     public RunSchedulerTests()
     {
@@ -30,23 +31,42 @@ public sealed class RunSchedulerTests : IDisposable
 
     public void Dispose() => _temp.Dispose();
 
+    /// <summary>Sets the schedule of the first edition.</summary>
     private async Task ScheduleAsync(bool runMissed = true, bool enabled = true, params string[] times)
     {
         var s = _settings.Get();
-        s.Schedule.Enabled = enabled;
-        s.Schedule.RunMissedOnStartup = runMissed;
-        s.Schedule.Rules = times.Select(t => new ScheduleRule { Time = t }).ToList();
+        s.Editions[0].Schedule.Enabled = enabled;
+        s.General.RunMissedOnStartup = runMissed;
+        s.Editions[0].Schedule.Rules = times.Select(t => new ScheduleRule { Time = t }).ToList();
         await _settings.SaveAsync(s, CancellationToken.None);
     }
 
-    private RunScheduler NewScheduler()
+    /// <summary>Adds an edition with a daily schedule.</summary>
+    private async Task AddEditionAsync(string id, params string[] times)
+    {
+        var s = _settings.Get();
+        var edition = Edition.CreateDefault(id, id, "en");
+        edition.Schedule.Enabled = true;
+        edition.Schedule.Rules = times.Select(t => new ScheduleRule { Time = t }).ToList();
+        s.Editions.Add(edition);
+        await _settings.SaveAsync(s, CancellationToken.None);
+    }
+
+    /// <summary>
+    /// A scheduler whose run starter records the runs; <see cref="Accept"/> off imitates a run in progress, and
+    /// <paramref name="busyAfterStart"/> makes every started run keep the starter busy until <see cref="Accept"/> is set again.
+    /// </summary>
+    private RunScheduler NewScheduler(bool busyAfterStart = false)
     {
         var scheduler = new RunScheduler(_settings, _state, _time, NullLogger<RunScheduler>.Instance);
-        scheduler.Attach(moment =>
+        scheduler.Attach((editionId, moment) =>
         {
             if (!Accept)
                 return false;
             _started.Add(moment);
+            _startedEditions.Add(editionId);
+            if (busyAfterStart)
+                Accept = false;
             return true;
         });
         return scheduler;
@@ -208,6 +228,93 @@ public sealed class RunSchedulerTests : IDisposable
         await AtAsync(scheduler, Dec(4, 8, 0, 10));
 
         Assert.Equal([Dec(4, 8)], _started);
+    }
+
+    [Fact]
+    public async Task Editions_due_at_once_run_one_after_another_even_when_the_first_run_is_long()
+    {
+        await ScheduleAsync(runMissed: false, times: "08:00");
+        await AddEditionAsync("second", "08:00");
+        var scheduler = NewScheduler(busyAfterStart: true);
+        await AtAsync(scheduler, Start);
+
+        await AtAsync(scheduler, Dec(4, 8, 0, 10));
+        Assert.Equal(["main"], _startedEditions);
+        await AtAsync(scheduler, Dec(4, 8, 0, 40));
+        Assert.Equal(["main"], _startedEditions);
+
+        // The first run takes 25 minutes while the scheduler keeps ticking; the second edition was found on time, so it
+        // is not a missed run.
+        for (var t = Dec(4, 8, 1); t < Dec(4, 8, 25); t += RunScheduler.TickInterval)
+            await AtAsync(scheduler, t);
+        Assert.Equal(["main"], _startedEditions);
+        Accept = true;
+        await AtAsync(scheduler, Dec(4, 8, 25));
+        Assert.Equal(["main", "second"], _startedEditions);
+        Assert.Equal([Dec(4, 8), Dec(4, 8)], _started);
+    }
+
+    [Fact]
+    public async Task A_waiting_moment_is_missed_after_the_computer_slept()
+    {
+        await ScheduleAsync(runMissed: false, times: "08:00");
+        await AddEditionAsync("second", "08:00");
+        var scheduler = NewScheduler(busyAfterStart: true);
+        await AtAsync(scheduler, Start);
+        await AtAsync(scheduler, Dec(4, 8, 0, 10));
+        await AtAsync(scheduler, Dec(4, 8, 0, 40));
+
+        // Asleep from 08:05 to 12:00; the first run ends after the wake-up. Catching up is off, so the second waits for
+        // nothing but the next day.
+        Accept = true;
+        await AtAsync(scheduler, Dec(4, 12));
+        await AtAsync(scheduler, Dec(4, 12, 2));
+        Assert.Equal(["main"], _startedEditions);
+
+        await AtAsync(scheduler, Dec(5, 8, 0, 10));
+        Accept = true;
+        await AtAsync(scheduler, Dec(5, 8, 0, 40));
+        Assert.Equal(["main", "main", "second"], _startedEditions);
+        Assert.Equal([Dec(4, 8), Dec(5, 8), Dec(5, 8)], _started);
+    }
+
+    [Fact]
+    public async Task Each_edition_follows_its_own_schedule()
+    {
+        await ScheduleAsync(times: "08:00");
+        await AddEditionAsync("evening", "19:00");
+        var scheduler = NewScheduler();
+        await AtAsync(scheduler, Start);
+
+        await AtAsync(scheduler, Dec(4, 8, 0, 10));
+        await AtAsync(scheduler, Dec(4, 19, 0, 10));
+
+        Assert.Equal(["main", "evening"], _startedEditions);
+        Assert.Equal([Dec(4, 8), Dec(4, 19)], _started);
+    }
+
+    [Fact]
+    public async Task A_new_edition_does_not_fire_for_the_past_and_a_deleted_one_stops()
+    {
+        await ScheduleAsync(times: "08:00");
+        var scheduler = NewScheduler();
+        await AtAsync(scheduler, Start);
+        await AtAsync(scheduler, Dec(4, 8, 0, 10));
+        await scheduler.StopAsync();
+
+        // Added a day later while the program was closed: its 08:00 of that day is in the past for it.
+        _time.SetUtcNow(Dec(5, 9));
+        await AddEditionAsync("late", "08:00");
+        scheduler = NewScheduler();
+        await AtAsync(scheduler, Dec(5, 9, 1, 10));
+        Assert.Equal(["main", "main"], _startedEditions);
+        Assert.Equal([Dec(4, 8), Dec(5, 8)], _started);
+
+        var s = _settings.Get();
+        s.Editions.RemoveAll(e => e.Id == "late");
+        await _settings.SaveAsync(s, CancellationToken.None);
+        await AtAsync(scheduler, Dec(6, 8, 0, 10));
+        Assert.Equal(["main", "main", "main"], _startedEditions);
     }
 
     [Fact]

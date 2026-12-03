@@ -1,6 +1,8 @@
 @page "/filters"
 @using PaperAi.Core.Rules
+@implements IDisposable
 @inject ISettingsStore SettingsStore
+@inject EditionContext Editions
 @inject ItemRepository Items
 @inject TimeProvider Time
 @inject ILogger<FiltersPage> Logger
@@ -47,7 +49,13 @@
 
     <section class="card">
       <h2 class="card-title">@L["FiltersPage_FilteredTitle"]</h2>
-      <p class="card-help">@L["FiltersPage_FilteredHelp"]</p>
+      <p class="card-help">
+        @L["FiltersPage_FilteredHelp"]
+        @if (Editions.HasSeveral)
+        {
+          @(" ")@L["FiltersPage_FilteredEdition", Editions.Current.Name]
+        }
+      </p>
       <div class="filtered-controls">
         <div class="segmented" role="group" aria-label="@L["FiltersPage_Period"]">
           @foreach (var days in PeriodChoices)
@@ -120,6 +128,7 @@
 </div>
 
 @code {
+    private string _editionId = "";
     private const int ListLimit = 300;
     private static readonly int[] PeriodChoices = [1, 3, 7, 30];
 
@@ -158,6 +167,8 @@
     /// <inheritdoc />
     protected override async Task OnInitializedAsync()
     {
+        _editionId = Editions.Id;
+        Editions.Changed += OnEditionsChanged;
         try
         {
             Load();
@@ -175,6 +186,21 @@
         await LoadListAsync();
     }
 
+    /// <summary>The rules are shared; the "Filtered" list is the current edition's.</summary>
+    private void OnEditionsChanged() => _ = InvokeAsync(async () =>
+    {
+        if (Editions.Id != _editionId)
+        {
+            _editionId = Editions.Id;
+            await LoadListAsync();
+        }
+
+        StateHasChanged();
+    });
+
+    /// <inheritdoc />
+    public void Dispose() => Editions.Changed -= OnEditionsChanged;
+
     private void Load()
     {
         var f = SettingsStore.Get().Filters;
@@ -190,7 +216,7 @@
         _listError = null;
         try
         {
-            _filtered = await Items.ListFilteredAsync(Time.GetUtcNow().AddDays(-_days), ListLimit, CancellationToken.None);
+            _filtered = await Items.ListFilteredAsync(_editionId, Time.GetUtcNow().AddDays(-_days), ListLimit, CancellationToken.None);
         }
         catch (Exception e)
         {

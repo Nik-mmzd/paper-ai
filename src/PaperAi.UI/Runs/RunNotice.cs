@@ -17,11 +17,17 @@ public sealed record RunNotice(string Title, string Message, NotificationKind Ki
     internal const int MaxTitle = 63;
     internal const int MaxMessage = 255;
 
-    /// <summary>The notification for a finished run, or <c>null</c> when nothing should be shown (cancelled runs).</summary>
-    public static RunNotice? For(IStringLocalizer<Strings> l, RunOutcome outcome)
+    /// <summary>
+    /// The notification for a finished run, or <c>null</c> when nothing should be shown (cancelled runs).
+    /// <paramref name="withEdition"/> puts the name of the edition into the title.
+    /// </summary>
+    public static RunNotice? For(IStringLocalizer<Strings> l, RunOutcome outcome, bool withEdition = false)
     {
         ArgumentNullException.ThrowIfNull(l);
         ArgumentNullException.ThrowIfNull(outcome);
+        RunNotice Create(string title, IEnumerable<string> lines, NotificationKind kind) =>
+            Make(withEdition && outcome.EditionName.Length > 0 ? l["Run_WithEdition", outcome.EditionName, title] : title, lines, kind);
+
         switch (outcome.Status)
         {
             case RunStatus.Succeeded:
@@ -57,7 +63,7 @@ public sealed record RunNotice(string Title, string Message, NotificationKind Ki
                 }
 
                 lines.Add(l["Notify_ClickToOpen"]);
-                return Create(l["Notify_IssueReady", outcome.IssueId ?? 0], lines, kind);
+                return Create(l["Notify_IssueReady", outcome.IssueNumber ?? 0], lines, kind);
             }
 
             case RunStatus.Empty when outcome.StoppedByBudget:
@@ -77,7 +83,7 @@ public sealed record RunNotice(string Title, string Message, NotificationKind Ki
         }
     }
 
-    private static RunNotice Create(string title, IEnumerable<string> lines, NotificationKind kind) =>
+    private static RunNotice Make(string title, IEnumerable<string> lines, NotificationKind kind) =>
         new(Shorten(title, MaxTitle), Shorten(string.Join(" ", lines.Where(x => !string.IsNullOrWhiteSpace(x))), MaxMessage), kind);
 
     private static string Shorten(string text, int max)

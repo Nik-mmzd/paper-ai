@@ -67,8 +67,8 @@ internal static class IssueTemplateModel
         {
             ["publication"] = esc.Text(publication),
             ["language"] = language,
-            ["number"] = issueId,
-            ["number_text"] = esc.Text(labels.FormatIssueNumber(issueId)),
+            ["number"] = issue.Number ?? issueId,
+            ["number_text"] = esc.Text(labels.FormatIssueNumber(issue.Number ?? issueId)),
             ["date"] = esc.Text(labels.FormatDate(issue.CreatedAt)),
             ["date_long"] = esc.Text(labels.FormatLongDate(issue.CreatedAt)),
             ["time"] = esc.Text(labels.FormatTime(issue.CreatedAt)),

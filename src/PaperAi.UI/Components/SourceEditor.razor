@@ -1,6 +1,7 @@
 @* Adds or edits a source: kind, search, settings. Used by the source page and the first-run wizard. *@
 @implements IDisposable
 @inject SourceRepository SourceStore
+@inject EditionContext Editions
 @inject ISourceCatalog Catalog
 @inject ISecretStore Secrets
 @inject ILogger<SourceEditor> Logger
@@ -132,6 +133,22 @@ else
         </div>
       }
 
+      @if (_showEditions)
+      {
+        <fieldset class="field">
+          <legend class="field-label">@L["SourceEdit_Editions"]</legend>
+          @foreach (var edition in Editions.All)
+          {
+            var id = edition.Id;
+            <label class="check">
+              <input type="checkbox" checked="@_editions.Contains(id)" disabled="@_saving" @onchange="e => ToggleEdition(id, e.Value is true)" />
+              <span>@edition.Name</span>
+            </label>
+          }
+          <div class="field-help">@(_editions.Count == 0 ? L["SourceEdit_NoEditions"] : L["SourceEdit_EditionsHelp"])</div>
+        </fieldset>
+      }
+
       @if (_saveError is not null)
       {
         <Notice Kind="_saveError.Kind" Text="@_saveError.Text" Detail="@_saveError.Detail" />
@@ -160,6 +177,8 @@ else
     private SourceRecord? _source;
     private string _name = "";
     private bool _enabled = true;
+    private HashSet<string> _editions = [];
+    private bool _showEditions;
     private bool _loaded;
     private bool _saving;
     private bool _searching;
@@ -192,6 +211,9 @@ else
             await Catalog.InitializeAsync(CancellationToken.None);
             if (IsNew)
             {
+                // A new source goes into the current edition.
+                _editions = [Editions.Id];
+                _showEditions = Editions.HasSeveral;
                 if (Catalog.Plugins.Count == 1)
                     ChoosePlugin(Catalog.Plugins[0]);
             }
@@ -216,6 +238,8 @@ else
                 _name = _source.Name;
                 _nameEdited = true;
                 _enabled = _source.Enabled;
+                _editions = _source.Editions.ToHashSet();
+                _showEditions = Editions.HasSeveral || !_editions.Contains(Editions.Id);
             }
         }
         catch (Exception e)
@@ -287,6 +311,14 @@ else
         }
     }
 
+    private void ToggleEdition(string id, bool member)
+    {
+        if (member)
+            _editions.Add(id);
+        else
+            _editions.Remove(id);
+    }
+
     private void OnNameChanged()
     {
         _nameMissing = false;
@@ -321,14 +353,18 @@ else
         {
             var values = _form.ToValues();
             long id;
+            // Only editions that still exist; the list may have changed since the form opened.
+            var editions = Editions.All.Select(e => e.Id).Where(_editions.Contains).ToList();
             if (_source is null)
             {
-                id = await SourceStore.AddAsync(_plugin.Info.Id, name, values, CancellationToken.None);
+                id = await SourceStore.AddAsync(_plugin.Info.Id, name, values, editions, CancellationToken.None);
             }
             else
             {
                 id = _source.Id;
                 await SourceStore.UpdateAsync(id, name, values, _enabled, CancellationToken.None);
+                if (_showEditions)
+                    await SourceStore.SetEditionsAsync(id, editions, CancellationToken.None);
             }
 
             await SourceSecrets.SaveAsync(Secrets, id, _form.SecretChanges(), CancellationToken.None);

@@ -14,6 +14,8 @@ print: a "newspaper" or a "digest" in PDF, plus Markdown.
 - **Model:** anything with an OpenAI-compatible API: Ollama on your own computer for free, or online services such as
   OpenRouter, OpenCode or Anthropic. Spending is counted and can be capped.
 - **Issue:** repeats are merged, the most important news go first, rubrics and language are up to you.
+- **Editions:** several newspapers from shared sources, each with its own sources, language, rubrics, models, look,
+  output and schedule.
 - **In the background:** collection on a schedule, and on Windows the tray, notifications and printing with a page
   limit.
 
@@ -93,7 +95,7 @@ yours as described in [docs/telegram-keys.en.md](docs/telegram-keys.en.md), then
 - `data\` next to `PaperAi.exe` (`data/` next to `PaperAi` on Linux and macOS): settings, the database, the log, your
   own plugins and templates. If that folder is not writable, `%APPDATA%\PaperAi` is used (`~/.config/PaperAi` on Linux).
   "Settings" shows the exact place.
-- Finished issues go to `Documents\Paper AI` unless you choose another folder.
+- Finished issues go to `Documents\Paper AI\<edition name>` unless you choose another folder.
 - API keys and the Telegram session are encrypted with Windows for the current user. On another computer they have to
   be entered again. On Linux and macOS see above.
 
@@ -107,23 +109,24 @@ issues stay.
 ## Command line
 
 ```
-PaperAi.exe [--data <folder>] [--run | --autostart]
+PaperAi.exe [--data <folder>] [--run [--edition <name>] | --autostart]
 ```
 
-- `--run` collects one issue with the current settings, saves it and exits. Use it with Windows Task Scheduler or
-  another scheduler. Exit codes: 0 — the issue is ready or there was nothing new; 1 — the collection failed; 2 — the
-  issue is ready, but some outputs were not written; 3 — Paper AI could not start (for example, no WebView2 Runtime);
-  4 — another copy is running with the same data folder.
+- `--run` collects an issue of every edition, one after another, with the current settings, saves them and exits.
+  With `--edition` only that edition (by name) is collected. Use it with Windows Task Scheduler or another scheduler.
+  The exit code is the worst of the editions: 0 — the issue is ready or there was nothing new; 1 — the collection
+  failed; 2 — the issue is ready, but some outputs were not written; 3 — Paper AI could not start (for example, no
+  WebView2 Runtime, or no such edition); 4 — another copy is running with the same data folder.
 - `--data` uses another data folder.
 - `--autostart` starts in the tray without a window; this is how Paper AI starts with Windows.
 
 On Linux and macOS:
 
 ```
-PaperAi [--data <folder>] [--port <number>] [--no-browser] [--run]
+PaperAi [--data <folder>] [--port <number>] [--no-browser] [--run [--edition <name>]]
 ```
 
-- `--run` and `--data` work as on Windows, with the same exit codes, and print the result in the terminal.
+- `--run`, `--edition` and `--data` work as on Windows, with the same exit codes, and print the result in the terminal.
 - `--port` sets the port of the interface (7317 by default; when it is taken, Paper AI picks a free one and says so).
 - `--no-browser` does not open the browser, for example when Paper AI starts with the system.
 

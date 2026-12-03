@@ -106,7 +106,7 @@
   }
   else
   {
-    <iframe class="preview-frame@(_rendering ? " is-loading" : "")" src="@_url" title="@L["Preview_FrameTitle", Issue.Id]"></iframe>
+    <iframe class="preview-frame@(_rendering ? " is-loading" : "")" src="@_url" title="@L["Preview_FrameTitle", Issue.Number]"></iframe>
   }
 </div>
 
@@ -129,6 +129,7 @@
     private IIssuePreviewHost? _previewHost;
     private IReadOnlyList<PageLayout> _templates = [];
     private string _templateId = "";
+    private string? _templateEditionId;
     private long _shownIssueId = -1;
     private string? _url;
     private bool _rendering;
@@ -160,10 +161,15 @@
             Logger.LogError(e, "Could not list issue templates");
         }
 
-        var preferred = SettingsStore.Get().Issue.Template;
-        _templateId = _templates.FirstOrDefault(t => string.Equals(t.Id, preferred, StringComparison.OrdinalIgnoreCase))?.Id
-                      ?? _templates.FirstOrDefault()?.Id
-                      ?? preferred;
+    }
+
+    /// <summary>The look chosen for the issue's edition, among the available ones.</summary>
+    private string PreferredTemplate()
+    {
+        var preferred = SettingsStore.Get().EditionOrFirst(Issue.EditionId).Issue.Template;
+        return _templates.FirstOrDefault(t => string.Equals(t.Id, preferred, StringComparison.OrdinalIgnoreCase))?.Id
+               ?? _templates.FirstOrDefault()?.Id
+               ?? preferred;
     }
 
     /// <inheritdoc />
@@ -172,6 +178,14 @@
         if (Issue.Id == _shownIssueId)
             return;
         _shownIssueId = Issue.Id;
+
+        // Each edition has its own look; the one picked here stays while the issues of the same edition are browsed.
+        if (Issue.EditionId != _templateEditionId)
+        {
+            _templateEditionId = Issue.EditionId;
+            _templateId = PreferredTemplate();
+        }
+
         _actionMessage = null;
         _url = null;
         await RenderAsync();

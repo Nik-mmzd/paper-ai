@@ -22,6 +22,25 @@ public class RunNoticeTests
     }
 
     [Fact]
+    public void With_several_editions_the_title_names_the_edition_and_the_number_counts_in_it()
+    {
+        var outcome = Outcome(RunStatus.Succeeded, 40) with
+        {
+            Issue = new PaperAi.Core.Issues.IssueData
+            {
+                PublicationName = "AI Times", Language = "ru", CreatedAt = default, PeriodFrom = default, PeriodTo = default,
+                Sections = [], Stats = new PaperAi.Core.Issues.IssueStats(), Number = 3,
+            },
+            EditionId = "e", EditionName = "Вечерняя",
+        };
+
+        Assert.Equal("«Вечерняя»: Выпуск № 3 готов", RunNotice.For(Ui.Localizer("ru"), outcome, withEdition: true)!.Title);
+        Assert.Equal("Выпуск № 3 готов", RunNotice.For(Ui.Localizer("ru"), outcome)!.Title);
+        Assert.Equal("Evening: No new issue", RunNotice.For(Ui.Localizer("en"),
+            Outcome(RunStatus.Empty) with { EditionName = "Evening" }, withEdition: true)!.Title);
+    }
+
+    [Fact]
     public void Printing_results_are_reported()
     {
         var l = Ui.Localizer("en");

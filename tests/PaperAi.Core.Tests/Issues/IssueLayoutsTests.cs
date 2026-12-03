@@ -96,7 +96,7 @@ public class IssueLayoutsTests
     public async Task After_a_run_every_enabled_format_is_written_even_if_one_fails()
     {
         using var kit = new Kit(new WordPlugin());
-        var settings = new AppSettings();
+        var settings = new Edition();
         settings.Output.Formats =
         [
             new FormatOutputSettings { Id = "missing:pub", Enabled = true, Folder = kit.Combine("pub") },

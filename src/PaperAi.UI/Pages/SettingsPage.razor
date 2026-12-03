@@ -38,32 +38,37 @@
         </Field>
       </section>
 
-      @if (_autostart is not null || _hasWindow)
-      {
-        <section class="card">
-          <h2 class="card-title">@L["SettingsPage_LaunchTitle"]</h2>
-          @if (_autostart is not null)
-          {
-            <div class="field">
-              <label class="check">
-                <input type="checkbox" @bind="_autostartOn" @bind:after="MarkChanged" disabled="@_saving" />
-                <span>@L["SchedulePage_Autostart"]</span>
-              </label>
-              <div class="field-help check-help">@(_closeToTray ? L["SchedulePage_AutostartHelp"] : L["SchedulePage_AutostartHelpNoTray"])</div>
-            </div>
-          }
-          @if (_hasWindow)
-          {
-            <div class="field">
-              <label class="check">
-                <input type="checkbox" @bind="_closeToTray" @bind:after="MarkChanged" disabled="@_saving" />
-                <span>@L["SchedulePage_CloseToTray"]</span>
-              </label>
-              <div class="field-help check-help">@(_closeToTray ? L["SchedulePage_CloseToTrayOn"] : L["SchedulePage_CloseToTrayOff"])</div>
-            </div>
-          }
-        </section>
-      }
+      <section class="card">
+        @* Without a window (the web mode) only the schedule option is left here. *@
+        <h2 class="card-title">@(_autostart is not null || _hasWindow ? L["SettingsPage_LaunchTitle"] : L["SettingsPage_ScheduleTitle"])</h2>
+        @if (_autostart is not null)
+        {
+          <div class="field">
+            <label class="check">
+              <input type="checkbox" @bind="_autostartOn" @bind:after="MarkChanged" disabled="@_saving" />
+              <span>@L["SchedulePage_Autostart"]</span>
+            </label>
+            <div class="field-help check-help">@(_closeToTray ? L["SchedulePage_AutostartHelp"] : L["SchedulePage_AutostartHelpNoTray"])</div>
+          </div>
+        }
+        @if (_hasWindow)
+        {
+          <div class="field">
+            <label class="check">
+              <input type="checkbox" @bind="_closeToTray" @bind:after="MarkChanged" disabled="@_saving" />
+              <span>@L["SchedulePage_CloseToTray"]</span>
+            </label>
+            <div class="field-help check-help">@(_closeToTray ? L["SchedulePage_CloseToTrayOn"] : L["SchedulePage_CloseToTrayOff"])</div>
+          </div>
+        }
+        <div class="field">
+          <label class="check">
+            <input type="checkbox" @bind="_runMissed" @bind:after="MarkChanged" disabled="@_saving" />
+            <span>@L["SchedulePage_RunMissed"]</span>
+          </label>
+          <div class="field-help check-help">@L["SchedulePage_RunMissedHelp"]</div>
+        </div>
+      </section>
 
       <section class="card" id="models">
         <h2 class="card-title" tabindex="-1" @ref="_modelsHeading">@L["SettingsPage_ModelsTitle"]</h2>
@@ -171,6 +176,7 @@
     private bool _autostartWas;
     private bool _hasWindow;
     private bool _closeToTray = true;
+    private bool _runMissed = true;
     private ModelPresetsEditor? _presetsEditor;
     private ElementReference _modelsHeading;
     private bool _scrolledToModels;
@@ -223,6 +229,7 @@
         var s = SettingsStore.Get();
         _uiLanguage = _appliedUiLanguage = s.General.UiLanguage;
         _closeToTray = s.General.CloseToTray;
+        _runMissed = s.General.RunMissedOnStartup;
         if (_autostart is not null)
         {
             try
@@ -280,6 +287,7 @@
             var s = SettingsStore.Get();
             s.General.UiLanguage = _uiLanguage;
             s.General.CloseToTray = _closeToTray;
+            s.General.RunMissedOnStartup = _runMissed;
             var m = s.Model;
             // Presets added elsewhere since this page was loaded (another tab of the web mode) stay.
             var addedElsewhere = m.Presets.Where(p => !_storedPresetIds.Contains(p.Id) && _presets.All(d => d.ProfileName != p.Id));
@@ -401,6 +409,6 @@
     }
 
     private string Snapshot() => string.Join('\u001e',
-        _uiLanguage, _autostartOn, _closeToTray, _cacheDays, _checkUpdates, _userAgent.Trim(),
+        _uiLanguage, _autostartOn, _closeToTray, _runMissed, _cacheDays, _checkUpdates, _userAgent.Trim(),
         string.Join('\u001d', _presets.Select(d => d.ProfileName + "=" + d.Snapshot())), _analysisId, _compositionId, _maxPerRun, _maxPer30);
 }

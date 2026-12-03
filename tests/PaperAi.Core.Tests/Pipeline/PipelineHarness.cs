@@ -58,11 +58,27 @@ public sealed partial class PipelineHarness : IDisposable
     public FakeLlmClient Llm { get; }
     public RunService Service { get; }
 
-    public async Task<long> AddSourceAsync(string url, string name, params NewsItem[] items)
+    /// <summary>Adds a source read by the first edition.</summary>
+    public Task<long> AddSourceAsync(string url, string name, params NewsItem[] items) =>
+        AddSourceAsync([Edition.MainId], url, name, items);
+
+    /// <summary>Adds a source read by the given editions.</summary>
+    public async Task<long> AddSourceAsync(IReadOnlyCollection<string> editions, string url, string name, params NewsItem[] items)
     {
         Plugin.Items[url] = items.ToList();
-        return await Sources.AddAsync("fake", name, new SettingsValues(new Dictionary<string, string?> { ["url"] = url }), CancellationToken.None);
+        return await Sources.AddAsync("fake", name, new SettingsValues(new Dictionary<string, string?> { ["url"] = url }), editions, CancellationToken.None);
     }
+
+    /// <summary>Changes the settings and saves them.</summary>
+    public void ChangeSettings(Action<AppSettings> change)
+    {
+        var settings = Settings.Get();
+        change(settings);
+        Settings.SaveAsync(settings, CancellationToken.None).GetAwaiter().GetResult();
+    }
+
+    /// <summary>The first edition as saved.</summary>
+    public Edition Main => Settings.Get().Editions[0];
 
     public Task<RunOutcome> RunAsync(RunOptions? options = null) =>
         Service.RunAsync(options ?? new RunOptions(RunTrigger.Cli), null, CancellationToken.None);
@@ -143,13 +159,16 @@ public sealed class FakeOutput : IIssueOutput
 {
     public List<(long Id, IssueData Issue)> Written { get; } = [];
 
+    public List<string> Editions { get; } = [];
+
     public string Id => "fake";
 
-    public bool IsEnabled(AppSettings settings, RunTrigger trigger) => true;
+    public bool IsEnabled(Edition edition, RunTrigger trigger) => true;
 
-    public Task<string> WriteAsync(long issueId, IssueData issue, AppSettings settings, CancellationToken ct)
+    public Task<string> WriteAsync(long issueId, IssueData issue, Edition edition, CancellationToken ct)
     {
         Written.Add((issueId, issue));
+        Editions.Add(edition.Id);
         return Task.FromResult($"fake://{issueId}");
     }
 }

@@ -8,7 +8,7 @@
       <button type="button" class="issue-item@(id == SelectedId ? " selected" : "")" aria-current="@(id == SelectedId ? "true" : null)"
               @onclick="() => OnSelect.InvokeAsync(id)">
         <span class="issue-item-head">
-          <span class="issue-number">@L["Issue_Number", id]</span>
+          <span class="issue-number">@L["Issue_Number", issue.Number]</span>
           @if (issue.Mode == RunMode.Period)
           {
             <span class="tag">@L["Issue_PeriodTag"]</span>

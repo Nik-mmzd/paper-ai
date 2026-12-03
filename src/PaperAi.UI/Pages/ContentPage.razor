@@ -1,5 +1,7 @@
 @page "/content"
+@implements IDisposable
 @inject ISettingsStore SettingsStore
+@inject EditionContext Editions
 @inject IssueLayouts Layouts
 @inject ILogger<ContentPage> Logger
 
@@ -7,7 +9,8 @@
   <header class="page-header">
     <h1>@L["ContentPage_Title"]</h1>
   </header>
-  <p class="page-intro">@L["ContentPage_Intro"] <a href="settings#models">@L["ContentPage_ModelsLink"]</a></p>
+  <EditionBanner EditionId="@_editionId" OnDiscard="OpenCurrent" />
+  <p class="page-intro">@L["ContentPage_Intro"]</p>
 
   @if (_loadError is not null)
   {
@@ -129,6 +132,31 @@
       </section>
 
       <section class="card">
+        <h2 class="card-title">@L["ContentPage_ModelsTitle"]</h2>
+        <p class="card-help">@L["ContentPage_ModelsHelp"] <a href="settings#models">@L["ContentPage_ModelsLink"]</a></p>
+        <div class="form-grid">
+          <Field Label="@L["ModelPresets_Analysis"]" For="edition-analysis" Help="@L["ModelPresets_AnalysisHelp"]">
+            <select id="edition-analysis" disabled="@_saving" @bind="_analysisPresetId" @bind:after="MarkChanged">
+              <option value="">@L["ContentPage_ProgramDefault", _defaultAnalysis]</option>
+              @foreach (var preset in _presets)
+              {
+                <option value="@preset.Id">@preset.Name</option>
+              }
+            </select>
+          </Field>
+          <Field Label="@L["ModelPresets_Composition"]" For="edition-composition" Help="@L["ModelPresets_CompositionHelp"]">
+            <select id="edition-composition" disabled="@_saving" @bind="_compositionPresetId" @bind:after="MarkChanged">
+              <option value="">@L["ContentPage_ProgramDefault", _defaultComposition]</option>
+              @foreach (var preset in _presets)
+              {
+                <option value="@preset.Id">@preset.Name</option>
+              }
+            </select>
+          </Field>
+        </div>
+      </section>
+
+      <section class="card">
         <h2 class="card-title">@L["ModelPage_LimitsTitle"]</h2>
         <p class="card-help">@L["ModelPage_LimitsHelp"]</p>
         <div class="limits-grid">
@@ -161,6 +189,12 @@
     private static readonly int[] FontScales = [90, 100, 115, 130];
 
     private IReadOnlyList<PageLayout> _templates = [];
+    private IReadOnlyList<ModelPreset> _presets = [];
+    private string _editionId = "";
+    private string _analysisPresetId = "";
+    private string _compositionPresetId = "";
+    private string _defaultAnalysis = "";
+    private string _defaultComposition = "";
     private string _issueLanguage = "en";
     private string _rubrics = "";
     private string _instructions = "";
@@ -191,6 +225,8 @@
     /// <inheritdoc />
     protected override async Task OnInitializedAsync()
     {
+        _editionId = Editions.Id;
+        Editions.Changed += OnEditionsChanged;
         try
         {
             _templates = await Layouts.ListAsync(CancellationToken.None);
@@ -207,21 +243,54 @@
         }
     }
 
+    /// <summary>
+    /// Another edition was chosen: the screen follows it, unless this one has unsaved changes; then the banner offers to
+    /// drop them. Settings saved elsewhere do not touch the form.
+    /// </summary>
+    private void OnEditionsChanged() => _ = InvokeAsync(() =>
+    {
+        if (Editions.Id != _editionId && !IsDirty)
+            OpenCurrent();
+        else
+            LoadPresets(SettingsStore.Get());
+        StateHasChanged();
+    });
+
+    private void OpenCurrent()
+    {
+        _editionId = Editions.Id;
+        _saveMessage = null;
+        _rubricsError = null;
+        Load();
+    }
+
+    private void LoadPresets(AppSettings s)
+    {
+        _presets = s.Model.Presets.ToList();
+        string Name(ModelPreset p) => p.Model.Length == 0 ? L["ContentPage_NoModel"] : p.Name;
+        _defaultAnalysis = Name(s.Model.AnalysisPreset());
+        _defaultComposition = Name(s.Model.CompositionPreset());
+    }
+
     private void Load()
     {
         var s = SettingsStore.Get();
-        var m = s.Model;
-        _issueLanguage = m.IssueLanguage;
-        _rubrics = TextLines.Join(m.Rubrics);
-        _instructions = m.EditorialInstructions;
+        var e = s.EditionOrFirst(_editionId);
+        _editionId = e.Id;
+        LoadPresets(s);
+        _analysisPresetId = e.Models.AnalysisPresetId;
+        _compositionPresetId = e.Models.CompositionPresetId;
+        _issueLanguage = e.Content.IssueLanguage;
+        _rubrics = TextLines.Join(e.Content.Rubrics);
+        _instructions = e.Content.EditorialInstructions;
         _languageNotice = LanguageParts.None;
-        _template = s.Issue.Template;
-        _paperSize = s.Issue.PaperSize;
-        _fontScale = s.Issue.FontScalePercent;
-        _publicationNames = TextLines.Join(s.Issue.PublicationNames);
-        _fixedName = s.Issue.PublicationNameMode == PublicationNameMode.Fixed;
-        _fixedPublication = s.Issue.FixedPublicationName;
-        var c = s.Collection;
+        _template = e.Issue.Template;
+        _paperSize = e.Issue.PaperSize;
+        _fontScale = e.Issue.FontScalePercent;
+        _publicationNames = TextLines.Join(e.Issue.PublicationNames);
+        _fixedName = e.Issue.PublicationNameMode == PublicationNameMode.Fixed;
+        _fixedPublication = e.Issue.FixedPublicationName;
+        var c = e.Collection;
         _perSource = c.MaxItemsPerSource;
         _perRun = c.MaxItemsPerRun;
         _issuePerSource = c.IssueMaxPerSource;
@@ -329,17 +398,24 @@
         try
         {
             var s = SettingsStore.Get();
-            var m = s.Model;
-            m.IssueLanguage = _issueLanguage;
-            m.Rubrics = TextLines.Split(_rubrics);
-            m.EditorialInstructions = _instructions.Trim();
-            s.Issue.Template = _template;
-            s.Issue.PaperSize = _paperSize;
-            s.Issue.FontScalePercent = _fontScale;
-            s.Issue.PublicationNames = TextLines.Split(_publicationNames);
-            s.Issue.PublicationNameMode = _fixedName ? PublicationNameMode.Fixed : PublicationNameMode.EachIssue;
-            s.Issue.FixedPublicationName = _fixedPublication;
-            var c = s.Collection;
+            if (s.FindEdition(_editionId) is not { } e)
+            {
+                _saveMessage = new UiMessage(NoticeKind.Warning, L["Edition_Gone"]);
+                return;
+            }
+
+            e.Models.AnalysisPresetId = _analysisPresetId;
+            e.Models.CompositionPresetId = _compositionPresetId;
+            e.Content.IssueLanguage = _issueLanguage;
+            e.Content.Rubrics = TextLines.Split(_rubrics);
+            e.Content.EditorialInstructions = _instructions.Trim();
+            e.Issue.Template = _template;
+            e.Issue.PaperSize = _paperSize;
+            e.Issue.FontScalePercent = _fontScale;
+            e.Issue.PublicationNames = TextLines.Split(_publicationNames);
+            e.Issue.PublicationNameMode = _fixedName ? PublicationNameMode.Fixed : PublicationNameMode.EachIssue;
+            e.Issue.FixedPublicationName = _fixedPublication;
+            var c = e.Collection;
             c.MaxItemsPerSource = _perSource;
             c.MaxItemsPerRun = _perRun;
             c.IssueMaxPerSource = _issuePerSource;
@@ -349,6 +425,8 @@
             c.ThreadDepth = _threadDepth;
             c.DedupMemoryDays = _memoryDays;
             await SettingsStore.SaveAsync(s, CancellationToken.None);
+            // Saved changes of another edition: the screen goes on with the current one.
+            _editionId = Editions.Id;
             Load();
             _saveMessage = new UiMessage(NoticeKind.Success, L["Common_Saved"]);
         }
@@ -363,8 +441,11 @@
         }
     }
 
+    /// <inheritdoc />
+    public void Dispose() => Editions.Changed -= OnEditionsChanged;
+
     private string Snapshot() => string.Join('\u001e',
-        _issueLanguage, TextLines.Join(TextLines.Split(_rubrics)), _instructions.Trim(), _template, _paperSize, _fontScale,
+        _analysisPresetId, _compositionPresetId, _issueLanguage, TextLines.Join(TextLines.Split(_rubrics)), _instructions.Trim(), _template, _paperSize, _fontScale,
         TextLines.Join(TextLines.Split(_publicationNames)), _fixedName, _fixedPublication,
         _perSource, _perRun, _issuePerSource, _issueNews, _textChars, _lookback, _threadDepth, _memoryDays);
 }

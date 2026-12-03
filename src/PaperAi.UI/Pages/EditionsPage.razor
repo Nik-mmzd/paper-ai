@@ -1,0 +1,305 @@
+@page "/editions"
+@using PaperAi.Core.Scheduling
+@implements IDisposable
+@inject ISettingsStore SettingsStore
+@inject EditionContext Editions
+@inject EditionService EditionStore
+@inject SourceRepository SourceStore
+@inject IssueRepository IssueStore
+@inject RunCoordinator Runs
+@inject TimeProvider Time
+@inject ILogger<EditionsPage> Logger
+
+<div class="page page-narrow">
+  <header class="page-header">
+    <h1>@L["Editions_Title"]</h1>
+  </header>
+  <p class="page-intro">@L["Editions_Intro"]</p>
+
+  @if (_message is not null)
+  {
+    <Notice Kind="_message.Kind" Text="@(_messageLink is null ? _message.Text : null)" Detail="@_message.Detail" OnClose="() => _message = null">
+      @if (_messageLink is { } link)
+      {
+        <div class="notice-text">@_message.Text <a href="@link.Href">@link.Text</a></div>
+      }
+    </Notice>
+  }
+
+  @if (!_loaded)
+  {
+    <div class="preview-loading"><span class="spinner" aria-hidden="true"></span>@L["Common_Loading"]</div>
+  }
+  else
+  {
+    <div class="edition-list">
+      @foreach (var edition in Editions.All)
+      {
+        var e = edition;
+        var current = e.Id == Editions.Id;
+        var running = Runs.IsRunning && Runs.Options?.EditionId == e.Id;
+        <section class="card edition-card@(current && Editions.HasSeveral ? " current" : "")">
+          @if (_renaming == e.Id)
+          {
+            <form class="edition-rename" @onsubmit="RenameAsync" @onsubmit:preventDefault="true">
+              <Field Label="@L["Editions_Name"]" For="rename-edition" Error="@_renameError">
+                <div class="input-row">
+                  <input id="rename-edition" type="text" maxlength="80" @bind="_newName" @bind:event="oninput" disabled="@_busy" />
+                  <button type="submit" class="btn btn-primary" disabled="@_busy">@L["Common_Save"]</button>
+                  <button type="button" class="btn" disabled="@_busy" @onclick="() => _renaming = null">@L["Common_Cancel"]</button>
+                </div>
+              </Field>
+            </form>
+          }
+          else
+          {
+            <div class="edition-head">
+              <h2 class="card-title">@e.Name</h2>
+              @if (current && Editions.HasSeveral)
+              {
+                <span class="tag">@L["Editions_CurrentTag"]</span>
+              }
+            </div>
+          }
+          <p class="muted small">
+            @L["Editions_Stats", _sourceCounts.GetValueOrDefault(e.Id), _issueCounts.GetValueOrDefault(e.Id), IssueLanguages.DisplayName(e.Content.IssueLanguage)]
+            ·
+            @if (RunScheduler.NextRun(e.Schedule, Time.GetUtcNow(), Time.LocalTimeZone) is { } next)
+            {
+              @L["Editions_ScheduleNext", Fmt.WeekdayDateTime(next)]
+            }
+            else
+            {
+              @L["Editions_ScheduleOff"]
+            }
+          </p>
+          @if (running)
+          {
+            <p class="field-help">@L["Editions_Running"]</p>
+          }
+          <div class="form-actions">
+            @if (!current)
+            {
+              <button type="button" class="btn btn-small btn-primary" disabled="@_busy" @onclick="() => Editions.Select(e.Id)">@L["Editions_Open"]</button>
+            }
+            <button type="button" class="btn btn-small" disabled="@_busy" @onclick="() => StartRename(e)"><Icon Name="edit" />@L["Editions_Rename"]</button>
+            <button type="button" class="btn btn-small" disabled="@_busy" @onclick="() => CopyAsync(e)">@L["Editions_Copy"]</button>
+            <button type="button" class="btn btn-small btn-quiet-danger" disabled="@(_busy || running || !Editions.HasSeveral)"
+                    title="@(Editions.HasSeveral ? null : L["Editions_LastOne"].Value)" @onclick="() => _toDelete = e">
+              <Icon Name="trash" />@L["Common_Delete"]
+            </button>
+          </div>
+        </section>
+      }
+    </div>
+
+    <section class="card">
+      <h2 class="card-title">@L["Editions_NewTitle"]</h2>
+      <p class="card-help">@L["Editions_NewHelp"]</p>
+      <form @onsubmit="CreateAsync" @onsubmit:preventDefault="true">
+        <div class="form-grid">
+          <Field Label="@L["Editions_Name"]" For="new-edition-name" Error="@_createError">
+            <input id="new-edition-name" type="text" maxlength="80" @bind="_createName" @bind:event="oninput" disabled="@_busy" />
+          </Field>
+          <Field Label="@L["ModelPage_IssueLanguage"]" For="new-edition-language" Help="@L["ModelPage_IssueLanguageHelp"]">
+            <input id="new-edition-language" type="text" class="input-short" list="new-edition-languages" autocomplete="off" disabled="@_busy"
+                   @bind="_createLanguage" />
+            <datalist id="new-edition-languages">
+              @foreach (var lang in IssueLanguages.Suggested)
+              {
+                <option value="@lang">@IssueLanguages.DisplayName(lang)</option>
+              }
+            </datalist>
+          </Field>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" disabled="@_busy"><Icon Name="plus" />@L["Editions_Create"]</button>
+        </div>
+      </form>
+    </section>
+  }
+</div>
+
+<ConfirmDialog Visible="_toDelete is not null" Danger="true"
+               Title="@(_toDelete is null ? null : L["Editions_DeleteTitle", _toDelete.Name].Value)"
+               Text="@(_toDelete is null ? null : L["Editions_DeleteText", _issueCounts.GetValueOrDefault(_toDelete.Id)].Value)"
+               ConfirmText="@L["Common_Delete"]" OnClose="OnDeleteClosedAsync" />
+
+@code {
+    private IReadOnlyDictionary<string, int> _sourceCounts = new Dictionary<string, int>();
+    private IReadOnlyDictionary<string, int> _issueCounts = new Dictionary<string, int>();
+    private bool _loaded;
+    private bool _busy;
+    private string? _renaming;
+    private string _newName = "";
+    private string? _renameError;
+    private string _createName = "";
+    private string _createLanguage = "";
+    private string? _createError;
+    private Edition? _toDelete;
+    private UiMessage? _message;
+    private (string Href, string Text)? _messageLink;
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        Editions.Changed += OnChanged;
+        Runs.Changed += OnChanged;
+        _createLanguage = Editions.Current.Content.IssueLanguage;
+        await LoadCountsAsync();
+        _loaded = true;
+    }
+
+    /// <summary>A finished run or a change elsewhere may change the counts, and the confirmation of deletion shows them.</summary>
+    private void OnChanged() => _ = InvokeAsync(async () =>
+    {
+        if (!Runs.IsRunning)
+            await LoadCountsAsync();
+        StateHasChanged();
+    });
+
+    private async Task LoadCountsAsync()
+    {
+        try
+        {
+            var sources = await SourceStore.ListAsync(CancellationToken.None);
+            _sourceCounts = sources.SelectMany(s => s.Editions).GroupBy(id => id).ToDictionary(g => g.Key, g => g.Count());
+            _issueCounts = await IssueStore.CountByEditionAsync(CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Could not count the sources and issues of the editions");
+        }
+    }
+
+    private void ShowMessage(UiMessage message, (string Href, string Text)? link = null)
+    {
+        _message = message;
+        _messageLink = link;
+    }
+
+    private void StartRename(Edition edition)
+    {
+        _renaming = edition.Id;
+        _newName = edition.Name;
+        _renameError = null;
+    }
+
+    /// <summary>A name the user typed, or why it cannot be used.</summary>
+    private string? CheckName(string name, string? exceptId)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return L["FieldError_Required"].Value;
+        return EditionStore.IsNameFree(name, exceptId) ? null : L["Editions_NameTaken"].Value;
+    }
+
+    private async Task RenameAsync()
+    {
+        if (_renaming is not { } id)
+            return;
+        _renameError = CheckName(_newName, id);
+        if (_renameError is not null)
+            return;
+
+        _busy = true;
+        try
+        {
+            await EditionStore.RenameAsync(id, _newName, CancellationToken.None);
+            _renaming = null;
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Could not rename edition {EditionId}", id);
+            ShowMessage(UiMessage.FromException(L["Editions_SaveFailed"], e));
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task CreateAsync()
+    {
+        _createError = CheckName(_createName, null);
+        if (_createError is not null)
+            return;
+
+        _busy = true;
+        try
+        {
+            var language = string.IsNullOrWhiteSpace(_createLanguage) ? Editions.Current.Content.IssueLanguage : _createLanguage;
+            var edition = await EditionStore.CreateAsync(_createName, language, CancellationToken.None);
+            Editions.Select(edition.Id);
+            _createName = "";
+            await LoadCountsAsync();
+            ShowMessage(new UiMessage(NoticeKind.Success, L["Editions_Created", edition.Name]), ("sources", L["Editions_CreatedLink"]));
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Could not create an edition");
+            ShowMessage(UiMessage.FromException(L["Editions_SaveFailed"], e));
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task CopyAsync(Edition edition)
+    {
+        _busy = true;
+        try
+        {
+            // A free name: "Name (copy)", then "Name (copy) (2)" and so on, as the settings make names unique.
+            var copy = await EditionStore.CopyAsync(edition.Id, L["Editions_CopyName", edition.Name], CancellationToken.None);
+            await LoadCountsAsync();
+            ShowMessage(new UiMessage(NoticeKind.Success, L["Editions_Copied", copy.Name]));
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Could not copy edition {EditionId}", edition.Id);
+            ShowMessage(UiMessage.FromException(L["Editions_SaveFailed"], e));
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task OnDeleteClosedAsync(bool confirmed)
+    {
+        var edition = _toDelete;
+        _toDelete = null;
+        if (!confirmed || edition is null)
+            return;
+        if (Runs.IsRunning && Runs.Options?.EditionId == edition.Id)
+        {
+            ShowMessage(new UiMessage(NoticeKind.Warning, L["Editions_Running"]));
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            await EditionStore.DeleteAsync(edition.Id, CancellationToken.None);
+            await LoadCountsAsync();
+            ShowMessage(new UiMessage(NoticeKind.Success, L["Editions_Deleted", edition.Name]));
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Could not delete edition {EditionId}", edition.Id);
+            ShowMessage(UiMessage.FromException(L["Editions_SaveFailed"], e));
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        Editions.Changed -= OnChanged;
+        Runs.Changed -= OnChanged;
+    }
+}

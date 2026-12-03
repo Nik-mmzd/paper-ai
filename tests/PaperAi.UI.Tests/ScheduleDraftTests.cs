@@ -25,7 +25,6 @@ public class ScheduleDraftTests
         var settings = new ScheduleSettings
         {
             Enabled = true,
-            RunMissedOnStartup = false,
             Rules = [new ScheduleRule { Time = "08:15", Days = [DayOfWeek.Saturday, DayOfWeek.Monday] }],
         };
         var draft = ScheduleDraft.From(settings);
@@ -40,7 +39,6 @@ public class ScheduleDraftTests
         draft.ApplyTo(saved);
 
         Assert.True(saved.Enabled);
-        Assert.False(saved.RunMissedOnStartup);
         var rule = Assert.Single(saved.Rules);
         Assert.Equal("09:30", rule.Time);
         Assert.Equal([DayOfWeek.Saturday], rule.Days);

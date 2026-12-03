@@ -1,0 +1,46 @@
+@* Under the title of a screen that edits an edition: which edition it is, and a warning when another edition was
+   chosen, or this one was deleted, while the screen has unsaved changes. *@
+@implements IDisposable
+@inject EditionContext Editions
+
+@if (Editions.All.FirstOrDefault(e => e.Id == EditionId) is not { } edition)
+{
+  @if (EditionId.Length > 0)
+  {
+    <Notice Kind="NoticeKind.Warning">
+      <div class="notice-text">
+        @L["Edition_GoneUnsaved"]
+        <button type="button" class="link-button" @onclick="OnDiscard">@L["Edition_DiscardAndOpen", Editions.Current.Name]</button>
+      </div>
+    </Notice>
+  }
+}
+else if (Editions.HasSeveral)
+{
+  <p class="page-edition">@L["Page_Edition", edition.Name]</p>
+  @if (EditionId != Editions.Id)
+  {
+    <Notice Kind="NoticeKind.Warning">
+      <div class="notice-text">
+        @L["Edition_UnsavedOther", edition.Name]
+        <button type="button" class="link-button" @onclick="OnDiscard">@L["Edition_DiscardAndOpen", Editions.Current.Name]</button>
+      </div>
+    </Notice>
+  }
+}
+
+@code {
+    /// <summary>The edition the screen edits.</summary>
+    [Parameter, EditorRequired] public string EditionId { get; set; } = "";
+
+    /// <summary>Drops the unsaved changes and opens the current edition.</summary>
+    [Parameter] public EventCallback OnDiscard { get; set; }
+
+    /// <summary>The parent passes the same id when another edition is chosen, so the banner follows the choice itself.</summary>
+    protected override void OnInitialized() => Editions.Changed += OnEditionsChanged;
+
+    private void OnEditionsChanged() => _ = InvokeAsync(StateHasChanged);
+
+    /// <inheritdoc />
+    public void Dispose() => Editions.Changed -= OnEditionsChanged;
+}

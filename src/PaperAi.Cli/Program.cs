@@ -23,20 +23,23 @@ internal static class Program
     private const string Usage = """
         paperai-cli [--data DIR] [--api-key-env VAR] [--verbose] <command>
 
-          info                                  paths, schema, counts
+          info                                  paths, schema, counts, editions
           sources list
-          sources add <url> [--name NAME] [--plugin rss] [--set key=value]...
+          sources add <url> [--name NAME] [--plugin rss] [--set key=value]... [--edition NAME]
+                                                the source is read by the edition (default: the first one)
           sources remove <id>
           model show
-          model set [--provider ID] [--base-url URL] [--model ID] [--parallel N] [--language ru|en]
-                                                edit the analysis model preset (created when there is none)
+          model set [--provider ID] [--base-url URL] [--model ID] [--parallel N] [--language ru|en] [--edition NAME]
+                                                edit the default analysis preset (created when there is none);
+                                                --language sets the issue language of the edition (default: the first)
           models [--filter TEXT]                list models of the analysis preset's provider
-          run [--period FROM TO [--selection even|important] [--multiplier X]] [--max-items N] [--parallel N]
-                                                one pass; renders the issue into <data>/out
+          run [--edition NAME] [--period FROM TO [--selection even|important] [--multiplier X]] [--max-items N] [--parallel N]
+                                                one pass of the edition (default: the first one); renders the issue into <data>/out
           render <issue-id>                     re-render an issue with every template (no model calls)
-          issues | runs                         recent issues / run log
+          issues | runs                         recent issues / run log of all editions
 
-        The API key is read from the environment variable given by --api-key-env (default OPENROUTER_API_KEY).
+        An edition is named by its name or its id. The API key is read from the environment variable given by
+        --api-key-env (default OPENROUTER_API_KEY).
         """;
 
     private static async Task<int> Main(string[] args)
@@ -112,11 +115,17 @@ internal static class Program
         Console.WriteLine($"Database:        {paths.DatabaseFile} (schema {Database.LatestVersion})");
         Console.WriteLine($"Logs:            {paths.LogsDirectory}");
         Console.WriteLine($"Output folder:   {paths.DefaultOutputDirectory}");
-        Console.WriteLine($"Issue language:  {s.Model.IssueLanguage}");
         var analysis = s.Model.AnalysisPreset();
         Console.WriteLine($"Model:           {analysis.Name} ({analysis.Provider} {analysis.BaseUrl} {analysis.Model})");
         Console.WriteLine($"API key:         {keyVariable} is {(string.IsNullOrEmpty(Environment.GetEnvironmentVariable(keyVariable)) ? "not set" : "set")}");
         Console.WriteLine($"Cached posts:    {await sp.GetRequiredService<ItemRepository>().CountAsync(ct)}");
+        var sources = await sp.GetRequiredService<SourceRepository>().ListAsync(ct);
+        foreach (var e in s.Editions)
+        {
+            Console.WriteLine($"Edition:         {e.Name} [{e.Id}] language {e.Content.IssueLanguage}, " +
+                              $"{sources.Count(x => x.Editions.Contains(e.Id))} sources, model {s.AnalysisPreset(e).Name}");
+        }
+
         return 0;
     }
 
@@ -128,7 +137,7 @@ internal static class Program
             case "list":
                 foreach (var s in await repo.ListAsync(ct))
                 {
-                    Console.WriteLine($"{s.Id,3} {s.PluginId,-6} {(s.Enabled ? "on " : "off")} {s.Name}");
+                    Console.WriteLine($"{s.Id,3} {s.PluginId,-6} {(s.Enabled ? "on " : "off")} {s.Name} [{string.Join(", ", s.Editions)}]");
                     Console.WriteLine($"    {string.Join(", ", s.Settings.Select(kv => $"{kv.Key}={kv.Value}"))}");
                     Console.WriteLine($"    last: {s.LastFetchAt?.ToLocalTime():yyyy-MM-dd HH:mm} {s.LastStatus} {s.LastItemCount} {s.LastError}");
                 }
@@ -152,7 +161,8 @@ internal static class Program
 
                 foreach (var field in plugin.SourceSettings.Fields.Where(f => !values.ContainsKey(f.Key) && f.DefaultValue is not null))
                     values[field.Key] = field.DefaultValue;
-                var id = await repo.AddAsync(pluginId, a.Option("--name") ?? url, new SettingsValues(values), ct);
+                var edition = Edition(sp, a);
+                var id = await repo.AddAsync(pluginId, a.Option("--name") ?? url, new SettingsValues(values), [edition.Id], ct);
                 Console.WriteLine($"Added source {id}.");
                 return 0;
             }
@@ -186,9 +196,10 @@ internal static class Program
                 preset.Name = ModelPreset.SuggestName(preset);
             if (a.Option("--language") is { } language)
             {
-                s.Model.IssueLanguage = language;
-                s.Model.Rubrics = DefaultContent.Rubrics(language).ToList();
-                s.Model.EditorialInstructions = DefaultContent.EditorialInstructions(language);
+                var edition = s.FindEdition(Edition(sp, a).Id)!;
+                edition.Content.IssueLanguage = language;
+                edition.Content.Rubrics = DefaultContent.Rubrics(language).ToList();
+                edition.Content.EditorialInstructions = DefaultContent.EditorialInstructions(language);
             }
 
             await store.SaveAsync(s, ct);
@@ -203,7 +214,8 @@ internal static class Program
 
         if (s.Model.Presets.Count == 0)
             Console.WriteLine("No model presets.");
-        Console.WriteLine($"Language: {s.Model.IssueLanguage}; rubrics: {string.Join(", ", s.Model.Rubrics)}");
+        foreach (var e in s.Editions)
+            Console.WriteLine($"{e.Name}: language {e.Content.IssueLanguage}; rubrics: {string.Join(", ", e.Content.Rubrics)}");
         return 0;
     }
 
@@ -244,6 +256,7 @@ internal static class Program
             period.Count == 2 ? DateTimeOffset.Parse(period[0], CultureInfo.InvariantCulture) : null,
             period.Count == 2 ? DateTimeOffset.Parse(period[1], CultureInfo.InvariantCulture) : null)
         {
+            EditionId = Edition(sp, a).Id,
             MaxItemsPerRun = a.IntOption("--max-items"),
             MaxParallelRequests = a.IntOption("--parallel"),
             WriteOutputs = false,
@@ -276,7 +289,8 @@ internal static class Program
     private static async Task RenderAllAsync(IServiceProvider sp, IAppPaths paths, long issueId, IssueData issue, CancellationToken ct)
     {
         var renderer = sp.GetRequiredService<IIssueRenderer>();
-        var layout = sp.GetRequiredService<ISettingsStore>().Get().Issue;
+        var summary = await sp.GetRequiredService<IssueRepository>().GetSummaryAsync(issueId, ct);
+        var layout = sp.GetRequiredService<ISettingsStore>().Get().EditionOrFirst(summary?.EditionId).Issue;
         var outDir = Directory.CreateDirectory(Path.Combine(paths.DataDirectory, "out")).FullName;
         foreach (var template in new[] { "newspaper", "digest" })
             Console.WriteLine($"HTML ({template}): {await renderer.RenderHtmlFileAsync(issue, issueId, template, layout, ct)}");
@@ -287,20 +301,29 @@ internal static class Program
 
     private static async Task<int> IssuesAsync(IServiceProvider sp, CancellationToken ct)
     {
-        foreach (var i in await sp.GetRequiredService<IssueRepository>().ListAsync(20, ct))
-            Console.WriteLine($"{i.Id,4} {i.CreatedAt.ToLocalTime():yyyy-MM-dd HH:mm} {i.Mode} {i.Language} {i.PdfPath}");
+        foreach (var i in await sp.GetRequiredService<IssueRepository>().ListAsync(null, 20, ct))
+            Console.WriteLine($"{i.Id,4} {i.EditionId} No. {i.Number} {i.CreatedAt.ToLocalTime():yyyy-MM-dd HH:mm} {i.Mode} {i.Language} {i.PdfPath}");
         return 0;
     }
 
     private static async Task<int> RunsAsync(IServiceProvider sp, CancellationToken ct)
     {
-        foreach (var r in await sp.GetRequiredService<RunRepository>().ListAsync(20, ct))
+        foreach (var r in await sp.GetRequiredService<RunRepository>().ListAsync(null, 20, ct))
         {
-            Console.WriteLine($"{r.Id,4} {r.StartedAt.ToLocalTime():yyyy-MM-dd HH:mm} {r.Trigger} {r.Status} issue={r.IssueId} tokens={r.PromptTokens}/{r.CompletionTokens} cost=${r.CostUsd.ToString("0.######", CultureInfo.InvariantCulture)}{(r.CostComplete ? "" : "+")} {r.Error}");
+            Console.WriteLine($"{r.Id,4} {r.EditionId} {r.StartedAt.ToLocalTime():yyyy-MM-dd HH:mm} {r.Trigger} {r.Status} issue={r.IssueId} tokens={r.PromptTokens}/{r.CompletionTokens} cost=${r.CostUsd.ToString("0.######", CultureInfo.InvariantCulture)}{(r.CostComplete ? "" : "+")} {r.Error}");
             Console.WriteLine($"     {r.CountersJson}");
         }
 
         return 0;
+    }
+
+    /// <summary>The edition named by <c>--edition</c>, or the first one.</summary>
+    private static Edition Edition(IServiceProvider sp, Args a)
+    {
+        var settings = sp.GetRequiredService<ISettingsStore>().Get();
+        return a.Option("--edition") is { } name
+            ? settings.FindEditionByIdOrName(name) ?? throw new ArgumentException($"There is no edition '{name}'.")
+            : settings.Editions[0];
     }
 
     private static int Fail(string message)

@@ -2,12 +2,18 @@
 @inject IssueRepository IssueStore
 @inject SourceRepository SourceStore
 @inject ISettingsStore SettingsStore
+@inject EditionContext Editions
 @inject ILogger<IssuesPage> Logger
+@implements IDisposable
 
 <div class="page page-fill issues-page">
   <header class="page-header">
     <h1>@L["Issues_Title"]</h1>
   </header>
+  @if (Editions.HasSeveral)
+  {
+    <p class="page-edition">@L["Page_Edition", Editions.Current.Name]</p>
+  }
 
   <CollectCard OnIssueCreated="OnIssueCreatedAsync" />
 
@@ -28,6 +34,11 @@
       {
         <p>@L["Issues_EmptyNoSources"]</p>
         <a class="btn btn-primary" href="sources/new"><Icon Name="plus" />@L["Sources_Add"]</a>
+      }
+      else if (!_hasEditionSources)
+      {
+        <p>@L["Issues_EmptyNoEditionSources"]</p>
+        <a class="btn btn-primary" href="sources"><Icon Name="sources" />@L["Issues_EmptySourcesLink"]</a>
       }
       else if (!_hasModel)
       {
@@ -59,7 +70,9 @@
     private IssueSummary? _selected;
     private bool _loaded;
     private bool _hasSources = true;
+    private bool _hasEditionSources = true;
     private bool _hasModel = true;
+    private string _editionId = "";
     private UiMessage? _loadError;
 
     private long? _shownRequest;
@@ -68,24 +81,61 @@
     [SupplyParameterFromQuery(Name = "issue")] public long? RequestedIssue { get; set; }
 
     /// <inheritdoc />
+    protected override void OnInitialized() => Editions.Changed += OnEditionsChanged;
+
+    /// <inheritdoc />
     protected override async Task OnParametersSetAsync()
     {
         if (_loaded && RequestedIssue == _shownRequest)
             return;
         _shownRequest = RequestedIssue;
+
+        // An issue asked for from the tray or a notification may belong to another edition: show that edition.
+        if (RequestedIssue is { } requested)
+        {
+            try
+            {
+                if (await IssueStore.GetSummaryAsync(requested, CancellationToken.None) is { } summary)
+                    Editions.Select(summary.EditionId);
+            }
+            catch (Exception e)
+            {
+                Logger.LogWarning(e, "Could not look up issue {IssueId}", requested);
+            }
+        }
+
         await LoadAsync(RequestedIssue);
     }
+
+    private void OnEditionsChanged() => _ = InvokeAsync(async () =>
+    {
+        if (Editions.Id == _editionId)
+        {
+            StateHasChanged();
+            return;
+        }
+
+        _selected = null;
+        await LoadAsync(null);
+        StateHasChanged();
+    });
 
     private async Task LoadAsync(long? selectId)
     {
         try
         {
-            _issues = await IssueStore.ListAsync(ListLimit, CancellationToken.None);
+            var editionId = Editions.Id;
+            var issues = await IssueStore.ListAsync(editionId, ListLimit, CancellationToken.None);
+            _editionId = editionId;
+            _issues = issues;
             _selected = _issues.FirstOrDefault(i => i.Id == (selectId ?? _selected?.Id)) ?? _issues.FirstOrDefault();
             if (_issues.Count == 0)
             {
-                _hasSources = (await SourceStore.ListAsync(CancellationToken.None)).Count > 0;
-                _hasModel = SettingsStore.Get().Model.IsModelSetUp;
+                var sources = await SourceStore.ListAsync(CancellationToken.None);
+                _hasSources = sources.Count > 0;
+                _hasEditionSources = sources.Any(s => s.Editions.Contains(editionId));
+                var settings = SettingsStore.Get();
+                _hasModel = settings.IsModelSetUp(settings.EditionOrFirst(editionId));
             }
 
             _loadError = null;
@@ -102,6 +152,9 @@
     }
 
     private void Select(long id) => _selected = _issues.FirstOrDefault(i => i.Id == id) ?? _selected;
+
+    /// <inheritdoc />
+    public void Dispose() => Editions.Changed -= OnEditionsChanged;
 
     private Task OnIssueCreatedAsync(long id) => LoadAsync(id);
 

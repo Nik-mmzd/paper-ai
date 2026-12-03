@@ -53,8 +53,8 @@ public partial class App : Application
         base.OnStartup(e);
         var runOnce = HasFlag(e.Args, "--run");
         var autostart = HasFlag(e.Args, RegistryAutostart.Flag);
-        var dataIndex = Array.FindIndex(e.Args, a => string.Equals(a, "--data", StringComparison.OrdinalIgnoreCase));
-        var dataOverride = dataIndex >= 0 && dataIndex + 1 < e.Args.Length ? e.Args[dataIndex + 1] : null;
+        var dataOverride = OptionValue(e.Args, "--data");
+        var edition = OptionValue(e.Args, "--edition");
 
         try
         {
@@ -91,7 +91,7 @@ public partial class App : Application
 
             if (runOnce)
             {
-                Shutdown(await RunOnceAsync(_services, _logger));
+                Shutdown(await RunOnceAsync(_services, _logger, edition));
                 return;
             }
 
@@ -162,22 +162,41 @@ public partial class App : Application
         return services.BuildServiceProvider();
     }
 
-    private static async Task<int> RunOnceAsync(IServiceProvider services, ILogger logger)
+    /// <summary>
+    /// One pass of the edition named by <c>--edition</c>, or of every edition one after another; the exit code is the
+    /// worst of them.
+    /// </summary>
+    private static async Task<int> RunOnceAsync(IServiceProvider services, ILogger logger, string? edition)
     {
-        var outcome = await services.GetRequiredService<RunService>().RunAsync(
-            new RunOptions(RunTrigger.CommandLine), null, CancellationToken.None);
-        foreach (var output in outcome.Outputs)
+        IReadOnlyList<Edition> editions;
+        try
         {
-            if (output.Error is null)
-                logger.LogInformation("Output {Output}: {Path}", output.OutputId, output.Path);
-            else
-                logger.LogError("Output {Output} failed: {Error}", output.OutputId, output.Error);
+            editions = CommandLineRun.Select(services.GetRequiredService<ISettingsStore>().Get(), edition);
+        }
+        catch (KeyNotFoundException e)
+        {
+            logger.LogError("{Error}", e.Message);
+            return ExitCodes.StartupFailed;
         }
 
-        return outcome.Status switch
+        var outcomes = await CommandLineRun.RunAsync(services.GetRequiredService<RunService>(), editions,
+            e => logger.LogInformation("--run: collecting the edition {Edition}", e.Name),
+            outcome =>
+            {
+                foreach (var output in outcome.Outputs)
+                {
+                    if (output.Error is null)
+                        logger.LogInformation("Output {Output}: {Path}", output.OutputId, output.Path);
+                    else
+                        logger.LogError("Output {Output} failed: {Error}", output.OutputId, output.Error);
+                }
+            },
+            CancellationToken.None);
+
+        return CommandLineRun.Worst(outcomes, editions.Count) switch
         {
-            RunStatus.Succeeded when outcome.Outputs.Any(o => o.Error is not null) => ExitCodes.OutputFailed,
-            RunStatus.Succeeded or RunStatus.Empty => ExitCodes.Ok,
+            CommandLineResult.Ok => ExitCodes.Ok,
+            CommandLineResult.OutputFailed => ExitCodes.OutputFailed,
             _ => ExitCodes.RunFailed,
         };
     }
@@ -211,6 +230,13 @@ public partial class App : Application
 
     private static bool HasFlag(string[] args, string flag) =>
         args.Any(a => string.Equals(a, flag, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The value after <paramref name="option"/>, or <c>null</c>.</summary>
+    private static string? OptionValue(string[] args, string option)
+    {
+        var index = Array.FindIndex(args, a => string.Equals(a, option, StringComparison.OrdinalIgnoreCase));
+        return index >= 0 && index + 1 < args.Length ? args[index + 1] : null;
+    }
 
     private static bool IsWebView2Available(out string? error)
     {

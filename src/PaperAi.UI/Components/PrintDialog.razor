@@ -1,6 +1,6 @@
 @* Printing an issue from the issues screen: printer, copies, two-sided. Starts with the values from the settings. *@
 @inject IssueExporter Exporter
-@inject ISettingsStore SettingsStore
+
 @inject ILogger<PrintDialog> Logger
 
 @if (Visible)
@@ -69,14 +69,15 @@
         if (!opened)
             return;
 
-        var o = SettingsStore.Get().Output;
-        _printer = o.PrinterName;
-        _copies = o.PrintCopies;
-        _twoSided = o.PrintTwoSided;
         _error = null;
         _printersError = null;
         try
         {
+            // The printer settings of the issue's edition.
+            var o = (await Exporter.GetEditionAsync(IssueId, CancellationToken.None)).Output;
+            _printer = o.PrinterName;
+            _copies = o.PrintCopies;
+            _twoSided = o.PrintTwoSided;
             _printers = await Exporter.GetPrintersAsync(CancellationToken.None);
         }
         catch (Exception e)

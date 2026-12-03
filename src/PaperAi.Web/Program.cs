@@ -95,7 +95,7 @@ internal static class Program
                 logger.LogInformation("Paper AI {Version} starting{Mode} on {System}; data folder {Data}",
                     typeof(Program).Assembly.GetName().Version, options.RunOnce ? " in --run mode" : "", RuntimeInformation.OSDescription, paths.DataDirectory);
                 return options.RunOnce
-                    ? await RunOnceAsync(paths, loggerFactory, logger)
+                    ? await RunOnceAsync(paths, options.Edition, loggerFactory, logger)
                     : await ServeAsync(options, paths, loggerFactory, instance, logger);
             }
             catch (Exception e)
@@ -144,8 +144,11 @@ internal static class Program
         }
     }
 
-    /// <summary>One pass with the current settings, like <c>PaperAi.exe --run</c> on Windows.</summary>
-    private static async Task<int> RunOnceAsync(PortableAppPaths paths, ILoggerFactory loggerFactory, Microsoft.Extensions.Logging.ILogger logger)
+    /// <summary>
+    /// One pass of the edition named by <c>--edition</c>, or of every edition one after another, like
+    /// <c>PaperAi.exe --run</c> on Windows; the exit code is the worst of them.
+    /// </summary>
+    private static async Task<int> RunOnceAsync(PortableAppPaths paths, string? edition, ILoggerFactory loggerFactory, Microsoft.Extensions.Logging.ILogger logger)
     {
         await using var services = new ServiceCollection().AddPaperAiWeb(paths, loggerFactory).BuildServiceProvider();
         await services.InitializePaperAiAsync(CancellationToken.None);
@@ -160,28 +163,53 @@ internal static class Program
             cancel.Cancel();
         };
 
-        var outcome = await services.GetRequiredService<RunService>().RunAsync(new RunOptions(RunTrigger.CommandLine), null, cancel.Token);
-        var message = RunText.Describe(l, outcome);
-        Say(message.Text);
-        if (!string.IsNullOrWhiteSpace(message.Detail))
-            Say(message.Detail);
-        foreach (var output in outcome.Outputs)
+        var settings = services.GetRequiredService<ISettingsStore>().Get();
+        IReadOnlyList<Edition> editions;
+        try
         {
-            if (output.Error is null)
-            {
-                logger.LogInformation("Output {Output}: {Path}", output.OutputId, output.Path);
-                Say(l["Web_ConsoleSaved", output.Path ?? ""]);
-            }
-            else
-            {
-                logger.LogError("Output {Output} failed: {Error}", output.OutputId, output.Error);
-            }
+            editions = CommandLineRun.Select(settings, edition);
+        }
+        catch (KeyNotFoundException e)
+        {
+            // The terminal gets the message in the interface language; the log line would only repeat it there.
+            logger.LogInformation("--run did nothing: {Error}", e.Message);
+            Say(l["Web_ConsoleNoEdition", edition ?? "", string.Join(", ", settings.Editions.Select(x => x.Name))], error: true);
+            return ExitCodes.StartupFailed;
         }
 
-        return outcome.Status switch
+        var several = editions.Count > 1;
+        var outcomes = await CommandLineRun.RunAsync(services.GetRequiredService<RunService>(), editions,
+            e =>
+            {
+                logger.LogInformation("--run: collecting the edition {Edition}", e.Name);
+                if (several)
+                    Say(l["Web_ConsoleEdition", e.Name]);
+            },
+            outcome =>
+            {
+                var message = RunText.Describe(l, outcome);
+                Say(message.Text);
+                if (!string.IsNullOrWhiteSpace(message.Detail))
+                    Say(message.Detail);
+                foreach (var output in outcome.Outputs)
+                {
+                    if (output.Error is null)
+                    {
+                        logger.LogInformation("Output {Output}: {Path}", output.OutputId, output.Path);
+                        Say(l["Web_ConsoleSaved", output.Path ?? ""]);
+                    }
+                    else
+                    {
+                        logger.LogError("Output {Output} failed: {Error}", output.OutputId, output.Error);
+                    }
+                }
+            },
+            cancel.Token);
+
+        return CommandLineRun.Worst(outcomes, editions.Count) switch
         {
-            RunStatus.Succeeded when outcome.Outputs.Any(o => o.Error is not null) => ExitCodes.OutputFailed,
-            RunStatus.Succeeded or RunStatus.Empty => ExitCodes.Ok,
+            CommandLineResult.Ok => ExitCodes.Ok,
+            CommandLineResult.OutputFailed => ExitCodes.OutputFailed,
             _ => ExitCodes.RunFailed,
         };
     }

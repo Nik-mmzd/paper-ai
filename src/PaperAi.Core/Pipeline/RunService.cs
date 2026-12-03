@@ -29,9 +29,13 @@ public sealed class RunService(
     private const int FullTextParallelism = 4;
     private const int ConsecutiveFailuresToStop = 3;
     private readonly SemaphoreSlim _gate = new(1, 1);
+    private volatile string? _runningEditionId;
 
     /// <summary>Whether a run is in progress.</summary>
     public bool IsRunning => _gate.CurrentCount == 0;
+
+    /// <summary>The edition of the run in progress; <c>null</c> when none runs.</summary>
+    public string? RunningEditionId => _runningEditionId;
 
     /// <summary>
     /// Runs once on the thread pool, so a caller on a UI thread stays responsive. Only one run may be active;
@@ -47,6 +51,7 @@ public sealed class RunService(
         }
         finally
         {
+            _runningEditionId = null;
             _gate.Release();
         }
     }
@@ -54,65 +59,77 @@ public sealed class RunService(
     private async Task<RunOutcome> RunCoreAsync(RunOptions options, IProgress<RunProgress>? progress, CancellationToken ct)
     {
         var settings = settingsStore.Get();
+        var edition = options.EditionId is null
+            ? settings.Editions[0]
+            : settings.FindEdition(options.EditionId) ?? throw new KeyNotFoundException($"The edition '{options.EditionId}' does not exist.");
+        _runningEditionId = edition.Id;
         var now = time.GetUtcNow();
         var (from, to) = options.Mode == RunMode.Period
             ? (options.From ?? throw new ArgumentException("Period mode needs a start.", nameof(options)), options.To ?? now)
-            : (now.AddHours(-settings.Collection.LookbackHours), now);
+            : (now.AddHours(-edition.Collection.LookbackHours), now);
 
         var counters = new RunCounters();
         var usage = new UsageMeter();
-        var runId = await runs.StartAsync(options.Trigger, options.Mode, from, to, ct);
-        logger.LogInformation("Run {RunId} started: {Mode} {From:o} – {To:o}", runId, options.Mode, from, to);
+        var runId = await runs.StartAsync(edition.Id, options.Trigger, options.Mode, from, to, ct);
+        logger.LogInformation("Run {RunId} of the edition {Edition} ({EditionId}) started: {Mode} {From:o} – {To:o}",
+            runId, edition.Name, edition.Id, options.Mode, from, to);
 
         try
         {
-            var result = await ExecuteAsync(runId, options, settings, from, to, counters, usage, progress, ct);
+            var result = await ExecuteAsync(runId, options, settings, edition, from, to, counters, usage, progress, ct);
             var spent = usage.Snapshot();
             await runs.FinishAsync(runId, result.Status, result.Error, counters.ToJson(), spent, result.IssueId);
             logger.LogInformation("Run {RunId} finished: {Status}, issue {IssueId}, counters {Counters}, tokens {Prompt}/{Completion}, cost ${Cost}{Partial}",
                 runId, result.Status, result.IssueId, counters.ToJson(), spent.PromptTokens, spent.CompletionTokens, spent.CostUsd,
                 spent.CostComplete ? "" : " (some prices unknown)");
-            return result with { Usage = spent, StoppedByBudget = usage.BudgetExceeded };
+            return result with { Usage = spent, StoppedByBudget = usage.BudgetExceeded, EditionId = edition.Id, EditionName = edition.Name };
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             await runs.FinishAsync(runId, RunStatus.Cancelled, null, counters.ToJson(), usage.Snapshot(), null);
             logger.LogInformation("Run {RunId} cancelled", runId);
-            return new RunOutcome(runId, RunStatus.Cancelled, null, null, counters, null, []) { Usage = usage.Snapshot() };
+            return new RunOutcome(runId, RunStatus.Cancelled, null, null, counters, null, [])
+            {
+                Usage = usage.Snapshot(), EditionId = edition.Id, EditionName = edition.Name,
+            };
         }
         catch (Exception e)
         {
             logger.LogError(e, "Run {RunId} failed", runId);
             await runs.FinishAsync(runId, RunStatus.Failed, e.Message, counters.ToJson(), usage.Snapshot(), null);
-            return new RunOutcome(runId, RunStatus.Failed, null, null, counters, e.Message, []) { Usage = usage.Snapshot() };
+            return new RunOutcome(runId, RunStatus.Failed, null, null, counters, e.Message, [])
+            {
+                Usage = usage.Snapshot(), EditionId = edition.Id, EditionName = edition.Name,
+            };
         }
     }
 
     private async Task<RunOutcome> ExecuteAsync(
-        long runId, RunOptions options, AppSettings settings, DateTimeOffset from, DateTimeOffset to,
+        long runId, RunOptions options, AppSettings settings, Edition edition, DateTimeOffset from, DateTimeOffset to,
         RunCounters counters, UsageMeter usage, IProgress<RunProgress>? progress, CancellationToken ct)
     {
         progress = progress is null ? null : new UsageReportingProgress(progress, usage);
         await catalog.InitializeAsync(ct);
-        var sourceList = await sources.ListAsync(ct);
+        var sourceList = await sources.ListForEditionAsync(edition.Id, ct);
         var sourceNames = sourceList.ToDictionary(s => s.Id, s => s.Name);
-        var limits = RunLimits.For(options, settings.Collection, from, to);
+        var limits = RunLimits.For(options, edition.Collection, from, to);
         if (options.Mode == RunMode.Period)
             logger.LogInformation("Period limits: {Selection}, ×{Multiplier}: read {ReadPerSource} per source and {ReadPerRun} per run, issue {IssuePerSource} per source and {IssueNews} news",
                 options.Selection, limits.Multiplier, limits.ReadPerSource, limits.ReadPerRun, limits.IssuePerSource, limits.IssueNews);
 
         // 1–2. Window and collection.
-        await CollectAsync(sourceList.Where(s => s.Enabled).ToList(), options.Mode, from, to, limits.FetchPerSource, settings, counters, progress, ct);
+        await CollectAsync(sourceList.Where(s => s.Enabled).ToList(), options.Mode, from, to, limits.FetchPerSource, edition, counters, progress, ct);
 
-        // Posts of the window not yet consumed by an issue (all posts in period mode), freshest first within limits.
-        var window = await items.GetWindowAsync(from, to, includeIssued: options.Mode == RunMode.Period, ct);
+        // Posts of the window not yet consumed by an issue of the edition (all posts in period mode), freshest first
+        // within limits. Posts of disabled sources fetched earlier still count.
+        var window = await items.GetWindowAsync(edition.Id, from, to, includeIssued: options.Mode == RunMode.Period, ct);
         var selected = ApplyLimits(window, limits.ReadPerSource, limits.ReadPerRun, limits.Days);
         counters.Candidates = window.Count;
         counters.SkippedByLimits = window.Count - selected.Count;
 
         // 3. Threads.
         progress?.Report(new RunProgress(RunStage.Filtering, 0, selected.Count));
-        var depth = settings.Collection.ThreadDepth;
+        var depth = edition.Collection.ThreadDepth;
         var context = depth > 0 ? await LoadAncestorsAsync(selected, depth, ct) : [];
         var stories = ThreadAssembler.Build(selected, context, depth).ToList();
         counters.Stories = stories.Count;
@@ -163,16 +180,17 @@ public sealed class RunService(
         await FetchFullTextsAsync(passing, exclusions, counters, progress, ct);
 
         // 6. Per-story analysis with the cheap model.
-        var analysisPreset = settings.Model.AnalysisPreset();
-        var compositionPreset = settings.Model.CompositionPreset();
+        var analysisPreset = settings.AnalysisPreset(edition);
+        var compositionPreset = settings.CompositionPreset(edition);
         var limiter = new AdaptiveLimiter(options.MaxParallelRequests ?? analysisPreset.MaxParallelRequests, time);
         var budget = await ComputeBudgetAsync(settings, ct);
         ILlmClient Limit(ILlmClient client) =>
             budget is { } b ? new BudgetedLlmClient(client, usage, b.Allowance, b.Description) : client;
         var cheap = Limit(await llmFactory.CreateAsync(analysisPreset, limiter, ct));
-        var analyzer = new StoryAnalyzer(cheap, settings.Model.EditorialInstructions, settings.Model.IssueLanguage,
-            settings.Model.Rubrics, settings.Collection.MaxTextChars, usage, logger);
-        var (kept, llmError) = await AnalyzeAsync(passing, analyzer, sourceNames, counters, roles, progress, ct);
+        var analyzer = new StoryAnalyzer(cheap, edition.Content.EditorialInstructions, edition.Content.IssueLanguage,
+            edition.Content.Rubrics, edition.Collection.MaxTextChars, usage, logger);
+        var cache = await items.GetAnalysesAsync(passing.Select(s => s.Anchor.Id).ToList(), ct);
+        var (kept, llmError) = await AnalyzeAsync(passing, analyzer, cache, edition.Id, sourceNames, counters, roles, progress, ct);
 
         // 7. Issue limits by importance and obvious repeats. When the model step stopped early nothing is cut:
         // everything stays queued for the next run.
@@ -222,12 +240,12 @@ public sealed class RunService(
                 ? cheap
                 : Limit(await llmFactory.CreateAsync(compositionPreset,
                     new AdaptiveLimiter(options.MaxParallelRequests ?? compositionPreset.MaxParallelRequests, time), ct));
-            var headlines = options.Mode == RunMode.SinceLastRun && settings.Collection.DedupMemoryDays > 0
-                ? await issues.GetRecentHeadlinesAsync(time.GetUtcNow().AddDays(-settings.Collection.DedupMemoryDays), ct)
+            var headlines = options.Mode == RunMode.SinceLastRun && edition.Collection.DedupMemoryDays > 0
+                ? await issues.GetRecentHeadlinesAsync(edition.Id, time.GetUtcNow().AddDays(-edition.Collection.DedupMemoryDays), ct)
                 : [];
-            var composer = new RubricComposer(strong, settings.Model.EditorialInstructions, settings.Model.IssueLanguage,
-                settings.Model.CompositionBudgetChars, usage, logger);
-            llmError = await ComposeAsync(groups, settings.Model.Rubrics, headlines, composer, notesByRubric, rubricTitles, counters, roles, progress, ct);
+            var composer = new RubricComposer(strong, edition.Content.EditorialInstructions, edition.Content.IssueLanguage,
+                edition.Content.CompositionBudgetChars, usage, logger);
+            llmError = await ComposeAsync(groups, edition.Content.Rubrics, headlines, composer, notesByRubric, rubricTitles, counters, roles, progress, ct);
         }
         else if (llmError is not null)
         {
@@ -252,18 +270,22 @@ public sealed class RunService(
             return new RunOutcome(runId, status, null, null, counters, llmError, []);
         }
 
-        var issue = BuildIssue(settings, from, to, notesByRubric, rubricTitles, counters, usage);
-        var consumed = roles.Where(kv => kv.Value.Length > 0).Select(kv => (kv.Key, kv.Value)).ToList();
-        var issueId = await issues.CreateAsync(runId, options.Mode, options.Trigger, issue, consumed, ct);
-        logger.LogInformation("Issue {IssueId} created with {Notes} notes", issueId, notesCount);
+        // The edition may have been deleted while the run was starting; its issue would belong to nothing.
+        if (settingsStore.Get().FindEdition(edition.Id) is null)
+            throw new InvalidOperationException($"The edition '{edition.Name}' was deleted during the run.");
 
-        var results = options.WriteOutputs ? await WriteOutputsAsync(issueId, issue, settings, options.Trigger, ct) : [];
+        var draft = BuildIssue(settings, edition, from, to, notesByRubric, rubricTitles, counters, usage);
+        var consumed = roles.Where(kv => kv.Value.Length > 0).Select(kv => (kv.Key, kv.Value)).ToList();
+        var (issueId, issue) = await issues.CreateAsync(runId, edition.Id, options.Mode, options.Trigger, draft, consumed, ct);
+        logger.LogInformation("Issue {IssueId} (number {Number} of the edition) created with {Notes} notes", issueId, issue.Number, notesCount);
+
+        var results = options.WriteOutputs ? await WriteOutputsAsync(issueId, issue, edition, options.Trigger, ct) : [];
         return new RunOutcome(runId, RunStatus.Succeeded, issueId, issue, counters, llmError, results);
     }
 
     private async Task CollectAsync(
         IReadOnlyList<SourceRecord> enabled, RunMode mode, DateTimeOffset notBefore, DateTimeOffset notAfter, int maxItems,
-        AppSettings settings, RunCounters counters, IProgress<RunProgress>? progress, CancellationToken ct)
+        Edition edition, RunCounters counters, IProgress<RunProgress>? progress, CancellationToken ct)
     {
         counters.Sources = enabled.Count;
         var done = 0;
@@ -281,14 +303,16 @@ public sealed class RunService(
                         mode == RunMode.SinceLastRun ? source.Cursor : null,
                         notBefore,
                         maxItems,
-                        settings.Collection.ThreadDepth)
+                        edition.Collection.ThreadDepth)
                     {
                         NotAfter = mode == RunMode.Period ? notAfter : null,
                     };
                     var result = await plugin.FetchAsync(source.ToConfig(), request, token);
                     var added = await items.UpsertAsync(source.Id, result.Items, token);
 
-                    // The cursor moves right after the posts are saved; period runs do not move it.
+                    // The cursor moves right after the posts are saved; period runs do not move it. The cursor is
+                    // the source's, shared by the editions: the posts are stored once and every edition takes them
+                    // from the database.
                     if (mode == RunMode.SinceLastRun && result.NewCursor is not null)
                         await sources.UpdateCursorAsync(source.Id, result.NewCursor, token);
                     await sources.RecordFetchAsync(source.Id, true, null, result.Items.Count, token);
@@ -432,7 +456,7 @@ public sealed class RunService(
     }
 
     private async Task<(List<AnalyzedStory> Kept, string? Error)> AnalyzeAsync(
-        List<Story> stories, StoryAnalyzer analyzer, IReadOnlyDictionary<long, string> sourceNames,
+        List<Story> stories, StoryAnalyzer analyzer, AnalysisCache cache, string editionId, IReadOnlyDictionary<long, string> sourceNames,
         RunCounters counters, Dictionary<long, string> roles, IProgress<RunProgress>? progress, CancellationToken ct)
     {
         var kept = new ConcurrentBag<AnalyzedStory>();
@@ -449,7 +473,7 @@ public sealed class RunService(
             try
             {
                 stop.Token.ThrowIfCancellationRequested();
-                var outcome = await analyzer.AnalyzeAsync(story, sourceName, stop.Token);
+                var outcome = await analyzer.AnalyzeAsync(story, sourceName, cache, stop.Token);
                 Interlocked.Exchange(ref consecutiveFailures, 0);
                 if (outcome.Analysis is null)
                 {
@@ -458,8 +482,9 @@ public sealed class RunService(
                     return;
                 }
 
-                if (!outcome.FromCache)
-                    await items.SaveAnalysisAsync(story.Anchor.Id, outcome.Hash, outcome.Analysis.Verdict, outcome.Analysis.ToJson(), ct);
+                // An answer reused from another edition is stored for this one too: its "Filtered" list reads it.
+                if (!outcome.FromCache || !cache.IsStoredFor(story.Anchor.Id, editionId, outcome.Hash))
+                    await items.SaveAnalysisAsync(story.Anchor.Id, editionId, outcome.Hash, outcome.Analysis.Verdict, outcome.Analysis.ToJson(), ct);
 
                 lock (counters)
                 {
@@ -601,10 +626,11 @@ public sealed class RunService(
     }
 
     private IssueData BuildIssue(
-        AppSettings settings, DateTimeOffset from, DateTimeOffset to,
+        AppSettings settings, Edition edition, DateTimeOffset from, DateTimeOffset to,
         Dictionary<string, List<ComposedNote>> notesByRubric, IReadOnlyDictionary<string, string> rubricTitles, RunCounters counters, UsageMeter usage)
     {
-        var all = settings.Model.Rubrics
+        var rubrics = edition.Content.Rubrics;
+        var all = rubrics
             .Where(notesByRubric.ContainsKey)
             .SelectMany(r => notesByRubric[r].Select((n, index) => (Rubric: r, Note: n, Index: index)))
             .ToList();
@@ -612,7 +638,7 @@ public sealed class RunService(
         var lead = all
             .OrderByDescending(x => x.Note.Importance)
             .ThenByDescending(x => x.Note.Groups.Sum(g => 1 + g.Repeats.Count))
-            .ThenBy(x => settings.Model.Rubrics.ToList().IndexOf(x.Rubric))
+            .ThenBy(x => rubrics.IndexOf(x.Rubric))
             .ThenBy(x => x.Index)
             .First();
 
@@ -629,7 +655,7 @@ public sealed class RunService(
                 .OrderBy(s => s.PublishedAt)
                 .ToList());
 
-        var sections = settings.Model.Rubrics
+        var sections = rubrics
             .Where(notesByRubric.ContainsKey)
             .Select(r => new IssueSection(Display(r), notesByRubric[r]
                 .Select((n, index) => (Note: n, Index: index))
@@ -642,10 +668,10 @@ public sealed class RunService(
 
         return new IssueData
         {
-            PublicationName = settings.Issue.PickPublicationName(Random.Shared),
-            EditorModel = settings.Model.CompositionPreset().Model,
-            TriageModel = settings.Model.CompositionPreset().Model == settings.Model.AnalysisPreset().Model ? null : settings.Model.AnalysisPreset().Model,
-            Language = settings.Model.IssueLanguage,
+            PublicationName = edition.Issue.PickPublicationName(Random.Shared),
+            EditorModel = settings.CompositionPreset(edition).Model,
+            TriageModel = settings.CompositionPreset(edition).Model == settings.AnalysisPreset(edition).Model ? null : settings.AnalysisPreset(edition).Model,
+            Language = edition.Content.IssueLanguage,
             CreatedAt = time.GetUtcNow(),
             PeriodFrom = from,
             PeriodTo = to,
@@ -669,15 +695,15 @@ public sealed class RunService(
         };
     }
 
-    private async Task<List<OutputResult>> WriteOutputsAsync(long issueId, IssueData issue, AppSettings settings, RunTrigger trigger, CancellationToken ct)
+    private async Task<List<OutputResult>> WriteOutputsAsync(long issueId, IssueData issue, Edition edition, RunTrigger trigger, CancellationToken ct)
     {
         var results = new List<OutputResult>();
         string? pdf = null, markdown = null;
-        foreach (var output in outputs.Where(o => o.IsEnabled(settings, trigger)))
+        foreach (var output in outputs.Where(o => o.IsEnabled(edition, trigger)))
         {
             try
             {
-                var path = await output.WriteAsync(issueId, issue, settings, ct);
+                var path = await output.WriteAsync(issueId, issue, edition, ct);
                 results.Add(new OutputResult(output.Id, path, null));
                 if (output.Id == OutputIds.Pdf)
                     pdf = path;

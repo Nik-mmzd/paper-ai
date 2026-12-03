@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using PaperAi.Core.Settings;
 
@@ -14,26 +15,30 @@ public class SettingsStoreTests
 
         var store = new JsonSettingsStore(path, NullLogger<JsonSettingsStore>.Instance, new CultureInfo("ru-RU"));
         var s = store.Get();
+        var e = Assert.Single(s.Editions);
 
         Assert.True(File.Exists(path));
-        Assert.Equal(24, s.Collection.LookbackHours);
+        Assert.Equal((Edition.MainId, "Основное"), (e.Id, e.Name));
+        Assert.Equal(24, e.Collection.LookbackHours);
         Assert.Equal(30, s.General.CacheTtlDays);
-        Assert.Equal(3, s.Collection.ThreadDepth);
-        Assert.Equal(100, s.Collection.MaxItemsPerSource);
-        Assert.Equal(500, s.Collection.MaxItemsPerRun);
-        Assert.Equal(6000, s.Collection.MaxTextChars);
+        Assert.True(s.General.RunMissedOnStartup);
+        Assert.Equal(3, e.Collection.ThreadDepth);
+        Assert.Equal(100, e.Collection.MaxItemsPerSource);
+        Assert.Equal(500, e.Collection.MaxItemsPerRun);
+        Assert.Equal(6000, e.Collection.MaxTextChars);
         Assert.Empty(s.Model.Presets);
         Assert.False(s.Model.IsModelSetUp);
-        Assert.Equal(3, s.Collection.DedupMemoryDays);
-        Assert.True(s.Output.PdfEnabled);
-        Assert.Equal("newspaper", s.Issue.Template);
-        Assert.Equal("A4", s.Issue.PaperSize);
-        Assert.Equal("ru", s.Model.IssueLanguage);
-        Assert.Contains("Технологии", s.Model.Rubrics);
+        Assert.False(s.IsModelSetUp(e));
+        Assert.Equal(3, e.Collection.DedupMemoryDays);
+        Assert.True(e.Output.PdfEnabled);
+        Assert.Equal("newspaper", e.Issue.Template);
+        Assert.Equal("A4", e.Issue.PaperSize);
+        Assert.Equal("ru", e.Content.IssueLanguage);
+        Assert.Contains("Технологии", e.Content.Rubrics);
         Assert.True(s.Filters.EridEnabled);
-        Assert.Equal(DefaultContent.PublicationNames("ru"), s.Issue.PublicationNames);
-        Assert.Contains("Алгоритмы и факты", s.Issue.PublicationNames);
-        Assert.Equal(PublicationNameMode.EachIssue, s.Issue.PublicationNameMode);
+        Assert.Equal(DefaultContent.PublicationNames("ru"), e.Issue.PublicationNames);
+        Assert.Contains("Алгоритмы и факты", e.Issue.PublicationNames);
+        Assert.Equal(PublicationNameMode.EachIssue, e.Issue.PublicationNameMode);
     }
 
     [Fact]
@@ -66,15 +71,15 @@ public class SettingsStoreTests
     [Fact]
     public void Switching_the_issue_language_replaces_only_untouched_defaults()
     {
-        var s = AppSettings.CreateDefault(new CultureInfo("ru-RU"));
-        s.Model.Rubrics = ["Своя рубрика", "Разное"];
+        var e = AppSettings.CreateDefault(new CultureInfo("ru-RU")).Editions[0];
+        e.Content.Rubrics = ["Своя рубрика", "Разное"];
 
-        DefaultContent.SwitchIssueLanguage(s, "English");
+        DefaultContent.SwitchIssueLanguage(e, "English");
 
-        Assert.Equal("en", s.Model.IssueLanguage);
-        Assert.Equal(["Своя рубрика", "Разное"], s.Model.Rubrics);
-        Assert.Equal(DefaultContent.EditorialInstructions("en"), s.Model.EditorialInstructions);
-        Assert.Equal(DefaultContent.PublicationNames("en"), s.Issue.PublicationNames);
+        Assert.Equal("en", e.Content.IssueLanguage);
+        Assert.Equal(["Своя рубрика", "Разное"], e.Content.Rubrics);
+        Assert.Equal(DefaultContent.EditorialInstructions("en"), e.Content.EditorialInstructions);
+        Assert.Equal(DefaultContent.PublicationNames("en"), e.Issue.PublicationNames);
     }
 
     [Fact]
@@ -84,18 +89,18 @@ public class SettingsStoreTests
         var path = temp.Combine("settings.json");
         var store = new JsonSettingsStore(path, NullLogger<JsonSettingsStore>.Instance, new CultureInfo("ru-RU"));
         var s = store.Get();
-        s.Issue.PublicationNameMode = PublicationNameMode.Fixed;
+        s.Editions[0].Issue.PublicationNameMode = PublicationNameMode.Fixed;
         await store.SaveAsync(s, TestContext.Current.CancellationToken);
 
-        var chosen = store.Get().Issue.FixedPublicationName;
-        Assert.Contains(chosen, s.Issue.PublicationNames);
-        Assert.Equal(chosen, new JsonSettingsStore(path, NullLogger<JsonSettingsStore>.Instance).Get().Issue.FixedPublicationName);
-        Assert.All(Enumerable.Range(0, 20), _ => Assert.Equal(chosen, store.Get().Issue.PickPublicationName(Random.Shared)));
+        var chosen = store.Get().Editions[0].Issue.FixedPublicationName;
+        Assert.Contains(chosen, s.Editions[0].Issue.PublicationNames);
+        Assert.Equal(chosen, new JsonSettingsStore(path, NullLogger<JsonSettingsStore>.Instance).Get().Editions[0].Issue.FixedPublicationName);
+        Assert.All(Enumerable.Range(0, 20), _ => Assert.Equal(chosen, store.Get().Editions[0].Issue.PickPublicationName(Random.Shared)));
 
         s = store.Get();
-        s.Issue.PublicationNames = ["Только это"];
+        s.Editions[0].Issue.PublicationNames = ["Только это"];
         await store.SaveAsync(s, TestContext.Current.CancellationToken);
-        Assert.Equal("Только это", store.Get().Issue.FixedPublicationName);
+        Assert.Equal("Только это", store.Get().Editions[0].Issue.FixedPublicationName);
     }
 
     [Fact]
@@ -115,8 +120,10 @@ public class SettingsStoreTests
 
         var store = new JsonSettingsStore(temp.Combine("settings.json"), NullLogger<JsonSettingsStore>.Instance, new CultureInfo("de-DE"));
 
-        Assert.Equal("en", store.Get().Model.IssueLanguage);
-        Assert.Contains("Technology", store.Get().Model.Rubrics);
+        var e = Assert.Single(store.Get().Editions);
+        Assert.Equal("Main", e.Name);
+        Assert.Equal("en", e.Content.IssueLanguage);
+        Assert.Contains("Technology", e.Content.Rubrics);
     }
 
     [Fact]
@@ -127,13 +134,13 @@ public class SettingsStoreTests
         var store = new JsonSettingsStore(path, NullLogger<JsonSettingsStore>.Instance, CultureInfo.InvariantCulture);
 
         var s = store.Get();
-        s.Issue.PublicationNames = ["Утренний листок", "Вечерний листок"];
+        s.Editions[0].Issue.PublicationNames = ["Утренний листок", "Вечерний листок"];
         s.Model.Presets.Add(new ModelPreset { Id = "p1", Name = "free", Model = "some/model:free", BaseUrl = "https://openrouter.ai/api/v1" });
         s.Filters.LinkPatterns.Add("ads.example.com");
         await store.SaveAsync(s, TestContext.Current.CancellationToken);
 
         var reloaded = new JsonSettingsStore(path, NullLogger<JsonSettingsStore>.Instance).Get();
-        Assert.Equal(["Утренний листок", "Вечерний листок"], reloaded.Issue.PublicationNames);
+        Assert.Equal(["Утренний листок", "Вечерний листок"], reloaded.Editions[0].Issue.PublicationNames);
         Assert.Equal("some/model:free", reloaded.Model.AnalysisPreset().Model);
         Assert.Equal("p1", reloaded.Model.AnalysisPresetId);
         Assert.Equal(["ads.example.com"], reloaded.Filters.LinkPatterns);
@@ -218,6 +225,7 @@ public class SettingsStoreTests
         ];
         s.Model.AnalysisPresetId = "missing";
         s.Model.CompositionPresetId = "a";
+        s.Editions.Add(new Edition { Id = "x", Name = "X", Models = { AnalysisPresetId = "gone", CompositionPresetId = "a" } });
 
         JsonSettingsStore.Normalize(s);
 
@@ -226,6 +234,166 @@ public class SettingsStoreTests
         Assert.NotEqual("a", s.Model.Presets[1].Id);
         Assert.Equal("a", s.Model.AnalysisPresetId);
         Assert.Equal("", s.Model.CompositionPresetId);
+
+        // An edition falls back to the defaults of the program when its preset is gone.
+        var e = s.Editions[0];
+        Assert.Equal(("", "a"), (e.Models.AnalysisPresetId, e.Models.CompositionPresetId));
+        Assert.Equal("a", s.AnalysisPreset(e).Id);
+        Assert.Equal("a", s.CompositionPreset(e).Id);
+    }
+
+    [Fact]
+    public void An_edition_uses_its_own_presets_or_the_defaults_of_the_program()
+    {
+        var s = new AppSettings();
+        s.Model.Presets =
+        [
+            new ModelPreset { Id = "cheap", Model = "small", BaseUrl = "http://x" },
+            new ModelPreset { Id = "strong", Model = "big", BaseUrl = "http://y" },
+        ];
+        s.Model.AnalysisPresetId = "cheap";
+        s.Model.CompositionPresetId = "strong";
+        s.Editions =
+        [
+            new Edition { Id = "a", Name = "A" },
+            new Edition { Id = "b", Name = "B", Models = { AnalysisPresetId = "strong" } },
+            new Edition { Id = "c", Name = "C", Models = { CompositionPresetId = "cheap" } },
+        ];
+        JsonSettingsStore.Normalize(s);
+
+        string Roles(string id) => $"{s.AnalysisPreset(s.FindEdition(id)!).Id}/{s.CompositionPreset(s.FindEdition(id)!).Id}";
+        Assert.Equal("cheap/strong", Roles("a"));
+        Assert.Equal("strong/strong", Roles("b"));
+        Assert.Equal("cheap/cheap", Roles("c"));
+    }
+
+    [Fact]
+    public void Settings_of_version_2_become_the_edition_main()
+    {
+        using var temp = new TempDirectory();
+        var path = temp.Combine("settings.json");
+        File.WriteAllText(path, """
+            {
+              "schemaVersion": 2,
+              "general": { "uiLanguage": "ru" },
+              "collection": { "lookbackHours": 48, "issueMaxNews": 12 },
+              "model": {
+                "presets": [ { "id": "p", "name": "local", "provider": "ollama", "baseUrl": "http://localhost:11434/v1", "model": "qwen" } ],
+                "analysisPresetId": "p",
+                "issueLanguage": "uk",
+                "rubrics": [ "Політика", "Різне" ],
+                "editorialInstructions": "Пиши коротко.",
+                "compositionBudgetChars": 12000,
+                "maxCostPerRunUsd": 0.5
+              },
+              "issue": { "template": "digest", "publicationNames": [ "Перша" ], "publicationNameMode": "fixed", "fixedPublicationName": "Перша" },
+              "output": { "pdfEnabled": false, "markdownEnabled": true, "markdownFolder": "D:/Out", "printEnabled": true },
+              "schedule": { "enabled": true, "rules": [ { "days": [ "monday" ], "time": "07:30" } ], "runMissedOnStartup": false }
+            }
+            """);
+
+        var s = new JsonSettingsStore(path, NullLogger<JsonSettingsStore>.Instance).Get();
+
+        var e = Assert.Single(s.Editions);
+        Assert.Equal((Edition.MainId, "Основное"), (e.Id, e.Name));
+        Assert.Equal(("uk", "Пиши коротко.", 12000), (e.Content.IssueLanguage, e.Content.EditorialInstructions, e.Content.CompositionBudgetChars));
+        Assert.Equal(["Політика", "Різне"], e.Content.Rubrics);
+        Assert.Equal((48, 12), (e.Collection.LookbackHours, e.Collection.IssueMaxNews));
+        Assert.Equal(("digest", PublicationNameMode.Fixed, "Перша"), (e.Issue.Template, e.Issue.PublicationNameMode, e.Issue.FixedPublicationName));
+        Assert.Equal((false, true, "D:/Out", true), (e.Output.PdfEnabled, e.Output.MarkdownEnabled, e.Output.MarkdownFolder, e.Output.PrintEnabled));
+        Assert.True(e.Schedule.Enabled);
+        Assert.Equal("07:30", Assert.Single(e.Schedule.Rules).Time);
+        Assert.False(s.General.RunMissedOnStartup);
+        Assert.Equal(("", ""), (e.Models.AnalysisPresetId, e.Models.CompositionPresetId));
+        Assert.Equal("p", s.AnalysisPreset(e).Id);
+        Assert.Equal(0.5m, s.Model.MaxCostPerRunUsd);
+
+        // The file is rewritten once in the new format, without the old sections.
+        var json = File.ReadAllText(path);
+        Assert.Contains("\"schemaVersion\": 3", json, StringComparison.Ordinal);
+        Assert.Contains("\"editions\"", json, StringComparison.Ordinal);
+        var again = JsonSerializer.Deserialize<JsonElement>(json);
+        Assert.False(again.TryGetProperty("collection", out _));
+        Assert.False(again.TryGetProperty("schedule", out _));
+        Assert.False(again.GetProperty("model").TryGetProperty("rubrics", out _));
+        Assert.False(again.GetProperty("model").TryGetProperty("issueLanguage", out _));
+        Assert.False(again.GetProperty("editions")[0].GetProperty("schedule").TryGetProperty("runMissedOnStartup", out _));
+    }
+
+    [Fact]
+    public void Settings_of_version_1_get_presets_and_an_edition()
+    {
+        using var temp = new TempDirectory();
+        var path = temp.Combine("settings.json");
+        File.WriteAllText(path, """
+            {
+              "schemaVersion": 1,
+              "model": { "cheap": { "provider": "ollama", "baseUrl": "http://localhost:11434/v1", "model": "qwen" },
+                         "issueLanguage": "en", "rubrics": [ "Tech", "Other" ] },
+              "issue": { "paperSize": "A5" }
+            }
+            """);
+
+        var s = new JsonSettingsStore(path, NullLogger<JsonSettingsStore>.Instance, new CultureInfo("en-US")).Get();
+
+        var e = Assert.Single(s.Editions);
+        Assert.Equal((Edition.MainId, "Main", "A5"), (e.Id, e.Name, e.Issue.PaperSize));
+        Assert.Equal(["Tech", "Other"], e.Content.Rubrics);
+        Assert.Equal("cheap", s.AnalysisPreset(e).Id);
+    }
+
+    [Fact]
+    public void Editions_get_unique_ids_and_names()
+    {
+        var s = new AppSettings();
+        s.Editions =
+        [
+            new Edition { Id = "a", Name = "  Утро  " },
+            new Edition { Id = "a", Name = "утро" },
+            new Edition { Id = "", Name = "" },
+        ];
+
+        JsonSettingsStore.Normalize(s, new CultureInfo("ru-RU"));
+
+        Assert.Equal(3, s.Editions.Select(e => e.Id).Distinct().Count());
+        Assert.Equal("a", s.Editions[0].Id);
+        Assert.Equal(["Утро", "утро (2)", "Основное"], s.Editions.Select(e => e.Name));
+        Assert.All(s.Editions, e => Assert.NotEmpty(e.Content.Rubrics));
+
+        var long1 = new string('x', 100);
+        s.Editions = [new Edition { Id = "a", Name = long1 }, new Edition { Id = "b", Name = long1 }];
+        JsonSettingsStore.Normalize(s);
+        Assert.Equal(JsonSettingsStore.MaxEditionNameLength, s.Editions[0].Name.Length);
+        Assert.Equal(JsonSettingsStore.MaxEditionNameLength, s.Editions[1].Name.Length);
+        Assert.EndsWith(" (2)", s.Editions[1].Name, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_copy_of_an_edition_shares_nothing_with_it()
+    {
+        var original = Edition.CreateDefault("a", "A", "ru");
+        original.Schedule.Rules.Add(new ScheduleRule { Time = "08:00" });
+
+        var copy = original.Copy("b", "B");
+        copy.Content.Rubrics.Add("Новая");
+        copy.Schedule.Rules[0].Time = "09:00";
+
+        Assert.Equal(("b", "B"), (copy.Id, copy.Name));
+        Assert.DoesNotContain("Новая", original.Content.Rubrics);
+        Assert.Equal("08:00", original.Schedule.Rules[0].Time);
+        Assert.Equal(original.Issue.PublicationNames, copy.Issue.PublicationNames);
+    }
+
+    [Fact]
+    public void Editions_are_found_by_id_or_by_name_ignoring_case()
+    {
+        var s = new AppSettings { Editions = [Edition.CreateDefault("a1", "Вечерняя", "ru"), Edition.CreateDefault("b2", "Tech", "en")] };
+
+        Assert.Equal("b2", s.FindEditionByIdOrName("tech")!.Id);
+        Assert.Equal("a1", s.FindEditionByIdOrName(" вечерняя ")!.Id);
+        Assert.Equal("a1", s.FindEditionByIdOrName("a1")!.Id);
+        Assert.Null(s.FindEditionByIdOrName("Утренняя"));
+        Assert.Equal("a1", s.EditionOrFirst("missing").Id);
     }
 
     [Fact]
@@ -234,9 +402,9 @@ public class SettingsStoreTests
         using var temp = new TempDirectory();
         var store = new JsonSettingsStore(temp.Combine("settings.json"), NullLogger<JsonSettingsStore>.Instance);
 
-        store.Get().Issue.PublicationNames.Add("changed");
+        store.Get().Editions[0].Issue.PublicationNames.Add("changed");
 
-        Assert.DoesNotContain("changed", store.Get().Issue.PublicationNames);
+        Assert.DoesNotContain("changed", store.Get().Editions[0].Issue.PublicationNames);
     }
 
     [Fact]
@@ -255,10 +423,11 @@ public class SettingsStoreTests
 
         var s = new JsonSettingsStore(path, NullLogger<JsonSettingsStore>.Instance).Get();
 
-        Assert.Equal(1, s.Collection.LookbackHours);
-        Assert.Equal(200, s.Collection.MaxTextChars);
-        Assert.NotEmpty(s.Model.Rubrics);
-        Assert.NotNull(s.Issue);
+        var e = Assert.Single(s.Editions);
+        Assert.Equal(1, e.Collection.LookbackHours);
+        Assert.Equal(200, e.Collection.MaxTextChars);
+        Assert.NotEmpty(e.Content.Rubrics);
+        Assert.NotNull(e.Issue);
     }
 
     [Fact]
@@ -270,7 +439,7 @@ public class SettingsStoreTests
 
         var s = new JsonSettingsStore(path, NullLogger<JsonSettingsStore>.Instance).Get();
 
-        Assert.Equal(24, s.Collection.LookbackHours);
+        Assert.Equal(24, s.Editions[0].Collection.LookbackHours);
         Assert.Single(Directory.GetFiles(temp.Path, "settings.json.broken-*"));
     }
 
@@ -280,12 +449,13 @@ public class SettingsStoreTests
         using var temp = new TempDirectory();
         var store = new JsonSettingsStore(temp.Combine("settings.json"), NullLogger<JsonSettingsStore>.Instance, CultureInfo.InvariantCulture);
         var s = store.Get();
-        Assert.False(s.Schedule.Enabled);
-        Assert.True(s.Schedule.RunMissedOnStartup);
-        Assert.False(s.Output.PrintEnabled);
-        Assert.Equal(8, s.Output.PrintMaxPages);
+        var e = s.Editions[0];
+        Assert.False(e.Schedule.Enabled);
+        Assert.True(s.General.RunMissedOnStartup);
+        Assert.False(e.Output.PrintEnabled);
+        Assert.Equal(8, e.Output.PrintMaxPages);
 
-        s.Schedule.Rules =
+        e.Schedule.Rules =
         [
             new ScheduleRule { Time = "7:00", Days = [DayOfWeek.Friday, DayOfWeek.Monday, DayOfWeek.Monday] },
             new ScheduleRule { Time = "07:00", Days = [DayOfWeek.Monday, DayOfWeek.Friday] },
@@ -293,12 +463,12 @@ public class SettingsStoreTests
             new ScheduleRule { Time = "18:30", Days = [] },
             new ScheduleRule { Time = "18:30", Days = [(DayOfWeek)9] },
         ];
-        s.Output.PrintCopies = 0;
-        s.Output.PrintMaxPages = 5000;
-        s.Output.PrinterName = "  Office  ";
+        e.Output.PrintCopies = 0;
+        e.Output.PrintMaxPages = 5000;
+        e.Output.PrinterName = "  Office  ";
         await store.SaveAsync(s, TestContext.Current.CancellationToken);
 
-        var saved = store.Get();
+        var saved = store.Get().Editions[0];
         var rule = Assert.Single(saved.Schedule.Rules);
         Assert.Equal("07:00", rule.Time);
         Assert.Equal([DayOfWeek.Monday, DayOfWeek.Friday], rule.Days);
@@ -312,10 +482,10 @@ public class SettingsStoreTests
         var path = temp.Combine("settings.json");
         File.WriteAllText(path, """{ "schedule": null, "output": { "pdfEnabled": true } }""");
 
-        var s = new JsonSettingsStore(path, NullLogger<JsonSettingsStore>.Instance).Get();
+        var e = new JsonSettingsStore(path, NullLogger<JsonSettingsStore>.Instance).Get().Editions[0];
 
-        Assert.NotNull(s.Schedule);
-        Assert.Empty(s.Schedule.Rules);
-        Assert.Equal(1, s.Output.PrintCopies);
+        Assert.NotNull(e.Schedule);
+        Assert.Empty(e.Schedule.Rules);
+        Assert.Equal(1, e.Output.PrintCopies);
     }
 }

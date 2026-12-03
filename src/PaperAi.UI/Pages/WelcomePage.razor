@@ -2,6 +2,7 @@
 @page "/welcome/{Step:int}"
 @layout WizardLayout
 @inject ISettingsStore SettingsStore
+@inject EditionContext Editions
 @inject ISecretStore Secrets
 @inject NavigationManager Navigation
 @inject ILogger<WelcomePage> Logger
@@ -122,7 +123,7 @@
         {
             var s = SettingsStore.Get();
             _uiLanguage = s.General.UiLanguage;
-            _issueLanguage = s.Model.IssueLanguage;
+            _issueLanguage = s.EditionOrFirst(Editions.Id).Content.IssueLanguage;
             if (CurrentStep == 2)
             {
                 // The wizard sets up the analysis preset, creating the first one; a name made of the provider and
@@ -173,7 +174,8 @@
 
     private async Task SaveLanguageAsync()
     {
-        if (await SaveAsync(s => DefaultContent.SwitchIssueLanguage(s, _issueLanguage)))
+        // The wizard sets up the first edition, which the first start creates.
+        if (await SaveAsync(s => DefaultContent.SwitchIssueLanguage(s.EditionOrFirst(Editions.Id), _issueLanguage)))
             Go(2);
     }
 

@@ -83,7 +83,7 @@ public class ModelAnswerTests
     public async Task Retries_once_then_gives_up()
     {
         var client = new FakeLlmClient(_ => "sorry, I cannot");
-        var outcome = await Analyzer(client).AnalyzeAsync(OneStory(), "src", TestContext.Current.CancellationToken);
+        var outcome = await Analyzer(client).AnalyzeAsync(OneStory(), "src", null, TestContext.Current.CancellationToken);
 
         Assert.Null(outcome.Analysis);
         Assert.Equal(2, client.AnalysisCalls);
@@ -97,7 +97,7 @@ public class ModelAnswerTests
             ? "garbage"
             : """{"verdict":"skip","rubric":"Разное","title":"T","summary":"S","importance":1}""");
 
-        var outcome = await Analyzer(client).AnalyzeAsync(OneStory(), "src", TestContext.Current.CancellationToken);
+        var outcome = await Analyzer(client).AnalyzeAsync(OneStory(), "src", null, TestContext.Current.CancellationToken);
 
         Assert.Equal(Verdicts.Skip, outcome.Analysis!.Verdict);
     }
@@ -108,14 +108,11 @@ public class ModelAnswerTests
         var analyzer = Analyzer(new FakeLlmClient(_ => throw new InvalidOperationException("must not be called")));
         var story = OneStory();
         var hash = analyzer.ComputeHash(analyzer.BuildUserMessage(story, "src"));
-        var cachedItem = story.Anchor with
-        {
-            AnalysisHash = hash,
-            AnalysisJson = new Analysis(Verdicts.Keep, "Технологии", "T", "S", 3).ToJson(),
-        };
-        var cachedStory = ThreadAssembler.Build([cachedItem], [], 0)[0];
+        var cache = new PaperAi.Core.Storage.AnalysisCache();
+        cache.Add(story.Anchor.Id, "main", "another hash", new Analysis(Verdicts.Skip, "Разное", "Old", "S", 1).ToJson());
+        cache.Add(story.Anchor.Id, "other", hash, new Analysis(Verdicts.Keep, "Технологии", "T", "S", 3).ToJson());
 
-        var outcome = await analyzer.AnalyzeAsync(cachedStory, "src", TestContext.Current.CancellationToken);
+        var outcome = await analyzer.AnalyzeAsync(story, "src", cache, TestContext.Current.CancellationToken);
 
         Assert.True(outcome.FromCache);
         Assert.Equal("T", outcome.Analysis!.Title);

@@ -12,15 +12,19 @@ public sealed class IssueRepository(Database db)
     // Issues joined with the run that made them, for the money spent.
     private const string SummaryColumns =
         """
-        i.id, i.created_at, i.period_from, i.period_to, i.mode, i.trigger, i.language, i.pdf_path, i.markdown_path,
+        i.id, i.edition_id, i.number, i.created_at, i.period_from, i.period_to, i.mode, i.trigger, i.language, i.pdf_path, i.markdown_path,
         r.prompt_tokens, r.completion_tokens, r.cost_usd, r.cost_complete
         """;
 
     private const string SummaryFrom = "issues i LEFT JOIN runs r ON r.id = i.run_id";
 
-    /// <summary>Stores an issue and records which posts it consumed. Returns the issue id.</summary>
-    public async Task<long> CreateAsync(
+    /// <summary>
+    /// Stores an issue of an edition with the next number of the edition and records which posts it consumed.
+    /// Returns the issue id and the issue with its number.
+    /// </summary>
+    public async Task<(long Id, IssueData Issue)> CreateAsync(
         long? runId,
+        string editionId,
         RunMode mode,
         RunTrigger trigger,
         IssueData issue,
@@ -29,15 +33,20 @@ public sealed class IssueRepository(Database db)
     {
         await using var c = await db.OpenAsync(ct);
         await using var tx = await c.BeginTransactionAsync(ct);
+        var number = await c.ExecuteScalarAsync<long>(
+            "SELECT COALESCE(MAX(number), 0) + 1 FROM issues WHERE edition_id = @editionId", new { editionId }, tx);
+        issue = issue with { Number = number };
         var id = await c.ExecuteScalarAsync<long>(
             """
-            INSERT INTO issues (run_id, created_at, period_from, period_to, mode, trigger, language, data_json)
-            VALUES (@runId, @createdAt, @from, @to, @mode, @trigger, @language, @data)
+            INSERT INTO issues (run_id, edition_id, number, created_at, period_from, period_to, mode, trigger, language, data_json)
+            VALUES (@runId, @editionId, @number, @createdAt, @from, @to, @mode, @trigger, @language, @data)
             RETURNING id
             """,
             new
             {
                 runId,
+                editionId,
+                number,
                 createdAt = Time.ToMs(issue.CreatedAt),
                 from = Time.ToMs(issue.PeriodFrom),
                 to = Time.ToMs(issue.PeriodTo),
@@ -55,7 +64,7 @@ public sealed class IssueRepository(Database db)
         }
 
         await tx.CommitAsync(ct);
-        return id;
+        return (id, issue);
     }
 
     public async Task<IssueData?> GetDataAsync(long id, CancellationToken ct)
@@ -74,13 +83,27 @@ public sealed class IssueRepository(Database db)
         return row is null ? null : Map(row);
     }
 
-    public async Task<IReadOnlyList<IssueSummary>> ListAsync(int limit, CancellationToken ct)
+    /// <summary>The latest issues of an edition, or of all editions when <paramref name="editionId"/> is <c>null</c>.</summary>
+    public async Task<IReadOnlyList<IssueSummary>> ListAsync(string? editionId, int limit, CancellationToken ct)
     {
         await using var c = await db.OpenAsync(ct);
         var rows = await c.QueryAsync<Row>(new CommandDefinition(
-            $"SELECT {SummaryColumns} FROM {SummaryFrom} ORDER BY i.created_at DESC, i.id DESC LIMIT @limit",
-            new { limit }, cancellationToken: ct));
+            $"""
+            SELECT {SummaryColumns} FROM {SummaryFrom}
+            {(editionId is null ? "" : "WHERE i.edition_id = @editionId")}
+            ORDER BY i.created_at DESC, i.id DESC LIMIT @limit
+            """,
+            new { editionId, limit }, cancellationToken: ct));
         return rows.Select(Map).ToList();
+    }
+
+    /// <summary>Number of issues of every edition that has any.</summary>
+    public async Task<IReadOnlyDictionary<string, int>> CountByEditionAsync(CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        var rows = await c.QueryAsync<(string EditionId, long Count)>(new CommandDefinition(
+            "SELECT edition_id, COUNT(*) FROM issues GROUP BY edition_id", cancellationToken: ct));
+        return rows.ToDictionary(r => r.EditionId, r => (int)r.Count);
     }
 
     public async Task SetOutputPathsAsync(long id, string? pdfPath, string? markdownPath, CancellationToken ct)
@@ -95,13 +118,13 @@ public sealed class IssueRepository(Database db)
             new { id, pdfPath, markdownPath }, cancellationToken: ct));
     }
 
-    /// <summary>Headlines of issues created since <paramref name="since"/>, used to suppress repeats.</summary>
-    public async Task<IReadOnlyList<string>> GetRecentHeadlinesAsync(DateTimeOffset since, CancellationToken ct)
+    /// <summary>Headlines of the edition's issues created since <paramref name="since"/>, used to suppress repeats.</summary>
+    public async Task<IReadOnlyList<string>> GetRecentHeadlinesAsync(string editionId, DateTimeOffset since, CancellationToken ct)
     {
         await using var c = await db.OpenAsync(ct);
         var jsons = await c.QueryAsync<string>(new CommandDefinition(
-            "SELECT data_json FROM issues WHERE created_at >= @since ORDER BY created_at DESC",
-            new { since = Time.ToMs(since) }, cancellationToken: ct));
+            "SELECT data_json FROM issues WHERE edition_id = @editionId AND created_at >= @since ORDER BY created_at DESC",
+            new { editionId, since = Time.ToMs(since) }, cancellationToken: ct));
 
         var result = new List<string>();
         foreach (var json in jsons)
@@ -147,7 +170,7 @@ public sealed class IssueRepository(Database db)
     };
 
     private static IssueSummary Map(Row r) => new(
-        r.id, Time.FromMs(r.created_at), Time.FromMs(r.period_from), Time.FromMs(r.period_to),
+        r.id, r.edition_id, r.number, Time.FromMs(r.created_at), Time.FromMs(r.period_from), Time.FromMs(r.period_to),
         ModeFromDb(r.mode), TriggerFromDb(r.trigger), r.language, r.pdf_path, r.markdown_path,
         r.prompt_tokens is null ? null : new Llm.UsageTotals(r.prompt_tokens.Value, r.completion_tokens ?? 0, (decimal)(r.cost_usd ?? 0), (r.cost_complete ?? 1) != 0));
 
@@ -155,6 +178,8 @@ public sealed class IssueRepository(Database db)
     private sealed class Row
     {
         public long id { get; set; }
+        public string edition_id { get; set; } = "";
+        public long number { get; set; }
         public long created_at { get; set; }
         public long period_from { get; set; }
         public long period_to { get; set; }

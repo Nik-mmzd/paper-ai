@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace PaperAi.Core.Settings;
@@ -7,7 +8,7 @@ namespace PaperAi.Core.Settings;
 public sealed class AppSettings
 {
     /// <summary>Current settings format version.</summary>
-    public const int CurrentSchemaVersion = 2;
+    public const int CurrentSchemaVersion = 3;
 
     /// <summary>Settings format version.</summary>
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
@@ -15,14 +16,116 @@ public sealed class AppSettings
     /// <summary>Interface language and housekeeping.</summary>
     public GeneralSettings General { get; set; } = new();
 
-    /// <summary>Collection window and volume limits.</summary>
-    public CollectionSettings Collection { get; set; } = new();
-
-    /// <summary>Free ad filters applied before the model.</summary>
+    /// <summary>Free ad filters applied before the model; shared by all editions.</summary>
     public FilterSettings Filters { get; set; } = new();
 
-    /// <summary>Model profiles and editorial settings.</summary>
+    /// <summary>Model presets, the default ones and the spending limits; shared by all editions.</summary>
     public ModelSettings Model { get; set; } = new();
+
+    /// <summary>Editions: each has its sources, content, look, output and schedule. There is always at least one.</summary>
+    public List<Edition> Editions { get; set; } = [];
+
+    /// <summary>Non-secret plugin settings by plugin id. Secret fields live in the secret store.</summary>
+    public Dictionary<string, Dictionary<string, string?>> PluginSettings { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Collection settings of version 2; moved into the edition <see cref="Edition.MainId"/>.</summary>
+    [JsonPropertyName("collection")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CollectionSettings? LegacyCollection { get; set; }
+
+    /// <summary>Look of the issue in version 2; moved into the edition <see cref="Edition.MainId"/>.</summary>
+    [JsonPropertyName("issue")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IssueSettings? LegacyIssue { get; set; }
+
+    /// <summary>Outputs of version 2; moved into the edition <see cref="Edition.MainId"/>.</summary>
+    [JsonPropertyName("output")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public OutputSettings? LegacyOutput { get; set; }
+
+    /// <summary>Schedule of version 2; moved into the edition <see cref="Edition.MainId"/>.</summary>
+    [JsonPropertyName("schedule")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ScheduleSettings? LegacySchedule { get; set; }
+
+    /// <summary>Whether the settings still hold the sections of version 2 that now belong to an edition.</summary>
+    [JsonIgnore]
+    public bool HasLegacySections =>
+        LegacyCollection is not null || LegacyIssue is not null || LegacyOutput is not null || LegacySchedule is not null ||
+        Model?.HasLegacyContent == true;
+
+    /// <summary>The edition with the id, or <c>null</c>.</summary>
+    public Edition? FindEdition(string? id) =>
+        string.IsNullOrEmpty(id) ? null : Editions.FirstOrDefault(e => e.Id == id);
+
+    /// <summary>
+    /// The edition named by its id or by its name (ignoring case), as the command line gives it; <c>null</c> when
+    /// there is none.
+    /// </summary>
+    public Edition? FindEditionByIdOrName(string? idOrName)
+    {
+        var key = (idOrName ?? "").Trim();
+        return key.Length == 0
+            ? null
+            : FindEdition(key) ?? Editions.FirstOrDefault(e => string.Equals(e.Name, key, StringComparison.CurrentCultureIgnoreCase));
+    }
+
+    /// <summary>The edition with the id, or the first one when it does not exist (or the id is empty).</summary>
+    public Edition EditionOrFirst(string? id) => FindEdition(id) ?? Editions.First();
+
+    /// <summary>The preset that triages the posts of the edition: its own or the default one of the program.</summary>
+    public ModelPreset AnalysisPreset(Edition edition)
+    {
+        ArgumentNullException.ThrowIfNull(edition);
+        return Model.FindPreset(edition.Models.AnalysisPresetId) ?? Model.AnalysisPreset();
+    }
+
+    /// <summary>The preset that composes the notes of the edition: its own or the default one of the program.</summary>
+    public ModelPreset CompositionPreset(Edition edition)
+    {
+        ArgumentNullException.ThrowIfNull(edition);
+        return Model.FindPreset(edition.Models.CompositionPresetId) ?? Model.CompositionPreset();
+    }
+
+    /// <summary>Whether the analysis preset of the edition has an address and a model.</summary>
+    public bool IsModelSetUp(Edition edition) => AnalysisPreset(edition) is { BaseUrl.Length: > 0, Model.Length: > 0 };
+
+    /// <summary>Creates defaults for a user whose system language is <paramref name="culture"/>.</summary>
+    public static AppSettings CreateDefault(CultureInfo culture)
+    {
+        ArgumentNullException.ThrowIfNull(culture);
+        var language = culture.TwoLetterISOLanguageName == "ru" ? "ru" : "en";
+        var settings = new AppSettings();
+        settings.General.SetupDone = false;
+        settings.Filters.TextPatterns = DefaultContent.AdTextPatterns.ToList();
+        settings.Editions.Add(Edition.CreateDefault(Edition.MainId, DefaultContent.EditionName(language), language));
+        return settings;
+    }
+}
+
+/// <summary>
+/// An edition: a newspaper of its own made from some of the sources, with its language, rubrics and instructions, its
+/// limits and models, its look, its outputs and its schedule. Its issues are numbered on their own.
+/// </summary>
+public sealed class Edition
+{
+    /// <summary>Identifier of the edition made from the settings of version 2, where everything was one edition.</summary>
+    public const string MainId = "main";
+
+    /// <summary>Stable identifier; issues, runs and source membership refer to it.</summary>
+    public string Id { get; set; } = "";
+
+    /// <summary>Name shown to the user; unique among the editions.</summary>
+    public string Name { get; set; } = "";
+
+    /// <summary>Language, rubrics and editorial instructions.</summary>
+    public EditionContent Content { get; set; } = new();
+
+    /// <summary>Model presets of the edition; empty ones mean the defaults of the program.</summary>
+    public EditionModels Models { get; set; } = new();
+
+    /// <summary>Collection window and volume limits.</summary>
+    public CollectionSettings Collection { get; set; } = new();
 
     /// <summary>Look of the issue.</summary>
     public IssueSettings Issue { get; set; } = new();
@@ -30,25 +133,59 @@ public sealed class AppSettings
     /// <summary>Where finished issues go.</summary>
     public OutputSettings Output { get; set; } = new();
 
-    /// <summary>When runs start by themselves.</summary>
+    /// <summary>When runs of the edition start by themselves.</summary>
     public ScheduleSettings Schedule { get; set; } = new();
 
-    /// <summary>Non-secret plugin settings by plugin id. Secret fields live in the secret store.</summary>
-    public Dictionary<string, Dictionary<string, string?>> PluginSettings { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>A new identifier, unique in practice.</summary>
+    public static string NewId() => Guid.NewGuid().ToString("N")[..12];
 
-    /// <summary>Creates defaults for a user whose system language is <paramref name="culture"/>.</summary>
-    public static AppSettings CreateDefault(CultureInfo culture)
+    /// <summary>An edition with the defaults of the issue language.</summary>
+    public static Edition CreateDefault(string id, string name, string language)
     {
-        var language = culture.TwoLetterISOLanguageName == "ru" ? "ru" : "en";
-        var settings = new AppSettings();
-        settings.General.SetupDone = false;
-        settings.Model.IssueLanguage = language;
-        settings.Model.Rubrics = DefaultContent.Rubrics(language).ToList();
-        settings.Model.EditorialInstructions = DefaultContent.EditorialInstructions(language);
-        settings.Filters.TextPatterns = DefaultContent.AdTextPatterns.ToList();
-        settings.Issue.PublicationNames = DefaultContent.PublicationNames(language).ToList();
-        return settings;
+        var edition = new Edition { Id = id, Name = name };
+        edition.Content.IssueLanguage = IssueLanguages.Normalize(language);
+        edition.Content.Rubrics = DefaultContent.Rubrics(edition.Content.IssueLanguage).ToList();
+        edition.Content.EditorialInstructions = DefaultContent.EditorialInstructions(edition.Content.IssueLanguage);
+        edition.Issue.PublicationNames = DefaultContent.PublicationNames(edition.Content.IssueLanguage).ToList();
+        return edition;
     }
+
+    /// <summary>A deep copy with another id and name.</summary>
+    public Edition Copy(string id, string name)
+    {
+        var copy = JsonSerializer.Deserialize<Edition>(JsonSerializer.Serialize(this, JsonSettingsStore.JsonOptions), JsonSettingsStore.JsonOptions)!;
+        copy.Id = id;
+        copy.Name = name;
+        return copy;
+    }
+}
+
+/// <summary>What an edition is about and in which language it is written.</summary>
+public sealed class EditionContent
+{
+    /// <summary>Language of the issue, a two-letter code.</summary>
+    public string IssueLanguage { get; set; } = "en";
+
+    /// <summary>Rubrics the model must choose from. The last one is the catch-all.</summary>
+    public List<string> Rubrics { get; set; } = [];
+
+    /// <summary>What is interesting, what to drop, tone and length. Edited by the user.</summary>
+    public string EditorialInstructions { get; set; } = "";
+
+    /// <summary>
+    /// Characters of post summaries sent in one composition request; larger rubrics are split.
+    /// </summary>
+    public int CompositionBudgetChars { get; set; } = 24000;
+}
+
+/// <summary>Model presets an edition uses instead of the defaults of the program.</summary>
+public sealed class EditionModels
+{
+    /// <summary>Preset for analysis, by <see cref="ModelPreset.Id"/>; empty means the default of the program.</summary>
+    public string AnalysisPresetId { get; set; } = "";
+
+    /// <summary>Preset for composition, by <see cref="ModelPreset.Id"/>; empty means the default of the program.</summary>
+    public string CompositionPresetId { get; set; } = "";
 }
 
 /// <summary>General settings.</summary>
@@ -77,9 +214,15 @@ public sealed class GeneralSettings
 
     /// <summary>User-Agent sent to sites when feeds and articles are downloaded; empty means the built-in one.</summary>
     public string UserAgent { get; set; } = "";
+
+    /// <summary>
+    /// If a scheduled run was missed because the computer was off or asleep, run once at the next start. Applies to
+    /// the schedules of all editions.
+    /// </summary>
+    public bool RunMissedOnStartup { get; set; } = true;
 }
 
-/// <summary>Collection window and limits.</summary>
+/// <summary>Collection window and limits of an edition.</summary>
 public sealed class CollectionSettings
 {
     /// <summary>In "since last run" mode posts older than now minus this are ignored.</summary>
@@ -129,31 +272,20 @@ public sealed class FilterSettings
     public List<string> LinkPatterns { get; set; } = [];
 }
 
-/// <summary>Model presets and editorial settings.</summary>
+/// <summary>Model presets, the default ones and the spending limits.</summary>
 public sealed class ModelSettings
 {
     /// <summary>Models the user has set up, each with its own key.</summary>
     public List<ModelPreset> Presets { get; set; } = [];
 
-    /// <summary>Preset that triages posts and writes their summaries, by <see cref="ModelPreset.Id"/>.</summary>
+    /// <summary>
+    /// Default preset that triages posts and writes their summaries, by <see cref="ModelPreset.Id"/>; an edition may
+    /// choose another.
+    /// </summary>
     public string AnalysisPresetId { get; set; } = "";
 
-    /// <summary>Preset that composes the notes of the issue; empty means the analysis preset.</summary>
+    /// <summary>Default preset that composes the notes of the issue; empty means the analysis preset.</summary>
     public string CompositionPresetId { get; set; } = "";
-
-    /// <summary>Language of the issue, a two-letter code.</summary>
-    public string IssueLanguage { get; set; } = "en";
-
-    /// <summary>Rubrics the model must choose from. The last one is the catch-all.</summary>
-    public List<string> Rubrics { get; set; } = [];
-
-    /// <summary>What is interesting, what to drop, tone and length. Edited by the user.</summary>
-    public string EditorialInstructions { get; set; } = "";
-
-    /// <summary>
-    /// Characters of post summaries sent in one composition request; larger rubrics are split.
-    /// </summary>
-    public int CompositionBudgetChars { get; set; } = 24000;
 
     /// <summary>Stop asking the model when a run has cost this much (US dollars); empty means no limit.</summary>
     public decimal? MaxCostPerRunUsd { get; set; }
@@ -170,6 +302,31 @@ public sealed class ModelSettings
     [JsonPropertyName("strong")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ModelProfile? LegacyStrong { get; set; }
+
+    /// <summary>Issue language of version 2; moved into the edition <see cref="Edition.MainId"/>.</summary>
+    [JsonPropertyName("issueLanguage")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? LegacyIssueLanguage { get; set; }
+
+    /// <summary>Rubrics of version 2; moved into the edition <see cref="Edition.MainId"/>.</summary>
+    [JsonPropertyName("rubrics")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? LegacyRubrics { get; set; }
+
+    /// <summary>Editorial instructions of version 2; moved into the edition <see cref="Edition.MainId"/>.</summary>
+    [JsonPropertyName("editorialInstructions")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? LegacyEditorialInstructions { get; set; }
+
+    /// <summary>Composition budget of version 2; moved into the edition <see cref="Edition.MainId"/>.</summary>
+    [JsonPropertyName("compositionBudgetChars")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? LegacyCompositionBudgetChars { get; set; }
+
+    /// <summary>Whether the settings still hold the editorial content of version 2.</summary>
+    [JsonIgnore]
+    public bool HasLegacyContent =>
+        LegacyIssueLanguage is not null || LegacyRubrics is not null || LegacyEditorialInstructions is not null || LegacyCompositionBudgetChars is not null;
 
     /// <summary>Whether version 1 used the cheap profile for composition too.</summary>
     [JsonPropertyName("strongSameAsCheap")]
@@ -189,13 +346,13 @@ public sealed class ModelSettings
     public ModelPreset? FindPreset(string? id) =>
         string.IsNullOrEmpty(id) ? null : Presets.FirstOrDefault(p => p.Id == id);
 
-    /// <summary>The preset for analysis; an empty one when none is set up (creating its client then fails).</summary>
+    /// <summary>The default preset for analysis; an empty one when none is set up (creating its client then fails).</summary>
     public ModelPreset AnalysisPreset() => FindPreset(AnalysisPresetId) ?? new ModelPreset();
 
-    /// <summary>The preset for composition: its own or the analysis preset.</summary>
+    /// <summary>The default preset for composition: its own or the default analysis preset.</summary>
     public ModelPreset CompositionPreset() => FindPreset(CompositionPresetId) ?? AnalysisPreset();
 
-    /// <summary>Whether the analysis preset has an address and a model.</summary>
+    /// <summary>Whether the default analysis preset has an address and a model.</summary>
     [JsonIgnore]
     public bool IsModelSetUp => AnalysisPreset() is { BaseUrl.Length: > 0, Model.Length: > 0 };
 
@@ -253,7 +410,7 @@ public sealed class ModelPreset : ModelProfile
     }
 }
 
-/// <summary>Look of the issue.</summary>
+/// <summary>Look of the issues of an edition.</summary>
 public sealed class IssueSettings
 {
     /// <summary>Template for the printable issue: <c>newspaper</c> or <c>digest</c>, or a user template.</summary>
@@ -306,23 +463,24 @@ public enum PublicationNameMode
     Fixed,
 }
 
-/// <summary>Output after a run.</summary>
+/// <summary>Output of an edition after a run.</summary>
 public sealed class OutputSettings
 {
     /// <summary>Save a PDF to <see cref="PdfFolder"/>.</summary>
     public bool PdfEnabled { get; set; } = true;
 
-    /// <summary>Folder for PDF files; empty means the default output folder.</summary>
+    /// <summary>Folder for PDF files; empty means the default folder of the edition.</summary>
     public string PdfFolder { get; set; } = "";
 
     /// <summary>Save Markdown to <see cref="MarkdownFolder"/>.</summary>
     public bool MarkdownEnabled { get; set; }
 
-    /// <summary>Folder for Markdown files; empty means the default output folder.</summary>
+    /// <summary>Folder for Markdown files; empty means the default folder of the edition.</summary>
     public string MarkdownFolder { get; set; } = "";
 
     /// <summary>
-    /// File name without extension. Placeholders: <c>{publication}</c>, <c>{date}</c>, <c>{date:format}</c>, <c>{id}</c>.
+    /// File name without extension. Placeholders: <c>{publication}</c>, <c>{edition}</c>, <c>{date}</c>,
+    /// <c>{date:format}</c>, <c>{id}</c> (the issue number).
     /// </summary>
     public string FileNameTemplate { get; set; } = "{publication} {date:yyyy-MM-dd HH-mm}";
 
@@ -357,11 +515,11 @@ public sealed class FormatOutputSettings
     /// <summary>Save after every run.</summary>
     public bool Enabled { get; set; }
 
-    /// <summary>Folder; empty means the default output folder.</summary>
+    /// <summary>Folder; empty means the default folder of the edition.</summary>
     public string Folder { get; set; } = "";
 }
 
-/// <summary>Runs on a timetable.</summary>
+/// <summary>Runs of an edition on a timetable.</summary>
 public sealed class ScheduleSettings
 {
     /// <summary>Run by the rules below while the application is running.</summary>
@@ -370,8 +528,10 @@ public sealed class ScheduleSettings
     /// <summary>Days of the week and times.</summary>
     public List<ScheduleRule> Rules { get; set; } = [];
 
-    /// <summary>If a run was missed because the computer was off or asleep, run once at the next start.</summary>
-    public bool RunMissedOnStartup { get; set; } = true;
+    /// <summary>Catching up missed runs in version 2; now <see cref="GeneralSettings.RunMissedOnStartup"/>.</summary>
+    [JsonPropertyName("runMissedOnStartup")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? LegacyRunMissedOnStartup { get; set; }
 }
 
 /// <summary>A time of day on some days of the week, in local time.</summary>

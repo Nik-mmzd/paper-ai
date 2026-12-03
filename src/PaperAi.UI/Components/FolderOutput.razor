@@ -1,5 +1,4 @@
 @* An output that writes files into a folder: on/off, the folder, and a button to open it. *@
-@inject IAppPaths Paths
 @inject IServiceProvider Services
 
 <div class="output-block">
@@ -10,7 +9,7 @@
   <div class="output-folder">
     <Field Label="@L["SettingsPage_Folder"]" For="@($"{Id}-folder")" Help="@L["SettingsPage_FolderHelp"]">
       <div class="input-row">
-        <input id="@($"{Id}-folder")" type="text" spellcheck="false" disabled="@Disabled" placeholder="@Paths.DefaultOutputDirectory"
+        <input id="@($"{Id}-folder")" type="text" spellcheck="false" disabled="@Disabled" placeholder="@DefaultFolder"
                value="@Folder" @oninput="e => FolderChanged.InvokeAsync(e.Value as string ?? string.Empty)" />
         @if (_canOpen)
         {
@@ -43,6 +42,9 @@
 
     /// <summary>Called when the folder changes.</summary>
     [Parameter] public EventCallback<string> FolderChanged { get; set; }
+
+    /// <summary>Where the files go when no folder is given, shown as a hint in the empty field.</summary>
+    [Parameter, EditorRequired] public string DefaultFolder { get; set; } = "";
 
     /// <summary>Disables the inputs.</summary>
     [Parameter] public bool Disabled { get; set; }

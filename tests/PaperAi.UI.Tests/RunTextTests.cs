@@ -22,6 +22,15 @@ public class RunTextTests
     }
 
     [Fact]
+    public void A_run_of_another_edition_is_named()
+    {
+        var outcome = new RunOutcome(1, RunStatus.Cancelled, null, null, new RunCounters(), null, []) { EditionName = "Tech" };
+
+        Assert.StartsWith("Tech: ", RunText.Describe(Ui.Localizer("en"), outcome, withEdition: true).Text, StringComparison.Ordinal);
+        Assert.DoesNotContain("Tech", RunText.Describe(Ui.Localizer("en"), outcome).Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Failed_output_is_a_warning_with_details()
     {
         var message = Describe(RunStatus.Succeeded, issueId: 4, outputs: [new OutputResult("pdf", null, "printer exploded")]);

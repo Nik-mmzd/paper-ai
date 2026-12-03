@@ -10,7 +10,7 @@ namespace PaperAi.UI.Tests;
 /// <summary>Settings in memory.</summary>
 public sealed class FakeSettingsStore(AppSettings? settings = null) : ISettingsStore
 {
-    private AppSettings _settings = settings ?? new AppSettings();
+    private AppSettings _settings = settings ?? WithEdition(new AppSettings());
 
     public event EventHandler? Changed;
 
@@ -23,9 +23,17 @@ public sealed class FakeSettingsStore(AppSettings? settings = null) : ISettingsS
         return Task.CompletedTask;
     }
 
+    /// <summary>Settings as the store keeps them: with at least one edition.</summary>
+    public static AppSettings WithEdition(AppSettings settings)
+    {
+        if (settings.Editions.Count == 0)
+            settings.Editions.Add(Edition.CreateDefault(Edition.MainId, "Main", "en"));
+        return settings;
+    }
+
     public static FakeSettingsStore WithLanguage(string language)
     {
-        var settings = new AppSettings();
+        var settings = WithEdition(new AppSettings());
         settings.General.UiLanguage = language;
         return new FakeSettingsStore(settings);
     }

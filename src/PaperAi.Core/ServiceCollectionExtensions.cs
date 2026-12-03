@@ -31,6 +31,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ItemRepository>();
         services.AddSingleton<IssueRepository>();
         services.AddSingleton<RunRepository>();
+        services.AddSingleton<EditionRepository>();
+        services.AddSingleton<EditionService>();
         services.AddSingleton(sp =>
         {
             // The User-Agent from the settings applies to the next request after saving.
@@ -84,8 +86,8 @@ internal sealed class AbsentOutput(string id) : IIssueOutput
 {
     public string Id => id;
 
-    public bool IsEnabled(AppSettings settings, Storage.RunTrigger trigger) => false;
+    public bool IsEnabled(Edition edition, Storage.RunTrigger trigger) => false;
 
-    public Task<string> WriteAsync(long issueId, IssueData issue, AppSettings settings, CancellationToken ct) =>
+    public Task<string> WriteAsync(long issueId, IssueData issue, Edition edition, CancellationToken ct) =>
         throw new NotSupportedException($"The output '{id}' is not available in this environment.");
 }

@@ -90,12 +90,15 @@ public sealed class StoryAnalyzer(
     public string ComputeHash(string userMessage) =>
         TextTools.Sha256(client.Model + "\n\u001e\n" + _system + "\n\u001e\n" + userMessage);
 
-    /// <summary>Analyses a story, reusing a cached result when the hash matches. Retries once on an unreadable answer.</summary>
-    public async Task<AnalysisOutcome> AnalyzeAsync(Story story, string sourceName, CancellationToken ct)
+    /// <summary>
+    /// Analyses a story, reusing a stored result with the same hash (made by any edition). Retries once on an
+    /// unreadable answer.
+    /// </summary>
+    public async Task<AnalysisOutcome> AnalyzeAsync(Story story, string sourceName, Storage.AnalysisCache? cache, CancellationToken ct)
     {
         var user = BuildUserMessage(story, sourceName);
         var hash = ComputeHash(user);
-        if (story.Anchor.AnalysisHash == hash && Analysis.FromJson(story.Anchor.AnalysisJson) is { } cached)
+        if (cache?.Find(story.Anchor.Id, hash) is { } json && Analysis.FromJson(json) is { } cached)
             return new AnalysisOutcome(cached, hash, true, null);
 
         string? error = null;

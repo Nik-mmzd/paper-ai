@@ -1,5 +1,7 @@
 @page "/schedule"
+@implements IDisposable
 @inject ISettingsStore SettingsStore
+@inject EditionContext Editions
 @inject IAppPaths Paths
 @inject IssueExporter Exporter
 @inject IssueLayouts Layouts
@@ -11,6 +13,7 @@
   <header class="page-header">
     <h1>@L["SchedulePage_Title"]</h1>
   </header>
+  <EditionBanner EditionId="@_editionId" OnDiscard="OpenCurrent" />
   <p class="page-intro">@(!_hasWindow ? L["SchedulePage_IntroNoTray"] : _closeToTray ? L["SchedulePage_Intro"] : L["SchedulePage_IntroWindow"])</p>
 
   @if (_loadError is not null)
@@ -83,14 +86,6 @@
             }
           </p>
         }
-
-        <div class="field">
-          <label class="check">
-            <input type="checkbox" checked="@_schedule.RunMissedOnStartup" disabled="@_saving" @onchange="e => SetRunMissed(e.Value is true)" />
-            <span>@L["SchedulePage_RunMissed"]</span>
-          </label>
-          <div class="field-help check-help">@L["SchedulePage_RunMissedHelp"]</div>
-        </div>
       </section>
 
       <section class="card">
@@ -99,16 +94,16 @@
         @if (Exporter.CanSavePdf)
         {
           <FolderOutput Id="pdf" Title="@L["SettingsPage_PdfEnabled"]" @bind-Enabled="_pdfEnabled" @bind-Enabled:after="MarkChanged"
-                        @bind-Folder="_pdfFolder" @bind-Folder:after="MarkChanged" Disabled="_saving" OnOpen="OpenFolder" />
+                        @bind-Folder="_pdfFolder" @bind-Folder:after="MarkChanged" Disabled="_saving" OnOpen="OpenFolder" DefaultFolder="@DefaultFolder" />
         }
         <FolderOutput Id="markdown" Title="@L["SettingsPage_MarkdownEnabled"]" @bind-Enabled="_markdownEnabled" @bind-Enabled:after="MarkChanged"
-                      @bind-Folder="_markdownFolder" @bind-Folder:after="MarkChanged" Disabled="_saving" OnOpen="OpenFolder" />
+                      @bind-Folder="_markdownFolder" @bind-Folder:after="MarkChanged" Disabled="_saving" OnOpen="OpenFolder" DefaultFolder="@DefaultFolder" />
         @foreach (var format in _formats)
         {
           var f = format;
           <FolderOutput Id="@($"format-{_formats.IndexOf(f)}")" Title="@L["SchedulePage_FormatEnabled", f.Choice.Name.Get(Lang.Culture), f.Choice.Extension]"
                         @bind-Enabled="f.Enabled" @bind-Enabled:after="MarkChanged"
-                        @bind-Folder="f.Folder" @bind-Folder:after="MarkChanged" Disabled="_saving" OnOpen="OpenFolder" />
+                        @bind-Folder="f.Folder" @bind-Folder:after="MarkChanged" Disabled="_saving" OnOpen="OpenFolder" DefaultFolder="@DefaultFolder" />
         }
         <Field Label="@L["SettingsPage_FileName"]" For="file-name">
           <input id="file-name" type="text" spellcheck="false" disabled="@_saving" @bind="_fileName" @bind:event="oninput" @bind:after="MarkChanged" />
@@ -172,6 +167,7 @@
 
 @code {
     private IReadOnlyList<DayOfWeek> _week = [];
+    private string _editionId = "";
     private ScheduleDraft _schedule = new();
     private bool _hasWindow;
     private bool _closeToTray = true;
@@ -207,14 +203,20 @@
 
     private bool IsDirty => _loaded && Snapshot() != _savedSnapshot;
 
+    private Edition Edition => SettingsStore.Get().EditionOrFirst(_editionId);
+
+    /// <summary>Where the files go when no folder is given: a folder of the edition.</summary>
+    private string DefaultFolder => OutputFiles.DefaultFolder(Edition, Paths);
+
     private string FileNameExample
     {
         get
         {
             var now = Time.GetUtcNow();
+            var edition = Edition;
             var sample = new IssueData
             {
-                PublicationName = SettingsStore.Get().Issue.PublicationNames.FirstOrDefault() ?? "Paper AI",
+                PublicationName = edition.Issue.PublicationNames.FirstOrDefault() ?? "Paper AI",
                 Language = "en",
                 CreatedAt = now,
                 PeriodFrom = now.AddDays(-1),
@@ -223,13 +225,15 @@
                 Stats = new IssueStats(),
             };
             var template = string.IsNullOrWhiteSpace(_fileName) ? new OutputSettings().FileNameTemplate : _fileName;
-            return OutputFiles.BuildName(template, sample, 1, Time) + (Exporter.CanSavePdf ? ".pdf" : ".md");
+            return OutputFiles.BuildName(template, sample, 1, edition, Time) + (Exporter.CanSavePdf ? ".pdf" : ".md");
         }
     }
 
     /// <inheritdoc />
     protected override async Task OnInitializedAsync()
     {
+        _editionId = Editions.Id;
+        Editions.Changed += OnEditionsChanged;
         try
         {
             _week = ScheduleDraft.WeekOrder(Lang.FormatCulture);
@@ -251,13 +255,34 @@
             await LoadPrintersAsync();
     }
 
+    /// <summary>
+    /// Another edition was chosen: the screen follows it, unless this one has unsaved changes; then the banner offers to
+    /// drop them.
+    /// </summary>
+    private void OnEditionsChanged() => _ = InvokeAsync(() =>
+    {
+        if (Editions.Id != _editionId && !IsDirty)
+            OpenCurrent();
+        StateHasChanged();
+    });
+
+    private void OpenCurrent()
+    {
+        _editionId = Editions.Id;
+        _saveMessage = null;
+        _folderMessage = null;
+        Load();
+    }
+
     private void Load()
     {
         var s = SettingsStore.Get();
-        _schedule = ScheduleDraft.From(s.Schedule);
+        var e = s.EditionOrFirst(_editionId);
+        _editionId = e.Id;
+        _schedule = ScheduleDraft.From(e.Schedule);
         _closeToTray = s.General.CloseToTray;
 
-        var o = s.Output;
+        var o = e.Output;
         _pdfEnabled = o.PdfEnabled;
         _pdfFolder = o.PdfFolder;
         _markdownEnabled = o.MarkdownEnabled;
@@ -303,12 +328,6 @@
         MarkChanged();
     }
 
-    private void SetRunMissed(bool value)
-    {
-        _schedule.RunMissedOnStartup = value;
-        MarkChanged();
-    }
-
     private void ToggleDay(ScheduleRuleDraft rule, DayOfWeek day)
     {
         rule.Toggle(day);
@@ -338,7 +357,7 @@
         _folderMessage = null;
         try
         {
-            var path = OutputFiles.ResolveFolder(folder, Paths);
+            var path = OutputFiles.ResolveFolder(folder, Edition, Paths);
             Services.GetService<IShellLauncher>()?.OpenFolder(path);
         }
         catch (Exception e)
@@ -361,8 +380,14 @@
         try
         {
             var s = SettingsStore.Get();
-            _schedule.ApplyTo(s.Schedule);
-            var o = s.Output;
+            if (s.FindEdition(_editionId) is not { } e)
+            {
+                _saveMessage = new UiMessage(NoticeKind.Warning, L["Edition_Gone"]);
+                return;
+            }
+
+            _schedule.ApplyTo(e.Schedule);
+            var o = e.Output;
             o.PdfEnabled = _pdfEnabled;
             o.PdfFolder = _pdfFolder.Trim();
             o.MarkdownEnabled = _markdownEnabled;
@@ -378,6 +403,8 @@
             o.PrintTwoSided = _twoSided;
             o.PrintMaxPages = _maxPages;
             await SettingsStore.SaveAsync(s, CancellationToken.None);
+            // Saved changes of another edition: the screen goes on with the current one.
+            _editionId = Editions.Id;
             Load();
             _saveMessage = new UiMessage(NoticeKind.Success, L["Common_Saved"]);
         }
@@ -391,6 +418,9 @@
             _saving = false;
         }
     }
+
+    /// <inheritdoc />
+    public void Dispose() => Editions.Changed -= OnEditionsChanged;
 
     private string Snapshot() => string.Join('\u001e',
         _schedule.Snapshot(), _pdfEnabled, _pdfFolder.Trim(), _markdownEnabled, _markdownFolder.Trim(), string.Join('|', _formats.Select(f => $"{f.Enabled}:{f.Folder.Trim()}")), _fileName.Trim(),

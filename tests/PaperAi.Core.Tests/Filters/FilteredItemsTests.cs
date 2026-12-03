@@ -1,5 +1,6 @@
 using PaperAi.Core.Pipeline;
 using PaperAi.Core.Rules;
+using PaperAi.Core.Settings;
 using PaperAi.Core.Storage;
 using PaperAi.Core.Tests.Pipeline;
 
@@ -25,7 +26,7 @@ public class FilteredItemsTests
         var outcome = await h.RunAsync();
         Assert.Equal(RunStatus.Succeeded, outcome.Status);
 
-        var filtered = await h.Items.ListFilteredAsync(Now.AddDays(-7), 100, CancellationToken.None);
+        var filtered = await h.Items.ListFilteredAsync(Edition.MainId, Now.AddDays(-7), 100, CancellationToken.None);
 
         Assert.Equal(["Linux тоже", "Скидки", "Курс", "Котики"], filtered.Select(f => f.Title));
         Assert.Equal(
@@ -47,7 +48,7 @@ public class FilteredItemsTests
         var outcome = await h.RunAsync();
 
         Assert.Equal(RunStatus.Empty, outcome.Status);
-        var item = Assert.Single(await h.Items.ListFilteredAsync(Now.AddDays(-1), 100, CancellationToken.None));
+        var item = Assert.Single(await h.Items.ListFilteredAsync(Edition.MainId, Now.AddDays(-1), 100, CancellationToken.None));
         Assert.Equal(FilterOutcome.AdByRule, item.Outcome);
         Assert.Equal(new RuleReason(RuleReasonKind.Phrase, "#реклама"), RuleReason.Parse(item.RuleReason!));
     }
@@ -62,8 +63,8 @@ public class FilteredItemsTests
             Make.News("a3", Now.AddHours(-20), "Старая #реклама", title: "3"));
         await h.RunAsync();
 
-        Assert.Equal(["1", "2"], (await h.Items.ListFilteredAsync(Now.AddHours(-10), 100, CancellationToken.None)).Select(f => f.Title));
-        Assert.Equal(["1"], (await h.Items.ListFilteredAsync(Now.AddDays(-1), 1, CancellationToken.None)).Select(f => f.Title));
+        Assert.Equal(["1", "2"], (await h.Items.ListFilteredAsync(Edition.MainId, Now.AddHours(-10), 100, CancellationToken.None)).Select(f => f.Title));
+        Assert.Equal(["1"], (await h.Items.ListFilteredAsync(Edition.MainId, Now.AddDays(-1), 1, CancellationToken.None)).Select(f => f.Title));
     }
 
     [Theory]
