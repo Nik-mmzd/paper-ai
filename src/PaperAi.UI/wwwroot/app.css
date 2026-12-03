@@ -429,7 +429,8 @@ input[type="checkbox"], input[type="radio"] { width: 16px; height: 16px; margin:
 .preview { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .preview-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
 .preview .notice { margin-top: 0; }
-.toolbar-spacer { flex: 1; }
+/* Actions stay at the right edge, also when they wrap under the template switcher or onto two lines. */
+.preview-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; }
 .preview-frame {
   flex: 1;
   width: 100%;

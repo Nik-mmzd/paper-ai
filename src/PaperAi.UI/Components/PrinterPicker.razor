@@ -1,5 +1,8 @@
 @* Choice of a printer: "the default printer" first, then the installed ones; a stored printer that is gone stays visible. *@
-<select id="@Id" disabled="@Disabled" @bind:get="Value" @bind:set="SetAsync">
+@* The list arrives after the first render. Without @key the browser keeps the old <select>, loses the selected option
+   when the options are replaced and falls back to the first one, while the value stays the stored printer. A new
+   element per list gets its value together with its options. *@
+<select @key="Printers" id="@Id" disabled="@Disabled" @bind:get="Value" @bind:set="SetAsync">
   <option value="">@DefaultLabel</option>
   @foreach (var name in Printers.Names)
   {

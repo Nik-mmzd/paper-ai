@@ -21,36 +21,37 @@
         }
       </div>
     }
-    <div class="toolbar-spacer"></div>
-    @if (Exporter.CanSavePdf && _shell is not null)
-    {
-      <button type="button" class="btn" disabled="@(_busy is not null)" @onclick="OpenPdfAsync">
-        @if (_busy == Busy.Pdf)
+    <div class="preview-actions">
+      @if (Exporter.CanSavePdf && _shell is not null)
+      {
+        <button type="button" class="btn" disabled="@(_busy is not null)" @onclick="OpenPdfAsync">
+          @if (_busy == Busy.Pdf)
+          {
+            <span class="spinner" aria-hidden="true"></span>@L["Preview_MakingPdf"]
+          }
+          else
+          {
+            <Icon Name="file" />@L["Preview_OpenPdf"]
+          }
+        </button>
+      }
+      @if (Exporter.CanPrint)
+      {
+        <button type="button" class="btn" disabled="@(_busy is not null)" @onclick="() => _printing = true">
+          <Icon Name="print" />@L["Preview_Print"]
+        </button>
+      }
+      <button type="button" class="btn" disabled="@(_busy is not null)" @onclick="SaveMarkdownAsync">
+        @if (_busy == Busy.Markdown)
         {
-          <span class="spinner" aria-hidden="true"></span>@L["Preview_MakingPdf"]
+          <span class="spinner" aria-hidden="true"></span>@L["Preview_SavingMarkdown"]
         }
         else
         {
-          <Icon Name="file" />@L["Preview_OpenPdf"]
+          <Icon Name="download" />@L["Preview_SaveMarkdown"]
         }
       </button>
-    }
-    @if (Exporter.CanPrint)
-    {
-      <button type="button" class="btn" disabled="@(_busy is not null)" @onclick="() => _printing = true">
-        <Icon Name="print" />@L["Preview_Print"]
-      </button>
-    }
-    <button type="button" class="btn" disabled="@(_busy is not null)" @onclick="SaveMarkdownAsync">
-      @if (_busy == Busy.Markdown)
-      {
-        <span class="spinner" aria-hidden="true"></span>@L["Preview_SavingMarkdown"]
-      }
-      else
-      {
-        <Icon Name="download" />@L["Preview_SaveMarkdown"]
-      }
-    </button>
+    </div>
   </div>
 
   <PrintDialog Visible="_printing" IssueId="Issue.Id" TemplateId="@_templateId" OnClose="OnPrintClosed" />
