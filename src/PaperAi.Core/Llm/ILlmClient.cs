@@ -6,6 +6,9 @@ public interface ILlmClient
     /// <summary>Model identifier, for logs.</summary>
     string Model { get; }
 
+    /// <summary>Known price of the model; <c>null</c> when unknown.</summary>
+    ModelPrice? Price => null;
+
     /// <summary>Runs one chat completion. Rate limits are handled inside; other failures throw <see cref="LlmException"/>.</summary>
     Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken ct);
 }
@@ -29,7 +32,8 @@ public sealed record LlmRequest(string System, string User, string SchemaName, s
 /// <param name="Content">Assistant message text.</param>
 /// <param name="PromptTokens">Input tokens, if the provider reported them.</param>
 /// <param name="CompletionTokens">Output tokens, if the provider reported them.</param>
-public sealed record LlmResponse(string Content, long PromptTokens, long CompletionTokens);
+/// <param name="Cost">Cost in US dollars: reported by the provider or computed from the model price; <c>null</c> when unknown.</param>
+public sealed record LlmResponse(string Content, long PromptTokens, long CompletionTokens, decimal? Cost = null);
 
 /// <summary>A model call failed. The message never contains keys or request headers.</summary>
 public class LlmException(string message, Exception? inner = null) : Exception(message, inner);

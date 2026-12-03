@@ -16,6 +16,10 @@
         </span>
         <span class="issue-date">@Fmt.DateTime(issue.CreatedAt)</span>
         <span class="issue-period">@L["Issue_Covering", Fmt.Period(issue.PeriodFrom, issue.PeriodTo)]</span>
+        @if (Fmt.Usage(L, issue.Usage) is { Length: > 0 } spent)
+        {
+          <span class="issue-usage">@spent</span>
+        }
       </button>
     </li>
   }

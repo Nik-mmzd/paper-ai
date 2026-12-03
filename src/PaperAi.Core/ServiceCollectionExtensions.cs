@@ -34,7 +34,9 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ISourceCatalog, SourceCatalog>();
         services.AddSingleton<IFullTextFetcher, FullTextFetcher>();
         services.AddSingleton<ILlmClientFactory, LlmClientFactory>();
-        services.AddSingleton<ILlmModelLister, LlmModelLister>();
+        services.AddSingleton<LlmModelLister>();
+        services.AddSingleton<ILlmModelLister>(sp => sp.GetRequiredService<LlmModelLister>());
+        services.AddSingleton<ModelPricing>();
         services.AddSingleton<ModelProbe>();
         services.AddSingleton<TemplateCatalog>();
         services.AddSingleton<IIssueRenderer, IssueRenderer>();

@@ -1,0 +1,31 @@
+@* An optional amount in US dollars; empty means "not set". Negative values are not accepted. *@
+<Field Label="@Label" For="@Id" Help="@Help">
+  <input id="@Id" type="number" class="input-short" min="0" step="0.01" inputmode="decimal" disabled="@Disabled"
+         @bind:get="Value" @bind:set="SetAsync" />
+</Field>
+
+@code {
+    /// <summary>Element id.</summary>
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    /// <summary>Label text.</summary>
+    [Parameter] public string? Label { get; set; }
+
+    /// <summary>Explanation under the input.</summary>
+    [Parameter] public string? Help { get; set; }
+
+    /// <summary>Disables the input.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>The amount, or <c>null</c> when empty.</summary>
+    [Parameter] public decimal? Value { get; set; }
+
+    /// <summary>Called when the amount changes.</summary>
+    [Parameter] public EventCallback<decimal?> ValueChanged { get; set; }
+
+    private Task SetAsync(decimal? value)
+    {
+        Value = value is < 0 ? null : value;
+        return ValueChanged.InvokeAsync(Value);
+    }
+}

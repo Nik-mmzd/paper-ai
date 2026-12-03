@@ -13,6 +13,11 @@ public sealed class FakeLlmClient(Func<LlmRequest, string> respond) : ILlmClient
 
     public string Model => "fake";
 
+    public PaperAi.Core.Llm.ModelPrice? Price { get; set; }
+
+    /// <summary>Cost reported with every answer.</summary>
+    public decimal? CostPerAnswer { get; set; }
+
     public Func<LlmRequest, Exception?> Fail { get; set; } = _ => null;
 
     public Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken ct)
@@ -21,7 +26,7 @@ public sealed class FakeLlmClient(Func<LlmRequest, string> respond) : ILlmClient
         Requests.Enqueue(request);
         if (Fail(request) is { } e)
             throw e;
-        return Task.FromResult(new LlmResponse(respond(request), 100, 20));
+        return Task.FromResult(new LlmResponse(respond(request), 100, 20, CostPerAnswer ?? Price?.Cost(100, 20)));
     }
 
     public int AnalysisCalls => Requests.Count(r => r.SchemaName == "post_analysis");

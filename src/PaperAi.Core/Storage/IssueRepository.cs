@@ -9,8 +9,14 @@ public sealed class IssueRepository(Database db)
 {
     internal static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { WriteIndented = false };
 
+    // Issues joined with the run that made them, for the money spent.
     private const string SummaryColumns =
-        "id, created_at, period_from, period_to, mode, trigger, language, pdf_path, markdown_path";
+        """
+        i.id, i.created_at, i.period_from, i.period_to, i.mode, i.trigger, i.language, i.pdf_path, i.markdown_path,
+        r.prompt_tokens, r.completion_tokens, r.cost_usd, r.cost_complete
+        """;
+
+    private const string SummaryFrom = "issues i LEFT JOIN runs r ON r.id = i.run_id";
 
     /// <summary>Stores an issue and records which posts it consumed. Returns the issue id.</summary>
     public async Task<long> CreateAsync(
@@ -64,7 +70,7 @@ public sealed class IssueRepository(Database db)
     {
         await using var c = await db.OpenAsync(ct);
         var row = await c.QuerySingleOrDefaultAsync<Row>(new CommandDefinition(
-            $"SELECT {SummaryColumns} FROM issues WHERE id = @id", new { id }, cancellationToken: ct));
+            $"SELECT {SummaryColumns} FROM {SummaryFrom} WHERE i.id = @id", new { id }, cancellationToken: ct));
         return row is null ? null : Map(row);
     }
 
@@ -72,7 +78,7 @@ public sealed class IssueRepository(Database db)
     {
         await using var c = await db.OpenAsync(ct);
         var rows = await c.QueryAsync<Row>(new CommandDefinition(
-            $"SELECT {SummaryColumns} FROM issues ORDER BY created_at DESC, id DESC LIMIT @limit",
+            $"SELECT {SummaryColumns} FROM {SummaryFrom} ORDER BY i.created_at DESC, i.id DESC LIMIT @limit",
             new { limit }, cancellationToken: ct));
         return rows.Select(Map).ToList();
     }
@@ -142,7 +148,8 @@ public sealed class IssueRepository(Database db)
 
     private static IssueSummary Map(Row r) => new(
         r.id, Time.FromMs(r.created_at), Time.FromMs(r.period_from), Time.FromMs(r.period_to),
-        ModeFromDb(r.mode), TriggerFromDb(r.trigger), r.language, r.pdf_path, r.markdown_path);
+        ModeFromDb(r.mode), TriggerFromDb(r.trigger), r.language, r.pdf_path, r.markdown_path,
+        r.prompt_tokens is null ? null : new Llm.UsageTotals(r.prompt_tokens.Value, r.completion_tokens ?? 0, (decimal)(r.cost_usd ?? 0), (r.cost_complete ?? 1) != 0));
 
 #pragma warning disable IDE1006 // Column names
     private sealed class Row
@@ -156,6 +163,10 @@ public sealed class IssueRepository(Database db)
         public string language { get; set; } = "";
         public string? pdf_path { get; set; }
         public string? markdown_path { get; set; }
+        public long? prompt_tokens { get; set; }
+        public long? completion_tokens { get; set; }
+        public double? cost_usd { get; set; }
+        public long? cost_complete { get; set; }
     }
 #pragma warning restore IDE1006
 }

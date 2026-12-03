@@ -267,7 +267,7 @@ internal static class Program
     {
         foreach (var r in await sp.GetRequiredService<RunRepository>().ListAsync(20, ct))
         {
-            Console.WriteLine($"{r.Id,4} {r.StartedAt.ToLocalTime():yyyy-MM-dd HH:mm} {r.Trigger} {r.Status} issue={r.IssueId} tokens={r.PromptTokens}/{r.CompletionTokens} {r.Error}");
+            Console.WriteLine($"{r.Id,4} {r.StartedAt.ToLocalTime():yyyy-MM-dd HH:mm} {r.Trigger} {r.Status} issue={r.IssueId} tokens={r.PromptTokens}/{r.CompletionTokens} cost=${r.CostUsd.ToString("0.######", CultureInfo.InvariantCulture)}{(r.CostComplete ? "" : "+")} {r.Error}");
             Console.WriteLine($"     {r.CountersJson}");
         }
 

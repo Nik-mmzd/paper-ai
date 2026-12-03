@@ -141,11 +141,19 @@ public sealed class JsonSettingsStore : ISettingsStore
         m.EditorialInstructions ??= "";
         m.MaxParallelRequests = Math.Clamp(m.MaxParallelRequests, 1, 64);
         m.CompositionBudgetChars = Math.Clamp(m.CompositionBudgetChars, 2000, 1_000_000);
+        if (m.MaxCostPerRunUsd <= 0)
+            m.MaxCostPerRunUsd = null;
+        if (m.MaxCostPer30DaysUsd <= 0)
+            m.MaxCostPer30DaysUsd = null;
         foreach (var profile in new[] { m.Cheap, m.Strong })
         {
             profile.Provider = string.IsNullOrWhiteSpace(profile.Provider) ? "custom" : profile.Provider.Trim();
             profile.BaseUrl = (profile.BaseUrl ?? "").Trim();
             profile.Model = (profile.Model ?? "").Trim();
+            if (profile.PromptPricePerMillion < 0)
+                profile.PromptPricePerMillion = null;
+            if (profile.CompletionPricePerMillion < 0)
+                profile.CompletionPricePerMillion = null;
         }
 
         s.Issue.Template = string.IsNullOrWhiteSpace(s.Issue.Template) ? "newspaper" : s.Issue.Template.Trim();

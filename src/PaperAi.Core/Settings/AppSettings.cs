@@ -129,6 +129,12 @@ public sealed class ModelSettings
     /// </summary>
     public int CompositionBudgetChars { get; set; } = 24000;
 
+    /// <summary>Stop asking the model when a run has cost this much (US dollars); empty means no limit.</summary>
+    public decimal? MaxCostPerRunUsd { get; set; }
+
+    /// <summary>Stop asking the model when the last 30 days have cost this much (US dollars); empty means no limit.</summary>
+    public decimal? MaxCostPer30DaysUsd { get; set; }
+
     /// <summary>Returns the profile used for composition.</summary>
     public ModelProfile GetStrong() => StrongSameAsCheap ? Cheap : Strong;
 
@@ -150,6 +156,12 @@ public sealed class ModelProfile
 
     /// <summary>Model identifier as the provider names it.</summary>
     public string Model { get; set; } = "";
+
+    /// <summary>Price of input tokens, US dollars per million; empty means "take it from the provider if it tells".</summary>
+    public decimal? PromptPricePerMillion { get; set; }
+
+    /// <summary>Price of output tokens, US dollars per million; empty means "take it from the provider if it tells".</summary>
+    public decimal? CompletionPricePerMillion { get; set; }
 }
 
 /// <summary>Look of the issue.</summary>

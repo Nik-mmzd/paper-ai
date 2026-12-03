@@ -25,15 +25,15 @@ public sealed class RunRepository(Database db, TimeProvider time)
     }
 
     /// <summary>Records the outcome. Not cancellable on purpose: the log must be written even after cancellation.</summary>
-    public async Task FinishAsync(
-        long id, RunStatus status, string? error, string countersJson, long promptTokens, long completionTokens, long? issueId)
+    public async Task FinishAsync(long id, RunStatus status, string? error, string countersJson, Llm.UsageTotals usage, long? issueId)
     {
         await using var c = await db.OpenAsync(CancellationToken.None);
         await c.ExecuteAsync(
             """
             UPDATE runs
             SET finished_at = @now, status = @status, error = @error, counters_json = @countersJson,
-                prompt_tokens = @promptTokens, completion_tokens = @completionTokens, issue_id = @issueId
+                prompt_tokens = @promptTokens, completion_tokens = @completionTokens, issue_id = @issueId,
+                cost_usd = @costUsd, cost_complete = @costComplete
             WHERE id = @id
             """,
             new
@@ -43,9 +43,11 @@ public sealed class RunRepository(Database db, TimeProvider time)
                 status = status.ToString().ToLowerInvariant(),
                 error,
                 countersJson,
-                promptTokens,
-                completionTokens,
+                promptTokens = usage.PromptTokens,
+                completionTokens = usage.CompletionTokens,
                 issueId,
+                costUsd = (double)usage.CostUsd,
+                costComplete = usage.CostComplete,
             });
     }
 
@@ -55,7 +57,7 @@ public sealed class RunRepository(Database db, TimeProvider time)
         var rows = await c.QueryAsync<Row>(new CommandDefinition(
             """
             SELECT id, started_at, finished_at, trigger, mode, period_from, period_to, status, error, counters_json,
-                   prompt_tokens, completion_tokens, issue_id
+                   prompt_tokens, completion_tokens, issue_id, cost_usd, cost_complete
             FROM runs ORDER BY started_at DESC, id DESC LIMIT @limit
             """, new { limit }, cancellationToken: ct));
         return rows.Select(r => new RunRecord(
@@ -63,7 +65,19 @@ public sealed class RunRepository(Database db, TimeProvider time)
             IssueRepository.TriggerFromDb(r.trigger), IssueRepository.ModeFromDb(r.mode),
             Time.FromMs(r.period_from), Time.FromMs(r.period_to),
             Enum.TryParse<RunStatus>(r.status, ignoreCase: true, out var s) ? s : RunStatus.Failed,
-            r.error, r.counters_json, r.prompt_tokens, r.completion_tokens, r.issue_id)).ToList();
+            r.error, r.counters_json, r.prompt_tokens, r.completion_tokens, r.issue_id, (decimal)r.cost_usd, r.cost_complete != 0)).ToList();
+    }
+
+    /// <summary>Tokens and money spent by runs started since <paramref name="since"/>.</summary>
+    public async Task<Llm.UsageTotals> GetUsageSinceAsync(DateTimeOffset since, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        var row = await c.QuerySingleAsync<(long? Prompt, long? Completion, double? Cost, long? Complete)>(new CommandDefinition(
+            """
+            SELECT SUM(prompt_tokens), SUM(completion_tokens), SUM(cost_usd), MIN(cost_complete)
+            FROM runs WHERE started_at >= @since
+            """, new { since = Time.ToMs(since) }, cancellationToken: ct));
+        return new Llm.UsageTotals(row.Prompt ?? 0, row.Completion ?? 0, (decimal)(row.Cost ?? 0), (row.Complete ?? 1) != 0);
     }
 
     /// <summary>Marks runs left in the running state by a crash as failed.</summary>
@@ -91,6 +105,8 @@ public sealed class RunRepository(Database db, TimeProvider time)
         public long prompt_tokens { get; set; }
         public long completion_tokens { get; set; }
         public long? issue_id { get; set; }
+        public double cost_usd { get; set; }
+        public long cost_complete { get; set; } = 1;
     }
 #pragma warning restore IDE1006
 }

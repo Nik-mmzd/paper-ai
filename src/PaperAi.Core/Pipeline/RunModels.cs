@@ -38,7 +38,17 @@ public enum RunStage
 /// <param name="Done">Finished units of the step.</param>
 /// <param name="Total">All units of the step; 0 when unknown.</param>
 /// <param name="Detail">Optional detail, for example the source being read.</param>
-public sealed record RunProgress(RunStage Stage, int Done, int Total, string? Detail = null);
+public sealed record RunProgress(RunStage Stage, int Done, int Total, string? Detail = null)
+{
+    /// <summary>Tokens and money spent so far.</summary>
+    public Llm.UsageTotals? Usage { get; init; }
+}
+
+/// <summary>Adds the money spent so far to every progress report.</summary>
+internal sealed class UsageReportingProgress(IProgress<RunProgress> inner, UsageMeter usage) : IProgress<RunProgress>
+{
+    public void Report(RunProgress value) => inner.Report(value with { Usage = usage.Snapshot() });
+}
 
 /// <summary>Counters of a run, stored in the run log.</summary>
 public sealed class RunCounters
@@ -75,4 +85,11 @@ public sealed record RunOutcome(
     IssueData? Issue,
     RunCounters Counters,
     string? Error,
-    IReadOnlyList<OutputResult> Outputs);
+    IReadOnlyList<OutputResult> Outputs)
+{
+    /// <summary>Tokens and money the run spent.</summary>
+    public Llm.UsageTotals Usage { get; init; } = Llm.UsageTotals.Zero;
+
+    /// <summary>A spending limit stopped the model step; the remaining posts stay queued.</summary>
+    public bool StoppedByBudget { get; init; }
+}

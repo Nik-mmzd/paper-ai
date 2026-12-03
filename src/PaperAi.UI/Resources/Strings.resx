@@ -750,4 +750,70 @@
   <data name="Sources_UnknownType" xml:space="preserve">
     <value>Unknown ({0})</value>
   </data>
+  <data name="Usage_Tokens" xml:space="preserve">
+    <value>Tokens: {0}</value>
+  </data>
+  <data name="Usage_Free" xml:space="preserve">
+    <value>free</value>
+  </data>
+  <data name="Usage_Approx" xml:space="preserve">
+    <value>≈ {0}</value>
+  </data>
+  <data name="Usage_AtLeast" xml:space="preserve">
+    <value>at least {0}</value>
+  </data>
+  <data name="Run_StoppedByBudget" xml:space="preserve">
+    <value>Stopped by the spending limit. Posts not processed yet will wait for the next run.</value>
+  </data>
+  <data name="RunShort_Budget" xml:space="preserve">
+    <value>Spending limit reached</value>
+  </data>
+  <data name="Model_Price" xml:space="preserve">
+    <value>Price per million tokens, $</value>
+  </data>
+  <data name="Model_PriceInput" xml:space="preserve">
+    <value>Input</value>
+  </data>
+  <data name="Model_PriceOutput" xml:space="preserve">
+    <value>Output</value>
+  </data>
+  <data name="Model_PriceHelp" xml:space="preserve">
+    <value>Leave empty to take the price from the provider: OpenRouter and OpenCode publish it. Local models (Ollama) are free.</value>
+  </data>
+  <data name="Model_PriceKnown" xml:space="preserve">
+    <value>Price in use: {0} input and {1} output per million tokens ({2}).</value>
+  </data>
+  <data name="Model_PriceFree" xml:space="preserve">
+    <value>Price in use: free ({0}).</value>
+  </data>
+  <data name="Model_PriceUnknown" xml:space="preserve">
+    <value>Price unknown: money is not counted and spending limits do not apply to this model.</value>
+  </data>
+  <data name="PriceSource_Profile" xml:space="preserve">
+    <value>entered here</value>
+  </data>
+  <data name="PriceSource_Provider" xml:space="preserve">
+    <value>from the provider</value>
+  </data>
+  <data name="PriceSource_Local" xml:space="preserve">
+    <value>local model</value>
+  </data>
+  <data name="ModelPage_CostsTitle" xml:space="preserve">
+    <value>Spending</value>
+  </data>
+  <data name="ModelPage_Spent30" xml:space="preserve">
+    <value>Last 30 days: {0}</value>
+  </data>
+  <data name="ModelPage_SpentNone" xml:space="preserve">
+    <value>Nothing spent in the last 30 days.</value>
+  </data>
+  <data name="ModelPage_MaxPerRun" xml:space="preserve">
+    <value>Limit per run, $</value>
+  </data>
+  <data name="ModelPage_MaxPer30Days" xml:space="preserve">
+    <value>Limit per 30 days, $</value>
+  </data>
+  <data name="ModelPage_CostLimitsHelp" xml:space="preserve">
+    <value>Leave empty for no limit. When a limit is reached, the run stops asking the model and posts not processed yet wait for the next run. Limits apply to paid models with a known price; requests already sent may go slightly over.</value>
+  </data>
 </root>

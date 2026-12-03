@@ -18,6 +18,8 @@ public static class RunText
     {
         ArgumentNullException.ThrowIfNull(outcome);
         var c = outcome.Counters;
+        if (outcome.StoppedByBudget)
+            return new UiMessage(NoticeKind.Warning, l["Run_StoppedByBudget"], outcome.Error);
         switch (outcome.Status)
         {
             case RunStatus.Succeeded:
@@ -60,6 +62,8 @@ public static class RunText
     public static string Short(IStringLocalizer<Strings> l, RunOutcome outcome)
     {
         ArgumentNullException.ThrowIfNull(outcome);
+        if (outcome.StoppedByBudget && outcome.Status != RunStatus.Succeeded)
+            return l["RunShort_Budget"];
         return outcome.Status switch
         {
             RunStatus.Succeeded => l["RunShort_Succeeded", outcome.IssueId ?? 0],

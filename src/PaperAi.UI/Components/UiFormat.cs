@@ -1,4 +1,7 @@
 using System.Globalization;
+using Microsoft.Extensions.Localization;
+using PaperAi.Core.Llm;
+using PaperAi.UI.Resources;
 
 namespace PaperAi.UI.Components;
 
@@ -29,4 +32,28 @@ public sealed class UiFormat(UiLanguage language, TimeProvider time)
 
     /// <summary>Seconds with one decimal.</summary>
     public string Seconds(TimeSpan value) => value.TotalSeconds.ToString("0.0", Culture);
+
+    /// <summary>A whole number with group separators.</summary>
+    public string Integer(long value) => value.ToString("N0", Culture);
+
+    /// <summary>US dollars with as many decimals as small amounts need: $12.40, $0.10, $0.143, $0.0021.</summary>
+    public string Money(decimal usd) => "$" + (usd == 0 ? "0"
+        : usd >= 0.01m ? usd.ToString(usd >= 1 ? "0.00" : "0.00##", Culture)
+        : usd.ToString("0.######", Culture));
+
+    /// <summary>
+    /// "Tokens: 12 345 · ≈ $0.014"; "free" for free models, "at least …" when some prices are unknown,
+    /// tokens only when no price is known. Empty when nothing was spent.
+    /// </summary>
+    public string Usage(IStringLocalizer<Strings> l, UsageTotals? usage)
+    {
+        ArgumentNullException.ThrowIfNull(l);
+        if (usage is null || usage.Tokens == 0)
+            return "";
+        var tokens = l["Usage_Tokens", Integer(usage.Tokens)].Value;
+        string? cost = usage.CostComplete
+            ? usage.CostUsd == 0 ? l["Usage_Free"].Value : l["Usage_Approx", Money(usage.CostUsd)].Value
+            : usage.CostUsd > 0 ? l["Usage_AtLeast", Money(usage.CostUsd)].Value : null;
+        return cost is null ? tokens : tokens + " · " + cost;
+    }
 }

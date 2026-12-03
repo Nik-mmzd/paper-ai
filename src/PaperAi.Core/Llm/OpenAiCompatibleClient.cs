@@ -46,9 +46,11 @@ public sealed class OpenAiCompatibleClient : ILlmClient
         TimeProvider time,
         ILogger logger,
         LlmClientOptions? options = null,
-        HttpClient? transport = null)
+        HttpClient? transport = null,
+        ModelPrice? price = null)
     {
         Model = model;
+        Price = price;
         _limiter = limiter;
         _time = time;
         _logger = logger;
@@ -61,12 +63,17 @@ public sealed class OpenAiCompatibleClient : ILlmClient
             UserAgentApplicationId = "PaperAi",
             Transport = transport is null ? null : new HttpClientPipelineTransport(transport),
         };
+        if (Uri.TryCreate(baseUrl, UriKind.Absolute, out var endpoint) && endpoint.Host.EndsWith("openrouter.ai", StringComparison.OrdinalIgnoreCase))
+            clientOptions.AddPolicy(new IncludeUsagePolicy(), PipelinePosition.PerCall);
         // Providers without authentication (local Ollama) still need a non-empty credential.
         _chat = new ChatClient(model, new ApiKeyCredential(string.IsNullOrEmpty(apiKey) ? "none" : apiKey), clientOptions);
     }
 
     /// <inheritdoc />
     public string Model { get; }
+
+    /// <summary>Known price of the model; used when the provider does not report the cost itself.</summary>
+    public ModelPrice? Price { get; }
 
     /// <inheritdoc />
     public async Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken ct)
@@ -174,7 +181,10 @@ public sealed class OpenAiCompatibleClient : ILlmClient
             throw new LlmException($"The model returned an empty answer (finish reason: {reason}).");
         }
 
-        return new LlmResponse(text, completion.Usage?.InputTokenCount ?? 0, completion.Usage?.OutputTokenCount ?? 0);
+        long promptTokens = completion.Usage?.InputTokenCount ?? 0;
+        long completionTokens = completion.Usage?.OutputTokenCount ?? 0;
+        var cost = ReportedCost(result.GetRawResponse()) ?? Price?.Cost(promptTokens, completionTokens);
+        return new LlmResponse(text, promptTokens, completionTokens, cost);
     }
 
     private TimeSpan? GetRetryAfter(ClientResultException e)
@@ -202,6 +212,29 @@ public sealed class OpenAiCompatibleClient : ILlmClient
             return Max0(DateTimeOffset.FromUnixTimeMilliseconds(resetMs) - _time.GetUtcNow());
 
         return null;
+    }
+
+    /// <summary>OpenRouter reports the exact cost in <c>usage.cost</c> (US dollars).</summary>
+    internal static decimal? ReportedCost(PipelineResponse? response)
+    {
+        try
+        {
+            if (response?.Content is not { } content)
+                return null;
+            using var doc = System.Text.Json.JsonDocument.Parse(content.ToMemory());
+            return doc.RootElement.TryGetProperty("usage", out var usage)
+                   && usage.ValueKind == System.Text.Json.JsonValueKind.Object
+                   && usage.TryGetProperty("cost", out var cost)
+                   && cost.ValueKind == System.Text.Json.JsonValueKind.Number
+                   && cost.TryGetDecimal(out var value)
+                   && value >= 0
+                ? value
+                : null;
+        }
+        catch (Exception e) when (e is System.Text.Json.JsonException or InvalidOperationException)
+        {
+            return null;
+        }
     }
 
     private static bool MentionsTemperature(ClientResultException e)
@@ -238,4 +271,32 @@ public sealed class OpenAiCompatibleClient : ILlmClient
     }
 
     private static string FormatName(int mode) => mode switch { 0 => "json_schema", 1 => "json_object", _ => "text" };
+}
+
+/// <summary>Asks OpenRouter to include the request cost in the answer (<c>"usage": {"include": true}</c>).</summary>
+internal sealed class IncludeUsagePolicy : PipelinePolicy
+{
+    public override void Process(PipelineMessage message, IReadOnlyList<PipelinePolicy> pipeline, int currentIndex)
+    {
+        AddUsage(message);
+        ProcessNext(message, pipeline, currentIndex);
+    }
+
+    public override async ValueTask ProcessAsync(PipelineMessage message, IReadOnlyList<PipelinePolicy> pipeline, int currentIndex)
+    {
+        AddUsage(message);
+        await ProcessNextAsync(message, pipeline, currentIndex);
+    }
+
+    private static void AddUsage(PipelineMessage message)
+    {
+        if (message.Request.Content is not { } content)
+            return;
+        using var ms = new MemoryStream();
+        content.WriteTo(ms);
+        if (System.Text.Json.Nodes.JsonNode.Parse(ms.ToArray()) is not System.Text.Json.Nodes.JsonObject body)
+            return;
+        body["usage"] = new System.Text.Json.Nodes.JsonObject { ["include"] = true };
+        message.Request.Content = BinaryContent.Create(BinaryData.FromString(body.ToJsonString()));
+    }
 }

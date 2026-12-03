@@ -750,4 +750,70 @@
   <data name="Sources_UnknownType" xml:space="preserve">
     <value>Неизвестный ({0})</value>
   </data>
+  <data name="Usage_Tokens" xml:space="preserve">
+    <value>Токены: {0}</value>
+  </data>
+  <data name="Usage_Free" xml:space="preserve">
+    <value>бесплатно</value>
+  </data>
+  <data name="Usage_Approx" xml:space="preserve">
+    <value>≈ {0}</value>
+  </data>
+  <data name="Usage_AtLeast" xml:space="preserve">
+    <value>не меньше {0}</value>
+  </data>
+  <data name="Run_StoppedByBudget" xml:space="preserve">
+    <value>Сбор остановлен лимитом расходов. Неразобранные новости дождутся следующего сбора.</value>
+  </data>
+  <data name="RunShort_Budget" xml:space="preserve">
+    <value>Достигнут лимит расходов</value>
+  </data>
+  <data name="Model_Price" xml:space="preserve">
+    <value>Цена за 1 млн токенов, $</value>
+  </data>
+  <data name="Model_PriceInput" xml:space="preserve">
+    <value>Ввод</value>
+  </data>
+  <data name="Model_PriceOutput" xml:space="preserve">
+    <value>Вывод</value>
+  </data>
+  <data name="Model_PriceHelp" xml:space="preserve">
+    <value>Оставьте пустым — цену сообщит провайдер: OpenRouter и OpenCode её публикуют. Локальные модели (Ollama) бесплатны.</value>
+  </data>
+  <data name="Model_PriceKnown" xml:space="preserve">
+    <value>Действующая цена: {0} за ввод и {1} за вывод на 1 млн токенов ({2}).</value>
+  </data>
+  <data name="Model_PriceFree" xml:space="preserve">
+    <value>Действующая цена: бесплатно ({0}).</value>
+  </data>
+  <data name="Model_PriceUnknown" xml:space="preserve">
+    <value>Цена неизвестна: расходы в долларах не считаются, лимиты к этой модели не применяются.</value>
+  </data>
+  <data name="PriceSource_Profile" xml:space="preserve">
+    <value>указана здесь</value>
+  </data>
+  <data name="PriceSource_Provider" xml:space="preserve">
+    <value>по данным провайдера</value>
+  </data>
+  <data name="PriceSource_Local" xml:space="preserve">
+    <value>локальная модель</value>
+  </data>
+  <data name="ModelPage_CostsTitle" xml:space="preserve">
+    <value>Расходы</value>
+  </data>
+  <data name="ModelPage_Spent30" xml:space="preserve">
+    <value>За 30 дней: {0}</value>
+  </data>
+  <data name="ModelPage_SpentNone" xml:space="preserve">
+    <value>За 30 дней ничего не потрачено.</value>
+  </data>
+  <data name="ModelPage_MaxPerRun" xml:space="preserve">
+    <value>Не больше за один сбор, $</value>
+  </data>
+  <data name="ModelPage_MaxPer30Days" xml:space="preserve">
+    <value>Не больше за 30 дней, $</value>
+  </data>
+  <data name="ModelPage_CostLimitsHelp" xml:space="preserve">
+    <value>Пусто — без ограничения. Когда лимит достигнут, сбор перестаёт обращаться к модели, а неразобранные новости ждут следующего раза. Лимиты действуют для платных моделей с известной ценой; уже отправленные запросы могут немного превысить лимит.</value>
+  </data>
 </root>

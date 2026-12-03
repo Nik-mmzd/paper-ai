@@ -30,6 +30,10 @@ else if (Runs.LastOutcome is { } outcome)
   <a class="run-indicator done notice-@message.Kind.ToString().ToLowerInvariant()" href="" title="@message.Text">
     <span class="run-indicator-title">@L["RunIndicator_Finished"]</span>
     <span class="run-indicator-stage">@RunText.Short(L, outcome)</span>
+    @if (Fmt.Usage(L, outcome.Usage) is { Length: > 0 } spent)
+    {
+      <span class="run-indicator-step">@spent</span>
+    }
   </a>
 }
 

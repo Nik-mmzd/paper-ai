@@ -21,6 +21,8 @@ public sealed class ModelProfileDraft
         Provider = ProviderPresets.Find(profile.Provider)?.Id ?? ProviderPresets.Custom;
         BaseUrl = profile.BaseUrl;
         Model = profile.Model;
+        PromptPrice = profile.PromptPricePerMillion;
+        CompletionPrice = profile.CompletionPricePerMillion;
         HasStoredKey = hasStoredKey;
     }
 
@@ -35,6 +37,12 @@ public sealed class ModelProfileDraft
 
     /// <summary>Model identifier.</summary>
     public string Model { get; set; }
+
+    /// <summary>Price of input tokens per million, US dollars; empty means "ask the provider".</summary>
+    public decimal? PromptPrice { get; set; }
+
+    /// <summary>Price of output tokens per million, US dollars; empty means "ask the provider".</summary>
+    public decimal? CompletionPrice { get; set; }
 
     /// <summary>A key typed by the user; empty keeps the stored one.</summary>
     public string NewApiKey { get; set; } = "";
@@ -83,7 +91,14 @@ public sealed class ModelProfileDraft
     }
 
     /// <summary>The profile as entered.</summary>
-    public ModelProfile ToProfile() => new() { Provider = Provider, BaseUrl = BaseUrl.Trim(), Model = Model.Trim() };
+    public ModelProfile ToProfile() => new()
+    {
+        Provider = Provider,
+        BaseUrl = BaseUrl.Trim(),
+        Model = Model.Trim(),
+        PromptPricePerMillion = PromptPrice,
+        CompletionPricePerMillion = CompletionPrice,
+    };
 
     /// <summary>The key to use for requests made before saving: the typed one, else the stored one unless removed.</summary>
     public async Task<string?> ResolveKeyAsync(ISecretStore secrets, CancellationToken ct)
@@ -115,5 +130,6 @@ public sealed class ModelProfileDraft
 
     /// <summary>A value that changes whenever the draft changes; for unsaved-changes detection.</summary>
     public string Snapshot() =>
-        string.Join('\u001f', Provider, BaseUrl.Trim(), Model.Trim(), string.IsNullOrWhiteSpace(NewApiKey) ? "" : "key", RemoveStoredKey ? "remove" : "");
+        string.Join('\u001f', Provider, BaseUrl.Trim(), Model.Trim(), string.IsNullOrWhiteSpace(NewApiKey) ? "" : "key", RemoveStoredKey ? "remove" : "",
+            PromptPrice?.ToString(System.Globalization.CultureInfo.InvariantCulture), CompletionPrice?.ToString(System.Globalization.CultureInfo.InvariantCulture));
 }

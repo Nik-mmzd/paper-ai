@@ -22,6 +22,10 @@
         }
       </div>
       <ProgressBar Done="progress?.Done ?? 0" Total="progress?.Total ?? 0" />
+      @if (Fmt.Usage(L, progress?.Usage) is { Length: > 0 } spentSoFar)
+      {
+        <p class="usage-line">@spentSoFar</p>
+      }
       <div class="collect-actions">
         <span class="muted small collect-detail">@progress?.Detail</span>
         <button type="button" class="btn" disabled="@Runs.IsCancelling" @onclick="Runs.Cancel">
@@ -87,6 +91,10 @@
   {
     var result = RunText.Describe(L, outcome);
     <Notice Kind="result.Kind" Text="@result.Text" Detail="@result.Detail" OnClose="Runs.ClearOutcome" />
+    @if (Fmt.Usage(L, outcome.Usage) is { Length: > 0 } spent)
+    {
+      <p class="usage-line">@spent</p>
+    }
   }
 </section>
 

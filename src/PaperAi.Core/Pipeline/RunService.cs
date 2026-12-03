@@ -67,22 +67,24 @@ public sealed class RunService(
         try
         {
             var result = await ExecuteAsync(runId, options, settings, from, to, counters, usage, progress, ct);
-            await runs.FinishAsync(runId, result.Status, result.Error, counters.ToJson(), usage.PromptTokens, usage.CompletionTokens, result.IssueId);
-            logger.LogInformation("Run {RunId} finished: {Status}, issue {IssueId}, counters {Counters}, tokens {Prompt}/{Completion}",
-                runId, result.Status, result.IssueId, counters.ToJson(), usage.PromptTokens, usage.CompletionTokens);
-            return result;
+            var spent = usage.Snapshot();
+            await runs.FinishAsync(runId, result.Status, result.Error, counters.ToJson(), spent, result.IssueId);
+            logger.LogInformation("Run {RunId} finished: {Status}, issue {IssueId}, counters {Counters}, tokens {Prompt}/{Completion}, cost ${Cost}{Partial}",
+                runId, result.Status, result.IssueId, counters.ToJson(), spent.PromptTokens, spent.CompletionTokens, spent.CostUsd,
+                spent.CostComplete ? "" : " (some prices unknown)");
+            return result with { Usage = spent, StoppedByBudget = usage.BudgetExceeded };
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            await runs.FinishAsync(runId, RunStatus.Cancelled, null, counters.ToJson(), usage.PromptTokens, usage.CompletionTokens, null);
+            await runs.FinishAsync(runId, RunStatus.Cancelled, null, counters.ToJson(), usage.Snapshot(), null);
             logger.LogInformation("Run {RunId} cancelled", runId);
-            return new RunOutcome(runId, RunStatus.Cancelled, null, null, counters, null, []);
+            return new RunOutcome(runId, RunStatus.Cancelled, null, null, counters, null, []) { Usage = usage.Snapshot() };
         }
         catch (Exception e)
         {
             logger.LogError(e, "Run {RunId} failed", runId);
-            await runs.FinishAsync(runId, RunStatus.Failed, e.Message, counters.ToJson(), usage.PromptTokens, usage.CompletionTokens, null);
-            return new RunOutcome(runId, RunStatus.Failed, null, null, counters, e.Message, []);
+            await runs.FinishAsync(runId, RunStatus.Failed, e.Message, counters.ToJson(), usage.Snapshot(), null);
+            return new RunOutcome(runId, RunStatus.Failed, null, null, counters, e.Message, []) { Usage = usage.Snapshot() };
         }
     }
 
@@ -90,6 +92,7 @@ public sealed class RunService(
         long runId, RunOptions options, AppSettings settings, DateTimeOffset from, DateTimeOffset to,
         RunCounters counters, UsageMeter usage, IProgress<RunProgress>? progress, CancellationToken ct)
     {
+        progress = progress is null ? null : new UsageReportingProgress(progress, usage);
         await catalog.InitializeAsync(ct);
         var sourceList = await sources.ListAsync(ct);
         var sourceNames = sourceList.ToDictionary(s => s.Id, s => s.Name);
@@ -155,7 +158,10 @@ public sealed class RunService(
 
         // 6. Per-story analysis with the cheap model.
         var limiter = new AdaptiveLimiter(options.MaxParallelRequests ?? settings.Model.MaxParallelRequests, time);
-        var cheap = await llmFactory.CreateAsync(ModelSettings.CheapProfileName, settings.Model.Cheap, limiter, ct);
+        var budget = await ComputeBudgetAsync(settings, ct);
+        ILlmClient Limit(ILlmClient client) =>
+            budget is { } b ? new BudgetedLlmClient(client, usage, b.Allowance, b.Description) : client;
+        var cheap = Limit(await llmFactory.CreateAsync(ModelSettings.CheapProfileName, settings.Model.Cheap, limiter, ct));
         var analyzer = new StoryAnalyzer(cheap, settings.Model.EditorialInstructions, settings.Model.IssueLanguage,
             settings.Model.Rubrics, settings.Collection.MaxTextChars, usage, logger);
         var (kept, llmError) = await AnalyzeAsync(passing, analyzer, sourceNames, counters, roles, progress, ct);
@@ -178,7 +184,7 @@ public sealed class RunService(
         {
             var strong = settings.Model.StrongSameAsCheap
                 ? cheap
-                : await llmFactory.CreateAsync(ModelSettings.StrongProfileName, settings.Model.Strong, limiter, ct);
+                : Limit(await llmFactory.CreateAsync(ModelSettings.StrongProfileName, settings.Model.Strong, limiter, ct));
             var headlines = options.Mode == RunMode.SinceLastRun && settings.Collection.DedupMemoryDays > 0
                 ? await issues.GetRecentHeadlinesAsync(time.GetUtcNow().AddDays(-settings.Collection.DedupMemoryDays), ct)
                 : [];
@@ -265,6 +271,32 @@ public sealed class RunService(
 
                 progress?.Report(new RunProgress(RunStage.Collecting, Interlocked.Increment(ref done), enabled.Count, source.Name));
             });
+    }
+
+    /// <summary>
+    /// How much this run may spend: the per-run limit, or what is left of the 30-day limit, whichever is smaller.
+    /// <c>null</c> when no limit is set.
+    /// </summary>
+    private async Task<(decimal Allowance, string Description)?> ComputeBudgetAsync(AppSettings settings, CancellationToken ct)
+    {
+        var perRun = settings.Model.MaxCostPerRunUsd;
+        var perMonth = settings.Model.MaxCostPer30DaysUsd;
+        if (perRun is null && perMonth is null)
+            return null;
+
+        (decimal Allowance, string Description)? budget = perRun is { } r
+            ? (r, string.Create(System.Globalization.CultureInfo.InvariantCulture, $"${r:0.##} per run"))
+            : null;
+        if (perMonth is { } m)
+        {
+            var spent = (await runs.GetUsageSinceAsync(time.GetUtcNow().AddDays(-30), ct)).CostUsd;
+            var left = Math.Max(0, m - spent);
+            if (budget is null || left < budget.Value.Allowance)
+                budget = (left, string.Create(System.Globalization.CultureInfo.InvariantCulture, $"${m:0.##} per 30 days, ${spent:0.####} already spent"));
+        }
+
+        logger.LogInformation("Spending allowance for this run: ${Allowance} ({Limit})", budget!.Value.Allowance, budget.Value.Description);
+        return budget;
     }
 
     internal static List<StoredItem> ApplyLimits(IReadOnlyList<StoredItem> window, int perSource, int perRun) =>
@@ -410,7 +442,7 @@ public sealed class RunService(
                     counters.Failed += story.NewsItems.Count();
                 var failures = Interlocked.Increment(ref consecutiveFailures);
                 logger.LogWarning("Analysis of item {ItemId} failed: {Error}", story.Anchor.Id, e.Message);
-                if (e is LlmRateLimitException || failures >= ConsecutiveFailuresToStop)
+                if (e is LlmRateLimitException or LlmBudgetExceededException || failures >= ConsecutiveFailuresToStop)
                 {
                     Interlocked.CompareExchange(ref stopReason, e.Message, null);
                     await stop.CancelAsync();
@@ -494,7 +526,7 @@ public sealed class RunService(
                     counters.Failed += g.Main.Story.NewsItems.Count() + g.Repeats.Sum(r => r.Story.NewsItems.Count());
                 }
 
-                if (e is LlmRateLimitException)
+                if (e is LlmRateLimitException or LlmBudgetExceededException)
                     error = e.Message;
             }
 
@@ -575,6 +607,7 @@ public sealed class RunService(
                 FailedSources = counters.FailedSources,
                 PromptTokens = usage.PromptTokens,
                 CompletionTokens = usage.CompletionTokens,
+                CostUsd = usage.CostComplete ? usage.CostUsd : null,
             },
         };
     }

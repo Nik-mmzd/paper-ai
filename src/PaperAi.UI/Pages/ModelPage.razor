@@ -1,6 +1,8 @@
 @page "/model"
 @inject ISettingsStore SettingsStore
 @inject ISecretStore Secrets
+@inject RunRepository RunLog
+@inject TimeProvider Time
 @inject ILogger<ModelPage> Logger
 
 <div class="page page-narrow">
@@ -88,6 +90,16 @@
         </div>
       </section>
 
+      <section class="card">
+        <h2 class="card-title">@L["ModelPage_CostsTitle"]</h2>
+        <p class="usage-line">@(_spent30 is { Tokens: > 0 } ? L["ModelPage_Spent30", Fmt.Usage(L, _spent30)] : L["ModelPage_SpentNone"])</p>
+        <div class="limits-grid">
+          <MoneyField Id="limit-cost-run" Label="@L["ModelPage_MaxPerRun"]" @bind-Value="_maxPerRun" @bind-Value:after="MarkChanged" Disabled="_saving" />
+          <MoneyField Id="limit-cost-month" Label="@L["ModelPage_MaxPer30Days"]" @bind-Value="_maxPer30" @bind-Value:after="MarkChanged" Disabled="_saving" />
+        </div>
+        <p class="field-help">@L["ModelPage_CostLimitsHelp"]</p>
+      </section>
+
       <SaveBar Saving="_saving" Dirty="IsDirty" Message="_saveMessage" OnDismiss="() => _saveMessage = null" />
     </form>
   }
@@ -109,6 +121,9 @@
     private int _lookback;
     private int _threadDepth;
     private int _memoryDays;
+    private decimal? _maxPerRun;
+    private decimal? _maxPer30;
+    private UsageTotals? _spent30;
     private string _savedSnapshot = "";
     private string? _rubricsError;
     private bool _saving;
@@ -149,6 +164,16 @@
         _lookback = c.LookbackHours;
         _threadDepth = c.ThreadDepth;
         _memoryDays = c.DedupMemoryDays;
+        _maxPerRun = m.MaxCostPerRunUsd;
+        _maxPer30 = m.MaxCostPer30DaysUsd;
+        try
+        {
+            _spent30 = await RunLog.GetUsageSinceAsync(Time.GetUtcNow().AddDays(-30), CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Could not read the spending of the last 30 days");
+        }
         _savedSnapshot = Snapshot();
     }
 
@@ -202,6 +227,8 @@
             c.LookbackHours = _lookback;
             c.ThreadDepth = _threadDepth;
             c.DedupMemoryDays = _memoryDays;
+            m.MaxCostPerRunUsd = _maxPerRun;
+            m.MaxCostPer30DaysUsd = _maxPer30;
             await SettingsStore.SaveAsync(s, CancellationToken.None);
 
             await _cheap.SaveKeyAsync(Secrets, CancellationToken.None);
@@ -224,5 +251,5 @@
 
     private string Snapshot() => string.Join('\u001e',
         _cheap?.Snapshot(), _strong?.Snapshot(), _strongSame, _issueLanguage, TextLines.Join(TextLines.Split(_rubrics)), _instructions.Trim(),
-        _perSource, _perRun, _textChars, _parallel, _lookback, _threadDepth, _memoryDays);
+        _perSource, _perRun, _textChars, _parallel, _lookback, _threadDepth, _memoryDays, _maxPerRun, _maxPer30);
 }

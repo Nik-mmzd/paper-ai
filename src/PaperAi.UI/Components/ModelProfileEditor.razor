@@ -2,6 +2,7 @@
 @implements IDisposable
 @inject ILlmModelLister ModelLister
 @inject ModelProbe Probe
+@inject ModelPricing Pricing
 @inject ISecretStore Secrets
 @inject ILogger<ModelProfileEditor> Logger
 
@@ -109,6 +110,25 @@ else
   <Notice Kind="_listError.Kind" Text="@_listError.Text" Detail="@_listError.Detail" OnClose="() => _listError = null" />
 }
 
+<Field Label="@L["Model_Price"]" For="@($"{IdPrefix}-price-in")" Help="@L["Model_PriceHelp"]">
+  <div class="price-row">
+    <label class="price-part">
+      <span class="muted small">@L["Model_PriceInput"]</span>
+      <input id="@($"{IdPrefix}-price-in")" type="number" class="input-short" min="0" step="0.01" inputmode="decimal" disabled="@Disabled"
+             @bind:get="Draft.PromptPrice" @bind:set="SetPromptPrice" />
+    </label>
+    <label class="price-part">
+      <span class="muted small">@L["Model_PriceOutput"]</span>
+      <input type="number" class="input-short" min="0" step="0.01" inputmode="decimal" disabled="@Disabled"
+             @bind:get="Draft.CompletionPrice" @bind:set="SetCompletionPrice" />
+    </label>
+  </div>
+</Field>
+@if (PriceStatus is { } priceStatus)
+{
+  <p class="price-status muted small">@priceStatus</p>
+}
+
 <div class="check-row">
   <button type="button" class="btn" disabled="@(Disabled || _checking)" @onclick="CheckAsync">
     @if (_checking)
@@ -139,6 +159,9 @@ else
     private UiMessage? _listError;
     private UiMessage? _checkResult;
     private readonly CancellationTokenSource _cts = new();
+    private CancellationTokenSource? _priceCts;
+    private ModelPrice? _price;
+    private bool _priceResolved;
 
     /// <summary>The profile being edited.</summary>
     [Parameter, EditorRequired] public ModelProfileDraft Draft { get; set; } = null!;
@@ -175,6 +198,7 @@ else
     private Task SetProvider(string? value)
     {
         Draft.ChooseProvider(value ?? ProviderPresets.Custom);
+        SchedulePriceRefresh();
         _addressError = null;
         _models = null;
         _checkResult = null;
@@ -184,6 +208,7 @@ else
     private Task SetAddress(string? value)
     {
         Draft.SetBaseUrl(value);
+        SchedulePriceRefresh();
         _addressError = null;
         _models = null;
         return OnChanged.InvokeAsync();
@@ -214,7 +239,80 @@ else
     {
         Draft.Model = value ?? "";
         _modelError = null;
+        SchedulePriceRefresh();
         return OnChanged.InvokeAsync();
+    }
+
+    private Task SetPromptPrice(decimal? value)
+    {
+        Draft.PromptPrice = value is < 0 ? null : value;
+        SchedulePriceRefresh(0);
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task SetCompletionPrice(decimal? value)
+    {
+        Draft.CompletionPrice = value is < 0 ? null : value;
+        SchedulePriceRefresh(0);
+        return OnChanged.InvokeAsync();
+    }
+
+    /// <summary>The price that will be used, in words; <c>null</c> until it is known what the price is.</summary>
+    private string? PriceStatus
+    {
+        get
+        {
+            if (!_priceResolved)
+                return null;
+            if (_price is null)
+                return L["Model_PriceUnknown"];
+            var source = L[$"PriceSource_{_price.Source}"];
+            return _price.IsFree
+                ? L["Model_PriceFree", source]
+                : L["Model_PriceKnown", Fmt.Money(_price.PromptPerMillion), Fmt.Money(_price.CompletionPerMillion), source];
+        }
+    }
+
+    /// <inheritdoc />
+    protected override void OnInitialized() => SchedulePriceRefresh(0);
+
+    /// <summary>Looks the price up shortly after typing stops; the provider list is cached, so this is cheap.</summary>
+    private void SchedulePriceRefresh(int delayMs = 600)
+    {
+        _priceCts?.Cancel();
+        var cts = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
+        _priceCts = cts;
+        _ = RefreshPriceAsync(delayMs, cts.Token);
+    }
+
+    private async Task RefreshPriceAsync(int delayMs, CancellationToken ct)
+    {
+        try
+        {
+            if (delayMs > 0)
+                await Task.Delay(delayMs, ct);
+            var profile = Draft.ToProfile();
+            if (string.IsNullOrWhiteSpace(profile.Model) || !Uri.TryCreate(profile.BaseUrl, UriKind.Absolute, out _))
+            {
+                _price = null;
+                _priceResolved = false;
+            }
+            else
+            {
+                var key = await Draft.ResolveKeyAsync(Secrets, ct);
+                _price = await Pricing.ResolveAsync(profile, key, ct);
+                _priceResolved = true;
+            }
+
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception e)
+        {
+            Logger.LogInformation("Price lookup failed: {Error}", e.Message);
+        }
     }
 
     private async Task LoadModelsAsync()

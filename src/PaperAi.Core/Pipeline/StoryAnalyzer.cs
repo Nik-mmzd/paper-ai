@@ -166,18 +166,44 @@ public sealed class StoryAnalyzer(
     }
 }
 
-/// <summary>Counts tokens across parallel model calls.</summary>
+/// <summary>Counts tokens and money across parallel model calls.</summary>
 public sealed class UsageMeter
 {
+    private readonly Lock _lock = new();
     private long _prompt;
     private long _completion;
+    private decimal _cost;
+    private bool _costUnknown;
 
-    public long PromptTokens => Interlocked.Read(ref _prompt);
-    public long CompletionTokens => Interlocked.Read(ref _completion);
+    public long PromptTokens { get { lock (_lock) return _prompt; } }
+    public long CompletionTokens { get { lock (_lock) return _completion; } }
+
+    /// <summary>Known cost so far, US dollars.</summary>
+    public decimal CostUsd { get { lock (_lock) return _cost; } }
+
+    /// <summary>The cost of every request so far is known.</summary>
+    public bool CostComplete { get { lock (_lock) return !_costUnknown; } }
 
     public void Add(LlmResponse response)
     {
-        Interlocked.Add(ref _prompt, response.PromptTokens);
-        Interlocked.Add(ref _completion, response.CompletionTokens);
+        lock (_lock)
+        {
+            _prompt += response.PromptTokens;
+            _completion += response.CompletionTokens;
+            if (response.Cost is { } cost)
+                _cost += cost;
+            else
+                _costUnknown = true;
+        }
+    }
+
+    /// <summary>A spending limit stopped the model step.</summary>
+    public bool BudgetExceeded { get; set; }
+
+    /// <summary>A consistent snapshot.</summary>
+    public UsageTotals Snapshot()
+    {
+        lock (_lock)
+            return new UsageTotals(_prompt, _completion, _cost, !_costUnknown);
     }
 }

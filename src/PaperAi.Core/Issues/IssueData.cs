@@ -90,4 +90,7 @@ public sealed record IssueStats
 
     /// <summary>Completion tokens spent.</summary>
     public long CompletionTokens { get; init; }
+
+    /// <summary>Money spent on the model, US dollars; <c>null</c> when some prices were unknown.</summary>
+    public decimal? CostUsd { get; init; }
 }

@@ -113,7 +113,9 @@ public sealed record RunRecord(
     string CountersJson,
     long PromptTokens,
     long CompletionTokens,
-    long? IssueId);
+    long? IssueId,
+    decimal CostUsd = 0,
+    bool CostComplete = true);
 
 /// <summary>An issue without its data, for lists.</summary>
 public sealed record IssueSummary(
@@ -125,4 +127,5 @@ public sealed record IssueSummary(
     RunTrigger Trigger,
     string Language,
     string? PdfPath,
-    string? MarkdownPath);
+    string? MarkdownPath,
+    PaperAi.Core.Llm.UsageTotals? Usage = null);
