@@ -47,11 +47,13 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ModelPricing>();
         services.AddSingleton<ModelProbe>();
         services.AddSingleton<TemplateCatalog>();
+        services.AddSingleton<IssueLayouts>();
         services.AddSingleton<IIssueRenderer, IssueRenderer>();
         services.AddSingleton<IIssueOutput>(sp => sp.GetService<IIssuePrinter>() is { } printer
             ? new PdfFolderOutput(sp.GetRequiredService<IIssueRenderer>(), printer, paths, sp.GetRequiredService<TimeProvider>())
             : new UnavailableOutput(OutputIds.Pdf, "PDF printing is not available in this environment."));
         services.AddSingleton<IIssueOutput, MarkdownFolderOutput>();
+        services.AddSingleton<IIssueOutput, PluginFormatsOutput>();
         services.AddSingleton<IIssueOutput>(sp => sp.GetService<IIssuePrinter>() is { } printer
             ? new PrinterOutput(sp.GetRequiredService<IIssueRenderer>(), printer)
             : new UnavailableOutput(OutputIds.Print, "Printing is not available in this environment."));
@@ -62,7 +64,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<Updates.UpdateChecker>();
         services.AddSingleton(sp => new IssueExporter(
             sp.GetRequiredService<IssueRepository>(), sp.GetRequiredService<IIssueRenderer>(), sp.GetRequiredService<ISettingsStore>(),
-            paths, sp.GetRequiredService<TimeProvider>(), sp.GetService<IIssuePrinter>()));
+            paths, sp.GetRequiredService<TimeProvider>(), sp.GetService<IIssuePrinter>(), sp.GetRequiredService<IssueLayouts>()));
         return services;
     }
 

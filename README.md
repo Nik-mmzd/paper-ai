@@ -74,7 +74,8 @@ PaperAi.exe [--data <folder>] [--run | --autostart]
 
 A plugin is a .NET library in its own folder under `plugins\` in the data folder. Source plugins bring news from new
 kinds of sources; article plugins download articles that Paper AI cannot read itself, for example from sites that let
-only browsers in (Paper AI does not bypass such protection on its own). Plugins implement the contract from
+only browsers in (Paper AI does not bypass such protection on its own); presentation plugins add page layouts and file
+formats, for example for a word processor. Plugins implement the contract from
 `PaperAi.Plugin.Abstractions` (MIT license) and may name their GitHub repository, so that users hear about new
 versions. See [docs/plugins.md](docs/plugins.md). Plugins run with full rights: install only those you trust.
 

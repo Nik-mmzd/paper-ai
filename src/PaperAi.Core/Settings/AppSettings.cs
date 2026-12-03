@@ -255,6 +255,22 @@ public sealed class OutputSettings
     /// Does not apply to PDF files.
     /// </summary>
     public int PrintMaxPages { get; set; } = 8;
+
+    /// <summary>File formats of presentation plugins to save after a run, by format id (<c>plugin:format</c>).</summary>
+    public List<FormatOutputSettings> Formats { get; set; } = [];
+}
+
+/// <summary>Saving an issue in a file format of a presentation plugin.</summary>
+public sealed class FormatOutputSettings
+{
+    /// <summary>Format id, <c>plugin:format</c>.</summary>
+    public string Id { get; set; } = "";
+
+    /// <summary>Save after every run.</summary>
+    public bool Enabled { get; set; }
+
+    /// <summary>Folder; empty means the default output folder.</summary>
+    public string Folder { get; set; } = "";
 }
 
 /// <summary>Runs on a timetable.</summary>

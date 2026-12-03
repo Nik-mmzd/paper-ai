@@ -175,6 +175,11 @@ public sealed class JsonSettingsStore : ISettingsStore
         s.Output.PrinterName = (s.Output.PrinterName ?? "").Trim();
         s.Output.PrintCopies = Math.Clamp(s.Output.PrintCopies, 1, 99);
         s.Output.PrintMaxPages = Math.Clamp(s.Output.PrintMaxPages, 1, 999);
+        s.Output.Formats = (s.Output.Formats ?? [])
+            .Where(f => f is not null && !string.IsNullOrWhiteSpace(f.Id))
+            .GroupBy(f => f.Id.Trim(), StringComparer.OrdinalIgnoreCase)
+            .Select(g => new FormatOutputSettings { Id = g.Key, Enabled = g.Last().Enabled, Folder = (g.Last().Folder ?? "").Trim() })
+            .ToList();
 
         s.Schedule ??= new ScheduleSettings();
         s.Schedule.Rules = NormalizeRules(s.Schedule.Rules);

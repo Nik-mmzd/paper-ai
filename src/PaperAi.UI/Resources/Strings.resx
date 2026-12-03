@@ -1359,4 +1359,28 @@
   <data name="PluginsPage_KindArticle" xml:space="preserve">
     <value>Articles</value>
   </data>
+  <data name="PluginsPage_KindPresentation" xml:space="preserve">
+    <value>Layouts</value>
+  </data>
+  <data name="Preview_ExportFormat" xml:space="preserve">
+    <value>Format to save in</value>
+  </data>
+  <data name="Preview_Export" xml:space="preserve">
+    <value>Save as</value>
+  </data>
+  <data name="Preview_Exporting" xml:space="preserve">
+    <value>Saving…</value>
+  </data>
+  <data name="Preview_Exported" xml:space="preserve">
+    <value>Saved {0}.</value>
+  </data>
+  <data name="Preview_ExportFailed" xml:space="preserve">
+    <value>Could not save the issue in this format.</value>
+  </data>
+  <data name="SchedulePage_FormatEnabled" xml:space="preserve">
+    <value>Save as {0} ({1})</value>
+  </data>
+  <data name="Output_formats" xml:space="preserve">
+    <value>other formats</value>
+  </data>
 </root>

@@ -15,6 +15,9 @@ public interface ISourceCatalog
     /// <summary>All initialized article plugins, in the order the core asks them.</summary>
     IReadOnlyList<IArticlePlugin> ArticlePlugins { get; }
 
+    /// <summary>All initialized presentation plugins.</summary>
+    IReadOnlyList<IPresentationPlugin> PresentationPlugins { get; }
+
     /// <summary>Initialized plugins with their origin, built-in first.</summary>
     IReadOnlyList<PluginEntry> Entries { get; }
 
@@ -46,6 +49,7 @@ public sealed class SourceCatalog(
     private readonly List<PluginProblem> _problems = [];
     private IReadOnlyList<ISourcePlugin> _plugins = plugins.OfType<ISourcePlugin>().ToList();
     private IReadOnlyList<IArticlePlugin> _articlePlugins = plugins.OfType<IArticlePlugin>().ToList();
+    private IReadOnlyList<IPresentationPlugin> _presentationPlugins = plugins.OfType<IPresentationPlugin>().ToList();
     private readonly SemaphoreSlim _initLock = new(1, 1);
     private bool _initialized;
 
@@ -54,6 +58,9 @@ public sealed class SourceCatalog(
 
     /// <inheritdoc />
     public IReadOnlyList<IArticlePlugin> ArticlePlugins => _articlePlugins;
+
+    /// <inheritdoc />
+    public IReadOnlyList<IPresentationPlugin> PresentationPlugins => _presentationPlugins;
 
     /// <inheritdoc />
     public IReadOnlyList<PluginEntry> Entries => _entries;
@@ -110,6 +117,7 @@ public sealed class SourceCatalog(
 
             _plugins = _entries.Select(e => e.Plugin).OfType<ISourcePlugin>().ToList();
             _articlePlugins = _entries.Select(e => e.Plugin).OfType<IArticlePlugin>().ToList();
+            _presentationPlugins = _entries.Select(e => e.Plugin).OfType<IPresentationPlugin>().ToList();
 
             _initialized = true;
         }

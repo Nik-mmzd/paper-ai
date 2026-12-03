@@ -2,6 +2,7 @@
 @inject ISettingsStore SettingsStore
 @inject IAppPaths Paths
 @inject IssueExporter Exporter
+@inject IssueLayouts Layouts
 @inject TimeProvider Time
 @inject IServiceProvider Services
 @inject ILogger<SchedulePage> Logger
@@ -124,6 +125,13 @@
         }
         <FolderOutput Id="markdown" Title="@L["SettingsPage_MarkdownEnabled"]" @bind-Enabled="_markdownEnabled" @bind-Enabled:after="MarkChanged"
                       @bind-Folder="_markdownFolder" @bind-Folder:after="MarkChanged" Disabled="_saving" OnOpen="OpenFolder" />
+        @foreach (var format in _formats)
+        {
+          var f = format;
+          <FolderOutput Id="@($"format-{_formats.IndexOf(f)}")" Title="@L["SchedulePage_FormatEnabled", f.Choice.Name.Get(Lang.Culture), f.Choice.Extension]"
+                        @bind-Enabled="f.Enabled" @bind-Enabled:after="MarkChanged"
+                        @bind-Folder="f.Folder" @bind-Folder:after="MarkChanged" Disabled="_saving" OnOpen="OpenFolder" />
+        }
         <Field Label="@L["SettingsPage_FileName"]" For="file-name">
           <input id="file-name" type="text" spellcheck="false" disabled="@_saving" @bind="_fileName" @bind:event="oninput" @bind:after="MarkChanged" />
           <div class="field-help">@L["SettingsPage_FileNameHelp"]</div>
@@ -196,6 +204,16 @@
     private string _pdfFolder = "";
     private bool _markdownEnabled;
     private string _markdownFolder = "";
+    private List<FormatDraft> _formats = [];
+    private IReadOnlyList<FileFormatChoice> _formatChoices = [];
+
+    /// <summary>A plugin file format as the form edits it.</summary>
+    private sealed class FormatDraft(FileFormatChoice choice)
+    {
+        public FileFormatChoice Choice { get; } = choice;
+        public bool Enabled { get; set; }
+        public string Folder { get; set; } = "";
+    }
     private string _fileName = "";
     private bool _printEnabled;
     private string _printerName = "";
@@ -242,6 +260,7 @@
             _week = ScheduleDraft.WeekOrder(Lang.FormatCulture);
             _autostart = Services.GetService<IAutostart>();
             _hasWindow = Services.GetService<IAppWindow>() is not null;
+            _formatChoices = await Layouts.ListFileFormatsAsync(CancellationToken.None);
             Load();
         }
         catch (Exception e)
@@ -280,6 +299,11 @@
         _pdfFolder = o.PdfFolder;
         _markdownEnabled = o.MarkdownEnabled;
         _markdownFolder = o.MarkdownFolder;
+        _formats = _formatChoices.Select(c =>
+        {
+            var stored = o.Formats.FirstOrDefault(f => string.Equals(f.Id, c.Id, StringComparison.OrdinalIgnoreCase));
+            return new FormatDraft(c) { Enabled = stored?.Enabled ?? false, Folder = stored?.Folder ?? "" };
+        }).ToList();
         _fileName = o.FileNameTemplate;
         _printEnabled = o.PrintEnabled;
         _printerName = o.PrinterName;
@@ -381,6 +405,10 @@
             o.PdfFolder = _pdfFolder.Trim();
             o.MarkdownEnabled = _markdownEnabled;
             o.MarkdownFolder = _markdownFolder.Trim();
+            // Formats of plugins that are not loaded now keep their settings.
+            o.Formats = o.Formats.Where(f => !_formats.Any(d => string.Equals(d.Choice.Id, f.Id, StringComparison.OrdinalIgnoreCase)))
+                .Concat(_formats.Select(d => new FormatOutputSettings { Id = d.Choice.Id, Enabled = d.Enabled, Folder = d.Folder.Trim() }))
+                .ToList();
             o.FileNameTemplate = _fileName.Trim();
             o.PrintEnabled = _printEnabled;
             o.PrinterName = _printerName;
@@ -419,6 +447,6 @@
     }
 
     private string Snapshot() => string.Join('\u001e',
-        _schedule.Snapshot(), _autostartOn, _closeToTray, _pdfEnabled, _pdfFolder.Trim(), _markdownEnabled, _markdownFolder.Trim(), _fileName.Trim(),
+        _schedule.Snapshot(), _autostartOn, _closeToTray, _pdfEnabled, _pdfFolder.Trim(), _markdownEnabled, _markdownFolder.Trim(), string.Join('|', _formats.Select(f => $"{f.Enabled}:{f.Folder.Trim()}")), _fileName.Trim(),
         _printEnabled, _printerName, _copies, _twoSided, _maxPages);
 }

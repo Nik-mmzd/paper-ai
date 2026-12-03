@@ -2,11 +2,13 @@
 
 Paper AI loads plugins from folders. A plugin is a .NET 10 class library that implements the contract in
 `PaperAi.Plugin.Abstractions` (MIT license); it brings no user interface of its own: the application draws its
-settings form from the schema the plugin describes. There are two kinds:
+settings form from the schema the plugin describes. There are three kinds:
 
 - **Source plugins** (`ISourcePlugin`) bring news items from somewhere: RSS and Telegram are built this way.
 - **Article plugins** (`IArticlePlugin`) download article pages that Paper AI cannot read itself, for example
   from sites that let only browsers in, or that need your subscription.
+- **Presentation plugins** (`IPresentationPlugin`) add page layouts besides the "newspaper" and the "digest", and
+  file formats to save issues in, for example for a word processor.
 
 Plugins run with the same rights as Paper AI. The application itself does not bypass the protection of sites; what
 an article plugin does is up to its author and the user who installs it. Respect the terms of the sites you read.
@@ -43,8 +45,8 @@ Inside this repository, reference `src/PaperAi.Plugin.Abstractions` as a project
 3. Restart Paper AI. The plugin appears on the "Plugins" screen; a folder that fails to load is listed there with
    the reason.
 
-Every public non-abstract class with a parameterless constructor that implements `ISourcePlugin` or
-`IArticlePlugin` is created. Each plugin folder gets its own `AssemblyLoadContext`, so plugins may use different
+Every public non-abstract class with a parameterless constructor that implements `ISourcePlugin`,
+`IArticlePlugin` or `IPresentationPlugin` is created. Each plugin folder gets its own `AssemblyLoadContext`, so plugins may use different
 versions of the same library; only the contract is shared with the application.
 
 ## What every plugin has (`IPlugin`)
@@ -128,3 +130,26 @@ public sealed class SubscriptionPages : IArticlePlugin
 
 A plugin that drives a browser (for example WebView2 or Playwright) fits the same method: open `request.Url`, wait
 for the page to settle, return its HTML.
+
+## Presentation plugins (`IPresentationPlugin`)
+
+A new look often needs no code: copy `app\templates\digest` (or `templates\digest` next to the program) into
+`templates\<name>\` in the data folder and edit its Scriban template and styles; `IIssueRenderer` in the source lists
+what a template can use. A presentation plugin is for layouts built in code and for file formats.
+
+Both parts are optional; a plugin offers either or both.
+
+- **Page layouts.** `Layouts` lists them; `RenderAsync(issue, request)` writes the page into `request.OutputDirectory`
+  (an empty folder of this issue and layout) and returns its file name. Put styles, fonts and pictures next to it and
+  use relative paths; the page must not need the network. Paper AI shows the layout in "Settings" and in the preview
+  switcher and prints it and saves it as PDF like its own templates. `request.PaperSize` and
+  `request.FontScalePercent` carry the user's choice.
+- **File formats.** `FileFormats` lists them (name and extension, for example `.docx`); `ExportAsync(issue, request)`
+  writes one file into `request.OutputDirectory` and returns its name. Paper AI moves it where the user wants it, under
+  the name configured on "Schedule and output" and with the format's extension. Formats appear under "Save as" on the
+  "Issues" screen and as "Save as …" on "Schedule and output" (after every collection, each into its folder).
+
+`IssueDocument` holds the issue in plain text: escape it yourself for HTML or XML. Paragraphs of a note are separated
+by blank lines; `Lead` is the top story and `Rubrics` hold the other notes, the most important first. Layout and format
+ids are stored in the settings as `<plugin id>:<id>`, so keep them stable. An exception or a file outside the given
+folder counts as a failure and is shown to the user like a broken template.

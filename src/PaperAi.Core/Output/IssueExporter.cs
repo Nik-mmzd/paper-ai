@@ -15,7 +15,8 @@ public sealed class IssueExporter(
     ISettingsStore settings,
     IAppPaths paths,
     TimeProvider time,
-    IIssuePrinter? printer = null)
+    IIssuePrinter? printer = null,
+    IssueLayouts? layouts = null)
 {
     /// <summary>Whether PDF can be produced here (not in the web mode).</summary>
     public bool CanSavePdf => printer is not null;
@@ -74,6 +75,21 @@ public sealed class IssueExporter(
         await File.WriteAllTextAsync(target, text, ct);
         await issues.SetOutputPathsAsync(issueId, null, target, ct);
         return target;
+    }
+
+    /// <summary>
+    /// Saves the issue in a file format of a presentation plugin, into the folder configured for that format (or the
+    /// default output folder), and returns the path.
+    /// </summary>
+    public async Task<string> SaveFormatAsync(long issueId, string formatId, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(layouts);
+        var s = settings.Get();
+        var issue = await LoadAsync(issueId, ct);
+        var configured = s.Output.Formats.FirstOrDefault(f => string.Equals(f.Id, formatId, StringComparison.OrdinalIgnoreCase));
+        var folder = OutputFiles.ResolveFolder(configured?.Folder ?? "", paths);
+        return await layouts.ExportAsync(issue, issueId, formatId, folder,
+            OutputFiles.BuildName(s.Output.FileNameTemplate, issue, issueId, time), s.Issue, ct);
     }
 
     private async Task<IssueData> LoadAsync(long issueId, CancellationToken ct) =>

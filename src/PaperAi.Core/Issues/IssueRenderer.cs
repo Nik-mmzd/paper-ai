@@ -28,12 +28,16 @@ public sealed class IssueRenderer : IIssueRenderer
     private readonly SemaphoreSlim _fileLock = new(1, 1);
 
     /// <summary>Creates a renderer.</summary>
-    public IssueRenderer(IAppPaths paths, TemplateCatalog catalog, TimeProvider time, ILogger<IssueRenderer> logger)
+    private readonly IssueLayouts? _layouts;
+
+    public IssueRenderer(IAppPaths paths, TemplateCatalog catalog, TimeProvider time, ILogger<IssueRenderer> logger,
+        IssueLayouts? layouts = null)
     {
         _paths = paths;
         _catalog = catalog;
         _time = time;
         _logger = logger;
+        _layouts = layouts;
     }
 
     /// <inheritdoc />
@@ -48,6 +52,21 @@ public sealed class IssueRenderer : IIssueRenderer
     public async Task<string> RenderHtmlFileAsync(
         IssueData issue, long issueId, string templateId, IssueSettings layout, CancellationToken ct)
     {
+        if (IssueLayouts.IsPluginLayout(templateId))
+        {
+            if (_layouts is null)
+                throw new TemplateNotFoundException(templateId, $"Layout {templateId} needs plugins, which are not available here.");
+            await _fileLock.WaitAsync(ct);
+            try
+            {
+                return await _layouts.RenderAsync(issue, issueId, templateId, layout, ct);
+            }
+            finally
+            {
+                _fileLock.Release();
+            }
+        }
+
         var template = _catalog.Get(templateId);
         if (template.Format != TemplateFormat.Html)
             throw new InvalidOperationException($"Template '{template.Id}' produces {template.Format}, not HTML.");

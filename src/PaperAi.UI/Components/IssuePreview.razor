@@ -1,7 +1,7 @@
 @* The selected issue: template switcher, PDF and Markdown actions, and the rendered page. *@
 @implements IDisposable
 @inject IssueExporter Exporter
-@inject TemplateCatalog Templates
+@inject IssueLayouts Layouts
 @inject ISettingsStore SettingsStore
 @inject IServiceProvider Services
 @inject ILogger<IssuePreview> Logger
@@ -51,6 +51,27 @@
           <Icon Name="download" />@L["Preview_SaveMarkdown"]
         }
       </button>
+      @if (_formats.Count > 0)
+      {
+        <div class="input-row export-row">
+          <select aria-label="@L["Preview_ExportFormat"]" disabled="@(_busy is not null)" @bind="_formatId">
+            @foreach (var format in _formats)
+            {
+              <option value="@format.Id">@format.Name.Get(Lang.Culture) (@format.Extension)</option>
+            }
+          </select>
+          <button type="button" class="btn" disabled="@(_busy is not null)" @onclick="ExportAsync">
+            @if (_busy == Busy.Export)
+            {
+              <span class="spinner" aria-hidden="true"></span>@L["Preview_Exporting"]
+            }
+            else
+            {
+              <Icon Name="download" />@L["Preview_Export"]
+            }
+          </button>
+        </div>
+      }
     </div>
   </div>
 
@@ -84,11 +105,15 @@
     {
         Pdf,
         Markdown,
+        Export,
     }
+
+    private IReadOnlyList<FileFormatChoice> _formats = [];
+    private string _formatId = "";
 
     private IShellLauncher? _shell;
     private IIssuePreviewHost? _previewHost;
-    private IReadOnlyList<TemplateInfo> _templates = [];
+    private IReadOnlyList<PageLayout> _templates = [];
     private string _templateId = "";
     private long _shownIssueId = -1;
     private string? _url;
@@ -106,13 +131,15 @@
     [Parameter] public EventCallback OnFilesChanged { get; set; }
 
     /// <inheritdoc />
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
         _shell = Services.GetService<IShellLauncher>();
         _previewHost = Services.GetService<IIssuePreviewHost>();
         try
         {
-            _templates = Templates.List().Where(t => t.Format == TemplateFormat.Html).ToList();
+            _templates = await Layouts.ListAsync(CancellationToken.None);
+            _formats = await Layouts.ListFileFormatsAsync(CancellationToken.None);
+            _formatId = _formats.FirstOrDefault()?.Id ?? "";
         }
         catch (Exception e)
         {
@@ -222,6 +249,28 @@
         {
             Logger.LogError(e, "Could not save Markdown of issue {IssueId}", Issue.Id);
             _actionMessage = UiMessage.FromException(L["Preview_MarkdownFailed"], e);
+        }
+        finally
+        {
+            _busy = null;
+        }
+    }
+
+    private async Task ExportAsync()
+    {
+        _busy = Busy.Export;
+        _actionMessage = null;
+        try
+        {
+            var path = await Exporter.SaveFormatAsync(Issue.Id, _formatId, CancellationToken.None);
+            _actionMessage = new UiMessage(NoticeKind.Success, L["Preview_Exported", Path.GetFileName(path)], path);
+            if (_shell is not null && Path.GetDirectoryName(path) is { } folder)
+                _shell.OpenFolder(folder);
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Could not export issue {IssueId} as {Format}", Issue.Id, _formatId);
+            _actionMessage = UiMessage.FromException(L["Preview_ExportFailed"], e);
         }
         finally
         {

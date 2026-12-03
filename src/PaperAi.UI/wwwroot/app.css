@@ -728,3 +728,6 @@ input[type="checkbox"], input[type="radio"] { width: 16px; height: 16px; margin:
 .update-link .icon { width: 16px; height: 16px; flex: none; }
 .badge-update { border-color: var(--success-border); color: var(--success); text-decoration: none; }
 .about-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin: 0 0 12px; }
+
+.export-row { flex: none; gap: 6px; }
+.export-row select { width: auto; }

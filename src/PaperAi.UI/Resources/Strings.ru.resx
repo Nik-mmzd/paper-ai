@@ -1359,4 +1359,28 @@
   <data name="PluginsPage_KindArticle" xml:space="preserve">
     <value>Статьи</value>
   </data>
+  <data name="PluginsPage_KindPresentation" xml:space="preserve">
+    <value>Оформление</value>
+  </data>
+  <data name="Preview_ExportFormat" xml:space="preserve">
+    <value>Формат для сохранения</value>
+  </data>
+  <data name="Preview_Export" xml:space="preserve">
+    <value>Сохранить как</value>
+  </data>
+  <data name="Preview_Exporting" xml:space="preserve">
+    <value>Сохраняю…</value>
+  </data>
+  <data name="Preview_Exported" xml:space="preserve">
+    <value>Сохранено: {0}.</value>
+  </data>
+  <data name="Preview_ExportFailed" xml:space="preserve">
+    <value>Не удалось сохранить выпуск в этом формате.</value>
+  </data>
+  <data name="SchedulePage_FormatEnabled" xml:space="preserve">
+    <value>Сохранять как {0} ({1})</value>
+  </data>
+  <data name="Output_formats" xml:space="preserve">
+    <value>другие форматы</value>
+  </data>
 </root>

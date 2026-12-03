@@ -34,7 +34,7 @@ public sealed record PluginProblem(string Folder, string Message);
 /// Loads plugins from folders. Each plugin lives in <c>plugins\&lt;name&gt;\</c> with its dependencies and is
 /// loaded into its own <see cref="AssemblyLoadContext"/>; only the contract assembly is shared with the core. The
 /// main assembly is named in <c>plugin.json</c> (<c>{"assembly": "My.Plugin.dll"}</c>) or is <c>&lt;name&gt;.dll</c>.
-/// Every public non-abstract <see cref="ISourcePlugin"/> or <see cref="IArticlePlugin"/> with a parameterless
+/// Every public non-abstract <see cref="IPlugin"/> (source, article or presentation plugin) with a parameterless
 /// constructor is created.
 /// </summary>
 public static class PluginLoader

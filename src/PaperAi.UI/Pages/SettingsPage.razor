@@ -1,6 +1,6 @@
 @page "/settings"
 @inject ISettingsStore SettingsStore
-@inject TemplateCatalog Templates
+@inject IssueLayouts Layouts
 @inject NavigationManager Navigation
 @inject IAppPaths Paths
 @inject IServiceProvider Services
@@ -160,7 +160,7 @@
     private static readonly string[] PaperSizes = ["A4", "A5", "Letter"];
     private static readonly int[] FontScales = [90, 100, 115, 130];
 
-    private IReadOnlyList<TemplateInfo> _templates = [];
+    private IReadOnlyList<PageLayout> _templates = [];
     private string _uiLanguage = "";
     private string _appliedUiLanguage = "";
     private string _template = "";
@@ -183,13 +183,13 @@
     private bool IsDirty => _loaded && Snapshot() != _savedSnapshot;
 
     /// <inheritdoc />
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
         _shell = Services.GetService<IShellLauncher>();
         Updates.Changed += OnUpdatesChanged;
         try
         {
-            _templates = Templates.List().Where(t => t.Format == TemplateFormat.Html).ToList();
+            _templates = await Layouts.ListAsync(CancellationToken.None);
             Load();
         }
         catch (Exception e)

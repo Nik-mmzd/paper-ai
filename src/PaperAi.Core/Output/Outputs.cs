@@ -116,6 +116,7 @@ public static class OutputIds
     public const string Pdf = "pdf";
     public const string Markdown = "markdown";
     public const string Print = "print";
+    public const string Formats = "formats";
 }
 
 /// <summary>PDF into a folder; needs an <see cref="IIssuePrinter"/>.</summary>
@@ -159,6 +160,37 @@ public sealed class MarkdownFolderOutput(IIssueRenderer renderer, IAppPaths path
 /// Printing on paper. Works only for runs that nobody watches: the built-in schedule and <c>--run</c>, which
 /// external schedulers start. "Collect now" in the window never prints by itself.
 /// </summary>
+/// <summary>Files in the formats of presentation plugins, each into its folder.</summary>
+public sealed class PluginFormatsOutput(IssueLayouts layouts, IAppPaths paths, TimeProvider time) : IIssueOutput
+{
+    public string Id => OutputIds.Formats;
+
+    public bool IsEnabled(AppSettings settings, RunTrigger trigger) => settings.Output.Formats.Any(f => f.Enabled);
+
+    /// <summary>Writes every enabled format; one that fails does not stop the others. Returns the first file.</summary>
+    public async Task<string> WriteAsync(long issueId, IssueData issue, AppSettings settings, CancellationToken ct)
+    {
+        var written = new List<string>();
+        var errors = new List<string>();
+        var name = OutputFiles.BuildName(settings.Output.FileNameTemplate, issue, issueId, time);
+        foreach (var format in settings.Output.Formats.Where(f => f.Enabled))
+        {
+            try
+            {
+                written.Add(await layouts.ExportAsync(issue, issueId, format.Id, OutputFiles.ResolveFolder(format.Folder, paths), name, settings.Issue, ct));
+            }
+            catch (Exception e) when (e is not OperationCanceledException || !ct.IsCancellationRequested)
+            {
+                errors.Add($"{format.Id}: {e.Message}");
+            }
+        }
+
+        if (errors.Count > 0)
+            throw new InvalidOperationException(string.Join("; ", errors));
+        return written.FirstOrDefault() ?? "";
+    }
+}
+
 public sealed class PrinterOutput(IIssueRenderer renderer, IIssuePrinter printer) : IIssueOutput
 {
     public string Id => OutputIds.Print;

@@ -210,6 +210,7 @@ public class FullTextFetcherTests
     {
         public IReadOnlyList<ISourcePlugin> Plugins => [];
         public IReadOnlyList<IArticlePlugin> ArticlePlugins => articles;
+        public IReadOnlyList<IPresentationPlugin> PresentationPlugins => [];
         public IReadOnlyList<PluginEntry> Entries => articles.Select(a => new PluginEntry(a, PluginOrigin.User, null)).ToList();
         public IReadOnlyList<PluginProblem> Problems => [];
         public ISourcePlugin? Find(string pluginId) => null;
