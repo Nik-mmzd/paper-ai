@@ -32,7 +32,7 @@
       else if (!_hasModel)
       {
         <p>@L["Issues_EmptyNoModel"]</p>
-        <a class="btn btn-primary" href="model"><Icon Name="model" />@L["Issues_EmptyModelLink"]</a>
+        <a class="btn btn-primary" href="settings#models"><Icon Name="model" />@L["Issues_EmptyModelLink"]</a>
       }
       else
       {
@@ -85,8 +85,7 @@
             if (_issues.Count == 0)
             {
                 _hasSources = (await SourceStore.ListAsync(CancellationToken.None)).Count > 0;
-                var cheap = SettingsStore.Get().Model.Cheap;
-                _hasModel = !string.IsNullOrWhiteSpace(cheap.BaseUrl) && !string.IsNullOrWhiteSpace(cheap.Model);
+                _hasModel = SettingsStore.Get().Model.IsModelSetUp;
             }
 
             _loadError = null;

@@ -1,48 +1,25 @@
-@page "/model"
+@page "/content"
 @inject ISettingsStore SettingsStore
-@inject ISecretStore Secrets
-@inject RunRepository RunLog
-@inject TimeProvider Time
-@inject ILogger<ModelPage> Logger
+@inject IssueLayouts Layouts
+@inject ILogger<ContentPage> Logger
 
 <div class="page page-narrow">
   <header class="page-header">
-    <h1>@L["ModelPage_Title"]</h1>
+    <h1>@L["ContentPage_Title"]</h1>
   </header>
-  <p class="page-intro">@L["ModelPage_Intro"]</p>
+  <p class="page-intro">@L["ContentPage_Intro"] <a href="settings#models">@L["ContentPage_ModelsLink"]</a></p>
 
   @if (_loadError is not null)
   {
     <Notice Kind="_loadError.Kind" Text="@_loadError.Text" Detail="@_loadError.Detail" />
   }
-  else if (_cheap is null || _strong is null)
+  else if (!_loaded)
   {
     <div class="preview-loading"><span class="spinner" aria-hidden="true"></span>@L["Common_Loading"]</div>
   }
   else
   {
     <form @onsubmit="SaveAsync" @onsubmit:preventDefault="true">
-      <section class="card">
-        <h2 class="card-title">@L["ModelPage_CheapTitle"]</h2>
-        <p class="card-help">@L["ModelPage_CheapHelp"]</p>
-        <ModelProfileEditor @ref="_cheapEditor" Draft="_cheap" IdPrefix="cheap" Disabled="_saving" OnChanged="MarkChanged" />
-      </section>
-
-      <section class="card">
-        <h2 class="card-title">@L["ModelPage_StrongTitle"]</h2>
-        <p class="card-help">@L["ModelPage_StrongHelp"]</p>
-        <div class="field">
-          <label class="check">
-            <input type="checkbox" @bind="_strongSame" @bind:after="MarkChanged" disabled="@_saving" />
-            <span>@L["ModelPage_StrongSame"]</span>
-          </label>
-        </div>
-        @if (!_strongSame)
-        {
-          <ModelProfileEditor @ref="_strongEditor" Draft="_strong" IdPrefix="strong" Disabled="_saving" OnChanged="MarkChanged" />
-        }
-      </section>
-
       <section class="card">
         <h2 class="card-title">@L["ModelPage_ContentTitle"]</h2>
         <Field Label="@L["ModelPage_IssueLanguage"]" For="issue-language" Help="@L["ModelPage_IssueLanguageHelp"]">
@@ -76,7 +53,7 @@
           @if (notDefault.HasFlag(LanguageParts.Rubrics))
           {
             <div class="field-actions">
-              <button type="button" class="link-button" disabled="@_saving" @onclick="() => ReplaceParts(LanguageParts.Rubrics)">@UseDefaultsText(_issueLanguage)</button>
+              <button type="button" class="link-button" disabled="@_saving" @onclick="() => ReplaceParts(LanguageParts.Rubrics)">@UseDefaultsText()</button>
             </div>
           }
         </Field>
@@ -85,10 +62,70 @@
           @if (notDefault.HasFlag(LanguageParts.Instructions))
           {
             <div class="field-actions">
-              <button type="button" class="link-button" disabled="@_saving" @onclick="() => ReplaceParts(LanguageParts.Instructions)">@UseDefaultsText(_issueLanguage)</button>
+              <button type="button" class="link-button" disabled="@_saving" @onclick="() => ReplaceParts(LanguageParts.Instructions)">@UseDefaultsText()</button>
             </div>
           }
         </Field>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">@L["SettingsPage_LookTitle"]</h2>
+        <div class="form-grid">
+          <Field Label="@L["SettingsPage_Template"]" For="template">
+            <select id="template" disabled="@_saving" @bind="_template" @bind:after="MarkChanged">
+              @foreach (var template in _templates)
+              {
+                <option value="@template.Id">@template.Name.Get(Lang.Culture)</option>
+              }
+              @if (!_templates.Any(t => string.Equals(t.Id, _template, StringComparison.OrdinalIgnoreCase)))
+              {
+                <option value="@_template">@_template</option>
+              }
+            </select>
+          </Field>
+          <Field Label="@L["SettingsPage_PaperSize"]" For="paper-size">
+            <select id="paper-size" disabled="@_saving" @bind="_paperSize" @bind:after="MarkChanged">
+              @foreach (var size in PaperSizes.Append(_paperSize).Distinct(StringComparer.OrdinalIgnoreCase))
+              {
+                <option value="@size">@size</option>
+              }
+            </select>
+          </Field>
+          <Field Label="@L["SettingsPage_FontSize"]" For="font-size">
+            <select id="font-size" disabled="@_saving" @bind="_fontScale" @bind:after="MarkChanged">
+              @foreach (var scale in FontScales.Append(_fontScale).Distinct().Order())
+              {
+                <option value="@scale">@L["SettingsPage_FontSizeValue", scale]</option>
+              }
+            </select>
+          </Field>
+        </div>
+        <Field Label="@L["SettingsPage_PublicationNames"]" For="publication-names" Help="@L["SettingsPage_PublicationNamesHelp"]">
+          <textarea id="publication-names" rows="5" disabled="@_saving" @bind="_publicationNames" @bind:event="oninput" @bind:after="OnNamesChanged"></textarea>
+          @if (notDefault.HasFlag(LanguageParts.PublicationNames))
+          {
+            <div class="field-actions">
+              <button type="button" class="link-button" disabled="@_saving" @onclick="() => ReplaceParts(LanguageParts.PublicationNames)">@UseDefaultsText()</button>
+            </div>
+          }
+        </Field>
+        <div class="field" role="radiogroup" aria-label="@L["SettingsPage_NameMode"]">
+          <label class="radio">
+            <input type="radio" name="name-mode" checked="@(!_fixedName)" disabled="@_saving" @onchange="() => SetNameMode(false)" />
+            <span>@L["SettingsPage_NameEachIssue"]</span>
+          </label>
+          <label class="radio">
+            <input type="radio" name="name-mode" checked="@_fixedName" disabled="@_saving" @onchange="() => SetNameMode(true)" />
+            <span>@L["SettingsPage_NameFixed"]</span>
+          </label>
+          @if (_fixedName && _fixedPublication.Length > 0)
+          {
+            <div class="field-help check-help">
+              @L["SettingsPage_NameCurrent", _fixedPublication]
+              <button type="button" class="link-button" disabled="@_saving" @onclick="PickAnotherName">@L["SettingsPage_NamePickAnother"]</button>
+            </div>
+          }
+        </div>
       </section>
 
       <section class="card">
@@ -105,8 +142,6 @@
                        @bind-Value="_issueNews" @bind-Value:after="MarkChanged" Disabled="_saving" />
           <NumberField Id="limit-text" Label="@L["Limit_TextChars"]" Help="@L["Limit_TextCharsHelp"]" Min="200" Max="200000"
                        @bind-Value="_textChars" @bind-Value:after="MarkChanged" Disabled="_saving" />
-          <NumberField Id="limit-parallel" Label="@L["Limit_Parallel"]" Help="@L["Limit_ParallelHelp"]" Min="1" Max="64"
-                       @bind-Value="_parallel" @bind-Value:after="MarkChanged" Disabled="_saving" />
           <NumberField Id="limit-lookback" Label="@L["Limit_Lookback"]" Help="@L["Limit_LookbackHelp"]" Min="1" Max="8760"
                        @bind-Value="_lookback" @bind-Value:after="MarkChanged" Disabled="_saving" />
           <NumberField Id="limit-thread" Label="@L["Limit_ThreadDepth"]" Help="@L["Limit_ThreadDepthHelp"]" Min="0" Max="20"
@@ -116,81 +151,76 @@
         </div>
       </section>
 
-      <section class="card">
-        <h2 class="card-title">@L["ModelPage_CostsTitle"]</h2>
-        <p class="usage-line">@(_spent30 is { Tokens: > 0 } ? L["ModelPage_Spent30", Fmt.Usage(L, _spent30)] : L["ModelPage_SpentNone"])</p>
-        <div class="limits-grid">
-          <MoneyField Id="limit-cost-run" Label="@L["ModelPage_MaxPerRun"]" @bind-Value="_maxPerRun" @bind-Value:after="MarkChanged" Disabled="_saving" />
-          <MoneyField Id="limit-cost-month" Label="@L["ModelPage_MaxPer30Days"]" @bind-Value="_maxPer30" @bind-Value:after="MarkChanged" Disabled="_saving" />
-        </div>
-        <p class="field-help">@L["ModelPage_CostLimitsHelp"]</p>
-      </section>
-
       <SaveBar Saving="_saving" Dirty="IsDirty" Message="_saveMessage" OnDismiss="() => _saveMessage = null" />
     </form>
   }
 </div>
 
 @code {
-    private ModelProfileDraft? _cheap;
-    private ModelProfileDraft? _strong;
-    private ModelProfileEditor? _cheapEditor;
-    private ModelProfileEditor? _strongEditor;
-    private bool _strongSame;
+    private static readonly string[] PaperSizes = ["A4", "A5", "Letter"];
+    private static readonly int[] FontScales = [90, 100, 115, 130];
+
+    private IReadOnlyList<PageLayout> _templates = [];
     private string _issueLanguage = "en";
     private string _rubrics = "";
     private string _instructions = "";
-    private List<string> _publicationNames = [];
-    private List<string> _loadedPublicationNames = [];
     private LanguageParts _languageNotice;
+    private string _template = "";
+    private string _paperSize = "A4";
+    private int _fontScale = 100;
+    private string _publicationNames = "";
+    private bool _fixedName;
+    private string _fixedPublication = "";
     private int _perSource;
     private int _perRun;
     private int _issuePerSource;
     private int _issueNews;
     private int _textChars;
-    private int _parallel;
     private int _lookback;
     private int _threadDepth;
     private int _memoryDays;
-    private decimal? _maxPerRun;
-    private decimal? _maxPer30;
-    private UsageTotals? _spent30;
     private string _savedSnapshot = "";
     private string? _rubricsError;
+    private bool _loaded;
     private bool _saving;
     private UiMessage? _saveMessage;
     private UiMessage? _loadError;
 
-    private bool IsDirty => _cheap is not null && Snapshot() != _savedSnapshot;
+    private bool IsDirty => _loaded && Snapshot() != _savedSnapshot;
 
     /// <inheritdoc />
     protected override async Task OnInitializedAsync()
     {
         try
         {
-            await LoadAsync();
+            _templates = await Layouts.ListAsync(CancellationToken.None);
+            Load();
         }
         catch (Exception e)
         {
-            Logger.LogError(e, "Could not load the model settings");
+            Logger.LogError(e, "Could not load the content settings");
             _loadError = UiMessage.FromException(L["Settings_LoadFailed"], e);
+        }
+        finally
+        {
+            _loaded = true;
         }
     }
 
-    private async Task LoadAsync()
+    private void Load()
     {
         var s = SettingsStore.Get();
         var m = s.Model;
-        _cheap = new ModelProfileDraft(ModelSettings.CheapProfileName, m.Cheap, await HasKeyAsync(ModelSettings.CheapProfileName));
-        _strong = new ModelProfileDraft(ModelSettings.StrongProfileName, m.Strong, await HasKeyAsync(ModelSettings.StrongProfileName));
-        _strongSame = m.StrongSameAsCheap;
         _issueLanguage = m.IssueLanguage;
         _rubrics = TextLines.Join(m.Rubrics);
         _instructions = m.EditorialInstructions;
-        _publicationNames = s.Issue.PublicationNames.ToList();
-        _loadedPublicationNames = _publicationNames.ToList();
         _languageNotice = LanguageParts.None;
-        _parallel = m.MaxParallelRequests;
+        _template = s.Issue.Template;
+        _paperSize = s.Issue.PaperSize;
+        _fontScale = s.Issue.FontScalePercent;
+        _publicationNames = TextLines.Join(s.Issue.PublicationNames);
+        _fixedName = s.Issue.PublicationNameMode == PublicationNameMode.Fixed;
+        _fixedPublication = s.Issue.FixedPublicationName;
         var c = s.Collection;
         _perSource = c.MaxItemsPerSource;
         _perRun = c.MaxItemsPerRun;
@@ -200,27 +230,14 @@
         _lookback = c.LookbackHours;
         _threadDepth = c.ThreadDepth;
         _memoryDays = c.DedupMemoryDays;
-        _maxPerRun = m.MaxCostPerRunUsd;
-        _maxPer30 = m.MaxCostPer30DaysUsd;
-        try
-        {
-            _spent30 = await RunLog.GetUsageSinceAsync(Time.GetUtcNow().AddDays(-30), CancellationToken.None);
-        }
-        catch (Exception e)
-        {
-            Logger.LogWarning(e, "Could not read the spending of the last 30 days");
-        }
         _savedSnapshot = Snapshot();
     }
-
-    private async Task<bool> HasKeyAsync(string profileName) =>
-        !string.IsNullOrEmpty(await Secrets.GetAsync(ModelSettings.ApiKeySecretName(profileName), CancellationToken.None));
 
     private void MarkChanged() => _saveMessage = null;
 
     /// <summary>
-    /// Switching the issue language also switches untouched default rubrics, instructions and publication names (the
-    /// names live on the settings screen but are saved here too); edited ones are offered for replacement.
+    /// Switching the issue language also switches untouched default rubrics, instructions and publication names;
+    /// edited ones are offered for replacement.
     /// </summary>
     private void SetIssueLanguage(string? value)
     {
@@ -233,7 +250,7 @@
         MarkChanged();
     }
 
-    private LanguageContent Content() => new(TextLines.Split(_rubrics), _instructions, _publicationNames);
+    private LanguageContent Content() => new(TextLines.Split(_rubrics), _instructions, TextLines.Split(_publicationNames));
 
     /// <summary>Puts the defaults of the issue language into the given parts and leaves the others as they are.</summary>
     private void ReplaceParts(LanguageParts parts)
@@ -243,7 +260,11 @@
         if (parts.HasFlag(LanguageParts.Instructions))
             _instructions = DefaultContent.EditorialInstructions(_issueLanguage);
         if (parts.HasFlag(LanguageParts.PublicationNames))
-            _publicationNames = DefaultContent.PublicationNames(_issueLanguage).ToList();
+        {
+            _publicationNames = TextLines.Join(DefaultContent.PublicationNames(_issueLanguage));
+            EnsureFixedName(force: false);
+        }
+
         _languageNotice &= ~parts;
         MarkChanged();
     }
@@ -259,17 +280,46 @@
         .Where(p => parts.HasFlag(p.Item1))
         .Select(p => L["Common_Quoted", p.Item2].Value));
 
-    private string UseDefaultsText(string language) => DefaultContent.HasOwnDefaults(language)
-        ? L["Common_UseDefaultsFor", IssueLanguages.DisplayName(language)]
+    private string UseDefaultsText() => DefaultContent.HasOwnDefaults(_issueLanguage)
+        ? L["Common_UseDefaultsFor", IssueLanguages.DisplayName(_issueLanguage)]
         : L["Common_UseEnglishDefaults"];
+
+    private void OnNamesChanged()
+    {
+        EnsureFixedName(force: false);
+        MarkChanged();
+    }
+
+    private void SetNameMode(bool fixedName)
+    {
+        _fixedName = fixedName;
+        EnsureFixedName(force: false);
+        MarkChanged();
+    }
+
+    private void PickAnotherName()
+    {
+        EnsureFixedName(force: true);
+        MarkChanged();
+    }
+
+    /// <summary>Keeps the name chosen once in the list; <paramref name="force"/> picks a different one.</summary>
+    private void EnsureFixedName(bool force)
+    {
+        var names = TextLines.Split(_publicationNames);
+        if (!_fixedName || names.Count == 0)
+            return;
+        if (!force && names.Contains(_fixedPublication))
+            return;
+        var others = names.Where(n => n != _fixedPublication).ToList();
+        _fixedPublication = others.Count > 0 ? others[Random.Shared.Next(others.Count)] : names[0];
+    }
 
     private async Task SaveAsync()
     {
         _saveMessage = null;
         _rubricsError = TextLines.Split(_rubrics).Count == 0 ? L["ModelPage_RubricsMissing"].Value : null;
-        var cheapOk = _cheapEditor?.Validate(requireModel: false) ?? true;
-        var strongOk = _strongSame || (_strongEditor?.Validate(requireModel: false) ?? true);
-        if (_rubricsError is not null || !cheapOk || !strongOk)
+        if (_rubricsError is not null)
         {
             _saveMessage = new UiMessage(NoticeKind.Warning, L["Common_FixErrors"]);
             return;
@@ -280,16 +330,15 @@
         {
             var s = SettingsStore.Get();
             var m = s.Model;
-            m.Cheap = _cheap!.ToProfile();
-            m.Strong = _strong!.ToProfile();
-            m.StrongSameAsCheap = _strongSame;
             m.IssueLanguage = _issueLanguage;
             m.Rubrics = TextLines.Split(_rubrics);
             m.EditorialInstructions = _instructions.Trim();
-            // The names belong to the settings screen; written only when a change of language replaced them here.
-            if (!_publicationNames.SequenceEqual(_loadedPublicationNames))
-                s.Issue.PublicationNames = _publicationNames.ToList();
-            m.MaxParallelRequests = _parallel;
+            s.Issue.Template = _template;
+            s.Issue.PaperSize = _paperSize;
+            s.Issue.FontScalePercent = _fontScale;
+            s.Issue.PublicationNames = TextLines.Split(_publicationNames);
+            s.Issue.PublicationNameMode = _fixedName ? PublicationNameMode.Fixed : PublicationNameMode.EachIssue;
+            s.Issue.FixedPublicationName = _fixedPublication;
             var c = s.Collection;
             c.MaxItemsPerSource = _perSource;
             c.MaxItemsPerRun = _perRun;
@@ -299,20 +348,13 @@
             c.LookbackHours = _lookback;
             c.ThreadDepth = _threadDepth;
             c.DedupMemoryDays = _memoryDays;
-            m.MaxCostPerRunUsd = _maxPerRun;
-            m.MaxCostPer30DaysUsd = _maxPer30;
             await SettingsStore.SaveAsync(s, CancellationToken.None);
-
-            await _cheap.SaveKeyAsync(Secrets, CancellationToken.None);
-            if (!_strongSame)
-                await _strong.SaveKeyAsync(Secrets, CancellationToken.None);
-
-            await LoadAsync();
+            Load();
             _saveMessage = new UiMessage(NoticeKind.Success, L["Common_Saved"]);
         }
         catch (Exception e)
         {
-            Logger.LogError(e, "Could not save the model settings");
+            Logger.LogError(e, "Could not save the content settings");
             _saveMessage = UiMessage.FromException(L["Settings_SaveFailed"], e);
         }
         finally
@@ -322,7 +364,7 @@
     }
 
     private string Snapshot() => string.Join('\u001e',
-        _cheap?.Snapshot(), _strong?.Snapshot(), _strongSame, _issueLanguage, TextLines.Join(TextLines.Split(_rubrics)), _instructions.Trim(),
-        TextLines.Join(_publicationNames),
-        _perSource, _perRun, _issuePerSource, _issueNews, _textChars, _parallel, _lookback, _threadDepth, _memoryDays, _maxPerRun, _maxPer30);
+        _issueLanguage, TextLines.Join(TextLines.Split(_rubrics)), _instructions.Trim(), _template, _paperSize, _fontScale,
+        TextLines.Join(TextLines.Split(_publicationNames)), _fixedName, _fixedPublication,
+        _perSource, _perRun, _issuePerSource, _issueNews, _textChars, _lookback, _threadDepth, _memoryDays);
 }

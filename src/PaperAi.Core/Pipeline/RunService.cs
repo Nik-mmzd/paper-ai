@@ -163,11 +163,13 @@ public sealed class RunService(
         await FetchFullTextsAsync(passing, exclusions, counters, progress, ct);
 
         // 6. Per-story analysis with the cheap model.
-        var limiter = new AdaptiveLimiter(options.MaxParallelRequests ?? settings.Model.MaxParallelRequests, time);
+        var analysisPreset = settings.Model.AnalysisPreset();
+        var compositionPreset = settings.Model.CompositionPreset();
+        var limiter = new AdaptiveLimiter(options.MaxParallelRequests ?? analysisPreset.MaxParallelRequests, time);
         var budget = await ComputeBudgetAsync(settings, ct);
         ILlmClient Limit(ILlmClient client) =>
             budget is { } b ? new BudgetedLlmClient(client, usage, b.Allowance, b.Description) : client;
-        var cheap = Limit(await llmFactory.CreateAsync(ModelSettings.CheapProfileName, settings.Model.Cheap, limiter, ct));
+        var cheap = Limit(await llmFactory.CreateAsync(analysisPreset, limiter, ct));
         var analyzer = new StoryAnalyzer(cheap, settings.Model.EditorialInstructions, settings.Model.IssueLanguage,
             settings.Model.Rubrics, settings.Collection.MaxTextChars, usage, logger);
         var (kept, llmError) = await AnalyzeAsync(passing, analyzer, sourceNames, counters, roles, progress, ct);
@@ -215,9 +217,11 @@ public sealed class RunService(
         var rubricTitles = new Dictionary<string, string>(StringComparer.Ordinal);
         if (groups.Count > 0 && llmError is null)
         {
-            var strong = settings.Model.StrongSameAsCheap
+            // Another preset gets its own limiter: its provider has its own limits.
+            var strong = compositionPreset.Id == analysisPreset.Id
                 ? cheap
-                : Limit(await llmFactory.CreateAsync(ModelSettings.StrongProfileName, settings.Model.Strong, limiter, ct));
+                : Limit(await llmFactory.CreateAsync(compositionPreset,
+                    new AdaptiveLimiter(options.MaxParallelRequests ?? compositionPreset.MaxParallelRequests, time), ct));
             var headlines = options.Mode == RunMode.SinceLastRun && settings.Collection.DedupMemoryDays > 0
                 ? await issues.GetRecentHeadlinesAsync(time.GetUtcNow().AddDays(-settings.Collection.DedupMemoryDays), ct)
                 : [];
@@ -639,8 +643,8 @@ public sealed class RunService(
         return new IssueData
         {
             PublicationName = settings.Issue.PickPublicationName(Random.Shared),
-            EditorModel = settings.Model.GetStrong().Model,
-            TriageModel = settings.Model.GetStrong().Model == settings.Model.Cheap.Model ? null : settings.Model.Cheap.Model,
+            EditorModel = settings.Model.CompositionPreset().Model,
+            TriageModel = settings.Model.CompositionPreset().Model == settings.Model.AnalysisPreset().Model ? null : settings.Model.AnalysisPreset().Model,
             Language = settings.Model.IssueLanguage,
             CreatedAt = time.GetUtcNow(),
             PeriodFrom = from,

@@ -126,6 +126,15 @@
   <data name="Common_UseEnglishDefaults" xml:space="preserve">
     <value>Взять стандартные (на английском)</value>
   </data>
+  <data name="ContentPage_Intro" xml:space="preserve">
+    <value>Язык выпуска, рубрики, указания редактору, вид выпуска и ограничения. Модели настраиваются в настройках программы:</value>
+  </data>
+  <data name="ContentPage_ModelsLink" xml:space="preserve">
+    <value>Настройки → Модели</value>
+  </data>
+  <data name="ContentPage_Title" xml:space="preserve">
+    <value>Содержание выпуска</value>
+  </data>
   <data name="Error_Page" xml:space="preserve">
     <value>На этом экране произошла ошибка. Ваши данные в порядке.</value>
   </data>
@@ -267,12 +276,6 @@
   <data name="Limit_ThreadDepthHelp" xml:space="preserve">
     <value>Сколько ответов в цепочке склеивать с исходным постом в одну новость. 0 — не склеивать.</value>
   </data>
-  <data name="ModelPage_CheapHelp" xml:space="preserve">
-    <value>Читает каждую новость, отсеивает рекламу и пишет краткий пересказ. Достаточно дешёвой или бесплатной модели.</value>
-  </data>
-  <data name="ModelPage_CheapTitle" xml:space="preserve">
-    <value>Основная модель</value>
-  </data>
   <data name="ModelPage_ContentTitle" xml:space="preserve">
     <value>Содержание выпуска</value>
   </data>
@@ -281,9 +284,6 @@
   </data>
   <data name="ModelPage_InstructionsHelp" xml:space="preserve">
     <value>Своими словами: какие новости вам интересны, что отсеивать, каким тоном и насколько подробно писать.</value>
-  </data>
-  <data name="ModelPage_Intro" xml:space="preserve">
-    <value>Paper AI с помощью языковой модели читает новости, отсеивает рекламу и пишет выпуск. Подойдёт любой сервис с API, совместимым с OpenAI, в том числе бесплатная Ollama на вашем компьютере.</value>
   </data>
   <data name="ModelPage_IssueLanguage" xml:space="preserve">
     <value>Язык выпуска</value>
@@ -312,17 +312,50 @@
   <data name="ModelPage_RubricsMissing" xml:space="preserve">
     <value>Добавьте хотя бы одну рубрику.</value>
   </data>
-  <data name="ModelPage_StrongHelp" xml:space="preserve">
-    <value>Объединяет повторы и пишет заметки выпуска. Более сильная модель пишет лучше.</value>
+  <data name="ModelPresets_Add" xml:space="preserve">
+    <value>Добавить модель</value>
   </data>
-  <data name="ModelPage_StrongSame" xml:space="preserve">
-    <value>Использовать основную модель</value>
+  <data name="ModelPresets_Analysis" xml:space="preserve">
+    <value>Модель для отбора</value>
   </data>
-  <data name="ModelPage_StrongTitle" xml:space="preserve">
+  <data name="ModelPresets_AnalysisHelp" xml:space="preserve">
+    <value>Читает каждую новость, отсеивает рекламу и пишет краткий пересказ. Достаточно дешёвой или бесплатной модели.</value>
+  </data>
+  <data name="ModelPresets_Collapse" xml:space="preserve">
+    <value>Свернуть</value>
+  </data>
+  <data name="ModelPresets_Composition" xml:space="preserve">
     <value>Модель для написания выпуска</value>
   </data>
-  <data name="ModelPage_Title" xml:space="preserve">
-    <value>Модель</value>
+  <data name="ModelPresets_CompositionHelp" xml:space="preserve">
+    <value>Объединяет повторы и пишет заметки выпуска. Более сильная модель пишет лучше.</value>
+  </data>
+  <data name="ModelPresets_Edit" xml:space="preserve">
+    <value>Изменить</value>
+  </data>
+  <data name="ModelPresets_Incomplete" xml:space="preserve">
+    <value>Укажите адрес и модель.</value>
+  </data>
+  <data name="ModelPresets_Name" xml:space="preserve">
+    <value>Название</value>
+  </data>
+  <data name="ModelPresets_NameHelp" xml:space="preserve">
+    <value>Как модель называется в списках, например anthropic-haiku. Пусто — по провайдеру и модели.</value>
+  </data>
+  <data name="ModelPresets_None" xml:space="preserve">
+    <value>Моделей пока нет.</value>
+  </data>
+  <data name="ModelPresets_Remove" xml:space="preserve">
+    <value>Удалить модель</value>
+  </data>
+  <data name="ModelPresets_RoleAnalysis" xml:space="preserve">
+    <value>отбор</value>
+  </data>
+  <data name="ModelPresets_RoleComposition" xml:space="preserve">
+    <value>написание</value>
+  </data>
+  <data name="ModelPresets_SameAsAnalysis" xml:space="preserve">
+    <value>Та же, что для отбора</value>
   </data>
   <data name="Model_Address" xml:space="preserve">
     <value>Адрес</value>
@@ -426,6 +459,9 @@
   <data name="Model_ProviderHelp" xml:space="preserve">
     <value>Где работает модель. Ollama работает на вашем компьютере, остальные — онлайн-сервисы.</value>
   </data>
+  <data name="Nav_Content" xml:space="preserve">
+    <value>Содержание</value>
+  </data>
   <data name="Nav_Exit" xml:space="preserve">
     <value>Выход</value>
   </data>
@@ -437,9 +473,6 @@
   </data>
   <data name="Nav_Label" xml:space="preserve">
     <value>Главное меню</value>
-  </data>
-  <data name="Nav_Model" xml:space="preserve">
-    <value>Модель</value>
   </data>
   <data name="Nav_Settings" xml:space="preserve">
     <value>Настройки</value>
@@ -612,11 +645,23 @@
   <data name="SettingsPage_InterfaceTitle" xml:space="preserve">
     <value>Интерфейс</value>
   </data>
+  <data name="SettingsPage_Intro" xml:space="preserve">
+    <value>Настройки программы: интерфейс, запуск, модели, данные и сеть. Что входит в выпуск и как он выглядит — на экране «Содержание».</value>
+  </data>
+  <data name="SettingsPage_LaunchTitle" xml:space="preserve">
+    <value>Запуск и трей</value>
+  </data>
   <data name="SettingsPage_LookTitle" xml:space="preserve">
     <value>Вид выпуска</value>
   </data>
   <data name="SettingsPage_MarkdownEnabled" xml:space="preserve">
     <value>Сохранять Markdown (текст с простой разметкой)</value>
+  </data>
+  <data name="SettingsPage_ModelsHelp" xml:space="preserve">
+    <value>Paper AI с помощью языковой модели читает новости, отсеивает рекламу и пишет выпуск. Подойдёт любой сервис с API, совместимым с OpenAI, в том числе бесплатная Ollama на вашем компьютере. У каждой модели здесь свой провайдер, модель и ключ; заведите несколько (например, локальную и платную) и выберите, какая отбирает новости, а какая пишет выпуск.</value>
+  </data>
+  <data name="SettingsPage_ModelsTitle" xml:space="preserve">
+    <value>Модели</value>
   </data>
   <data name="SettingsPage_OpenFolder" xml:space="preserve">
     <value>Открыть папку</value>
@@ -1147,7 +1192,7 @@
     <value>Фильтры</value>
   </data>
   <data name="FiltersPage_Intro" xml:space="preserve">
-    <value>Правила отсеивают рекламу ещё до модели, поэтому ничего не стоят. Что они пропустят, отсеет модель по вашим указаниям редактору на экране «Модель».</value>
+    <value>Правила отсеивают рекламу ещё до модели, поэтому ничего не стоят. Что они пропустят, отсеет модель по вашим указаниям редактору на экране «Содержание».</value>
   </data>
   <data name="FiltersPage_RulesTitle" xml:space="preserve">
     <value>Правила для рекламы</value>
@@ -1318,7 +1363,7 @@
     <value>Модель читает новости и пишет выпуск. Ollama работает на вашем компьютере бесплатно; OpenRouter, OpenCode и Anthropic — онлайн-сервисы, им нужен ключ. Нажмите «Проверить», чтобы убедиться, что всё работает.</value>
   </data>
   <data name="Welcome_ModelLater" xml:space="preserve">
-    <value>Отдельная модель для написания выпуска, рубрики, ограничения и лимиты расходов — на экране «Модель».</value>
+    <value>Другие модели (например, отдельная для написания выпуска) и лимиты расходов — в «Настройки» → «Модели», рубрики и ограничения — на экране «Содержание».</value>
   </data>
   <data name="Welcome_SourceTitle" xml:space="preserve">
     <value>Первый источник</value>

@@ -125,9 +125,17 @@
             _issueLanguage = s.Model.IssueLanguage;
             if (CurrentStep == 2)
             {
-                var name = ModelSettings.CheapProfileName;
-                var hasKey = !string.IsNullOrEmpty(await Secrets.GetAsync(ModelSettings.ApiKeySecretName(name), CancellationToken.None));
-                _model = new ModelProfileDraft(name, s.Model.Cheap, hasKey);
+                // The wizard sets up the analysis preset, creating the first one; a name made of the provider and
+                // the model follows them.
+                if (s.Model.FindPreset(s.Model.AnalysisPresetId) is { } preset)
+                {
+                    var hasKey = !string.IsNullOrEmpty(await Secrets.GetAsync(ModelSettings.ApiKeySecretName(preset.Id), CancellationToken.None));
+                    _model = ModelProfileDraft.FromPreset(preset, hasKey);
+                }
+                else
+                {
+                    _model = ModelProfileDraft.NewPreset();
+                }
             }
         }
         catch (Exception e)
@@ -174,7 +182,18 @@
         if (_model is null || _modelEditor is null || !_modelEditor.Validate(requireModel: true))
             return;
         var model = _model;
-        if (await SaveAsync(s => s.Model.Cheap = model.ToProfile(), () => model.SaveKeyAsync(Secrets, CancellationToken.None)))
+        var preset = model.ToPreset();
+        void Apply(AppSettings s)
+        {
+            var index = s.Model.Presets.FindIndex(p => p.Id == preset.Id);
+            if (index >= 0)
+                s.Model.Presets[index] = preset;
+            else
+                s.Model.Presets.Add(preset);
+            s.Model.AnalysisPresetId = preset.Id;
+        }
+
+        if (await SaveAsync(Apply, () => model.SaveKeyAsync(Secrets, CancellationToken.None)))
             Go(3);
     }
 

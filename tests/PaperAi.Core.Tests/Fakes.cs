@@ -35,7 +35,7 @@ public sealed class FakeLlmClient(Func<LlmRequest, string> respond) : ILlmClient
 
 public sealed class FakeLlmFactory(ILlmClient client) : ILlmClientFactory
 {
-    public Task<ILlmClient> CreateAsync(string profileName, Settings.ModelProfile profile, AdaptiveLimiter limiter, CancellationToken ct) =>
+    public Task<ILlmClient> CreateAsync(Settings.ModelPreset preset, AdaptiveLimiter limiter, CancellationToken ct) =>
         Task.FromResult(client);
 }
 

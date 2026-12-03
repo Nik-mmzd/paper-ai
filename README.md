@@ -31,7 +31,7 @@ Windows 11 and with an up-to-date Windows 10; if it is missing, Paper AI tells y
 
 There is no installer: the folder is the whole program. Paper AI keeps running in the tray when its window is closed;
 to quit, click "Exit" at the bottom of the side panel or in the tray icon's menu (or turn the tray off on the
-"Schedule and output" screen).
+"Settings" screen).
 
 ### "Windows protected your PC"
 

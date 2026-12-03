@@ -28,8 +28,9 @@ internal static class Program
           sources add <url> [--name NAME] [--plugin rss] [--set key=value]...
           sources remove <id>
           model show
-          model set [--provider ID] [--base-url URL] [--model ID] [--language ru|en]
-          models [--filter TEXT]                list models of the cheap profile's provider
+          model set [--provider ID] [--base-url URL] [--model ID] [--parallel N] [--language ru|en]
+                                                edit the analysis model preset (created when there is none)
+          models [--filter TEXT]                list models of the analysis preset's provider
           run [--period FROM TO [--selection even|important] [--multiplier X]] [--max-items N] [--parallel N]
                                                 one pass; renders the issue into <data>/out
           render <issue-id>                     re-render an issue with every template (no model calls)
@@ -56,19 +57,17 @@ internal static class Program
                 outputTemplate: "{Level:u3} {Message:lj}{NewLine}{Exception}",
                 standardErrorFromLevel: Serilog.Events.LogEventLevel.Verbose));
 
+        // Every model preset takes its key from the one environment variable.
         var keyVariable = a.Option("--api-key-env") ?? "OPENROUTER_API_KEY";
+        var keyVariables = new Dictionary<string, string>();
         var services = new ServiceCollection()
             .AddSingleton(loggerFactory)
-            .AddSingleton<ISecretStore>(new EnvironmentSecretStore(
-                new Dictionary<string, string>
-                {
-                    [ModelSettings.ApiKeySecretName(ModelSettings.CheapProfileName)] = keyVariable,
-                    [ModelSettings.ApiKeySecretName(ModelSettings.StrongProfileName)] = keyVariable,
-                },
-                new MemorySecretStore()))
+            .AddSingleton<ISecretStore>(new EnvironmentSecretStore(keyVariables, new MemorySecretStore()))
             .AddSingleton<IPlugin, RssSourcePlugin>()
             .AddPaperAiCore(paths)
             .BuildServiceProvider();
+        foreach (var preset in services.GetRequiredService<ISettingsStore>().Get().Model.Presets)
+            keyVariables[ModelSettings.ApiKeySecretName(preset.Id)] = keyVariable;
 
         using var cts = new CancellationTokenSource();
         Console.CancelKeyPress += (_, e) =>
@@ -114,7 +113,8 @@ internal static class Program
         Console.WriteLine($"Logs:            {paths.LogsDirectory}");
         Console.WriteLine($"Output folder:   {paths.DefaultOutputDirectory}");
         Console.WriteLine($"Issue language:  {s.Model.IssueLanguage}");
-        Console.WriteLine($"Cheap model:     {s.Model.Cheap.Provider} {s.Model.Cheap.BaseUrl} {s.Model.Cheap.Model}");
+        var analysis = s.Model.AnalysisPreset();
+        Console.WriteLine($"Model:           {analysis.Name} ({analysis.Provider} {analysis.BaseUrl} {analysis.Model})");
         Console.WriteLine($"API key:         {keyVariable} is {(string.IsNullOrEmpty(Environment.GetEnvironmentVariable(keyVariable)) ? "not set" : "set")}");
         Console.WriteLine($"Cached posts:    {await sp.GetRequiredService<ItemRepository>().CountAsync(ct)}");
         return 0;
@@ -170,17 +170,20 @@ internal static class Program
         var s = store.Get();
         if (a.Positional(1) == "set")
         {
-            if (a.Option("--provider") is { } provider)
+            var connection = new[] { "--provider", "--base-url", "--model", "--parallel" }.Any(o => a.Option(o) is not null);
+            var preset = s.Model.FindPreset(s.Model.AnalysisPresetId);
+            if (preset is null && connection)
             {
-                s.Model.Cheap.Provider = provider;
-                if (ProviderPresets.Find(provider) is { BaseUrl.Length: > 0 } preset)
-                    s.Model.Cheap.BaseUrl = preset.BaseUrl;
+                preset = new ModelPreset { Id = ModelPreset.NewId() };
+                s.Model.Presets.Add(preset);
+                s.Model.AnalysisPresetId = preset.Id;
             }
 
-            if (a.Option("--base-url") is { } baseUrl)
-                s.Model.Cheap.BaseUrl = baseUrl;
-            if (a.Option("--model") is { } model)
-                s.Model.Cheap.Model = model;
+            var autoName = preset is not null && (preset.Name.Length == 0 || preset.Name == ModelPreset.SuggestName(preset));
+            if (preset is not null)
+                EditPreset(preset, a);
+            if (preset is not null && autoName)
+                preset.Name = ModelPreset.SuggestName(preset);
             if (a.Option("--language") is { } language)
             {
                 s.Model.IssueLanguage = language;
@@ -191,17 +194,41 @@ internal static class Program
             await store.SaveAsync(s, ct);
         }
 
-        Console.WriteLine($"Provider: {s.Model.Cheap.Provider}\nAddress:  {s.Model.Cheap.BaseUrl}\nModel:    {s.Model.Cheap.Model}");
-        Console.WriteLine($"Strong:   {(s.Model.StrongSameAsCheap ? "same as cheap" : s.Model.Strong.Model)}");
+        foreach (var preset in s.Model.Presets)
+        {
+            var role = preset.Id == s.Model.AnalysisPresetId ? " [analysis]" : "";
+            role += preset.Id == s.Model.CompositionPreset().Id ? " [composition]" : "";
+            Console.WriteLine($"{preset.Name}{role}: {preset.Provider} {preset.BaseUrl} {preset.Model}, {preset.MaxParallelRequests} parallel");
+        }
+
+        if (s.Model.Presets.Count == 0)
+            Console.WriteLine("No model presets.");
         Console.WriteLine($"Language: {s.Model.IssueLanguage}; rubrics: {string.Join(", ", s.Model.Rubrics)}");
         return 0;
+    }
+
+    private static void EditPreset(ModelPreset preset, Args a)
+    {
+        if (a.Option("--provider") is { } provider)
+        {
+            preset.Provider = provider;
+            if (ProviderPresets.Find(provider) is { BaseUrl.Length: > 0 } known)
+                preset.BaseUrl = known.BaseUrl;
+        }
+
+        if (a.Option("--base-url") is { } baseUrl)
+            preset.BaseUrl = baseUrl;
+        if (a.Option("--model") is { } model)
+            preset.Model = model;
+        if (a.IntOption("--parallel") is { } parallel)
+            preset.MaxParallelRequests = parallel;
     }
 
     private static async Task<int> ModelsAsync(IServiceProvider sp, Args a, string keyVariable, CancellationToken ct)
     {
         var s = sp.GetRequiredService<ISettingsStore>().Get();
         var key = Environment.GetEnvironmentVariable(keyVariable);
-        var list = await sp.GetRequiredService<ILlmModelLister>().ListModelsAsync(s.Model.Cheap.BaseUrl, key, ct);
+        var list = await sp.GetRequiredService<ILlmModelLister>().ListModelsAsync(s.Model.AnalysisPreset().BaseUrl, key, ct);
         var filter = a.Option("--filter");
         foreach (var id in list.Where(id => filter is null || id.Contains(filter, StringComparison.OrdinalIgnoreCase)))
             Console.WriteLine(id);

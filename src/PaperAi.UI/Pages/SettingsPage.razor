@@ -1,6 +1,8 @@
 @page "/settings"
 @inject ISettingsStore SettingsStore
-@inject IssueLayouts Layouts
+@inject ISecretStore Secrets
+@inject RunRepository RunLog
+@inject TimeProvider Time
 @inject NavigationManager Navigation
 @inject IAppPaths Paths
 @inject IServiceProvider Services
@@ -12,6 +14,7 @@
   <header class="page-header">
     <h1>@L["SettingsPage_Title"]</h1>
   </header>
+  <p class="page-intro">@L["SettingsPage_Intro"]</p>
 
   @if (_loadError is not null)
   {
@@ -35,68 +38,45 @@
         </Field>
       </section>
 
-      <section class="card">
-        <h2 class="card-title">@L["SettingsPage_LookTitle"]</h2>
-        <div class="form-grid">
-          <Field Label="@L["SettingsPage_Template"]" For="template">
-            <select id="template" disabled="@_saving" @bind="_template" @bind:after="MarkChanged">
-              @foreach (var template in _templates)
-              {
-                <option value="@template.Id">@template.Name.Get(Lang.Culture)</option>
-              }
-              @if (!_templates.Any(t => string.Equals(t.Id, _template, StringComparison.OrdinalIgnoreCase)))
-              {
-                <option value="@_template">@_template</option>
-              }
-            </select>
-          </Field>
-          <Field Label="@L["SettingsPage_PaperSize"]" For="paper-size">
-            <select id="paper-size" disabled="@_saving" @bind="_paperSize" @bind:after="MarkChanged">
-              @foreach (var size in PaperSizes.Append(_paperSize).Distinct(StringComparer.OrdinalIgnoreCase))
-              {
-                <option value="@size">@size</option>
-              }
-            </select>
-          </Field>
-          <Field Label="@L["SettingsPage_FontSize"]" For="font-size">
-            <select id="font-size" disabled="@_saving" @bind="_fontScale" @bind:after="MarkChanged">
-              @foreach (var scale in FontScales.Append(_fontScale).Distinct().Order())
-              {
-                <option value="@scale">@L["SettingsPage_FontSizeValue", scale]</option>
-              }
-            </select>
-          </Field>
-        </div>
-        <Field Label="@L["SettingsPage_PublicationNames"]" For="publication-names" Help="@L["SettingsPage_PublicationNamesHelp"]">
-          <textarea id="publication-names" rows="5" disabled="@_saving" @bind="_publicationNames" @bind:event="oninput" @bind:after="OnNamesChanged"></textarea>
-          @if (!TextLines.SameLines(_publicationNames, DefaultContent.PublicationNames(_issueLanguage)))
+      @if (_autostart is not null || _hasWindow)
+      {
+        <section class="card">
+          <h2 class="card-title">@L["SettingsPage_LaunchTitle"]</h2>
+          @if (_autostart is not null)
           {
-            <div class="field-actions">
-              <button type="button" class="link-button" disabled="@_saving" @onclick="UseDefaultNames">
-                @(DefaultContent.HasOwnDefaults(_issueLanguage)
-                    ? L["Common_UseDefaultsFor", IssueLanguages.DisplayName(_issueLanguage)]
-                    : L["Common_UseEnglishDefaults"])
-              </button>
+            <div class="field">
+              <label class="check">
+                <input type="checkbox" @bind="_autostartOn" @bind:after="MarkChanged" disabled="@_saving" />
+                <span>@L["SchedulePage_Autostart"]</span>
+              </label>
+              <div class="field-help check-help">@(_closeToTray ? L["SchedulePage_AutostartHelp"] : L["SchedulePage_AutostartHelpNoTray"])</div>
             </div>
           }
-        </Field>
-        <div class="field" role="radiogroup" aria-label="@L["SettingsPage_NameMode"]">
-          <label class="radio">
-            <input type="radio" name="name-mode" checked="@(!_fixedName)" disabled="@_saving" @onchange="() => SetNameMode(false)" />
-            <span>@L["SettingsPage_NameEachIssue"]</span>
-          </label>
-          <label class="radio">
-            <input type="radio" name="name-mode" checked="@_fixedName" disabled="@_saving" @onchange="() => SetNameMode(true)" />
-            <span>@L["SettingsPage_NameFixed"]</span>
-          </label>
-          @if (_fixedName && _fixedPublication.Length > 0)
+          @if (_hasWindow)
           {
-            <div class="field-help check-help">
-              @L["SettingsPage_NameCurrent", _fixedPublication]
-              <button type="button" class="link-button" disabled="@_saving" @onclick="PickAnotherName">@L["SettingsPage_NamePickAnother"]</button>
+            <div class="field">
+              <label class="check">
+                <input type="checkbox" @bind="_closeToTray" @bind:after="MarkChanged" disabled="@_saving" />
+                <span>@L["SchedulePage_CloseToTray"]</span>
+              </label>
+              <div class="field-help check-help">@(_closeToTray ? L["SchedulePage_CloseToTrayOn"] : L["SchedulePage_CloseToTrayOff"])</div>
             </div>
           }
+        </section>
+      }
+
+      <section class="card" id="models">
+        <h2 class="card-title" tabindex="-1" @ref="_modelsHeading">@L["SettingsPage_ModelsTitle"]</h2>
+        <p class="card-help">@L["SettingsPage_ModelsHelp"]</p>
+        <ModelPresetsEditor @ref="_presetsEditor" Drafts="_presets" @bind-AnalysisId="_analysisId" @bind-CompositionId="_compositionId"
+                            Disabled="_saving" OnChanged="MarkChanged" />
+        <h3 class="card-subtitle">@L["ModelPage_CostsTitle"]</h3>
+        <p class="usage-line">@(_spent30 is { Tokens: > 0 } ? L["ModelPage_Spent30", Fmt.Usage(L, _spent30)] : L["ModelPage_SpentNone"])</p>
+        <div class="limits-grid">
+          <MoneyField Id="limit-cost-run" Label="@L["ModelPage_MaxPerRun"]" @bind-Value="_maxPerRun" @bind-Value:after="MarkChanged" Disabled="_saving" />
+          <MoneyField Id="limit-cost-month" Label="@L["ModelPage_MaxPer30Days"]" @bind-Value="_maxPer30" @bind-Value:after="MarkChanged" Disabled="_saving" />
         </div>
+        <p class="field-help">@L["ModelPage_CostLimitsHelp"]</p>
       </section>
 
       <section class="card">
@@ -184,19 +164,23 @@
 </div>
 
 @code {
-    private static readonly string[] PaperSizes = ["A4", "A5", "Letter"];
-    private static readonly int[] FontScales = [90, 100, 115, 130];
-
-    private IReadOnlyList<PageLayout> _templates = [];
     private string _uiLanguage = "";
     private string _appliedUiLanguage = "";
-    private string _template = "";
-    private string _paperSize = "A4";
-    private int _fontScale = 100;
-    private string _publicationNames = "";
-    private string _issueLanguage = "en";
-    private bool _fixedName;
-    private string _fixedPublication = "";
+    private IAutostart? _autostart;
+    private bool _autostartOn;
+    private bool _autostartWas;
+    private bool _hasWindow;
+    private bool _closeToTray = true;
+    private ModelPresetsEditor? _presetsEditor;
+    private ElementReference _modelsHeading;
+    private bool _scrolledToModels;
+    private List<ModelProfileDraft> _presets = [];
+    private List<string> _storedPresetIds = [];
+    private string _analysisId = "";
+    private string _compositionId = "";
+    private decimal? _maxPerRun;
+    private decimal? _maxPer30;
+    private UsageTotals? _spent30;
     private int _cacheDays = 30;
     private bool _checkUpdates = true;
     private string _userAgent = "";
@@ -216,11 +200,12 @@
     protected override async Task OnInitializedAsync()
     {
         _shell = Services.GetService<IShellLauncher>();
+        _autostart = Services.GetService<IAutostart>();
+        _hasWindow = Services.GetService<IAppWindow>() is not null;
         Updates.Changed += OnUpdatesChanged;
         try
         {
-            _templates = await Layouts.ListAsync(CancellationToken.None);
-            Load();
+            await LoadAsync();
         }
         catch (Exception e)
         {
@@ -233,17 +218,45 @@
         }
     }
 
-    private void Load()
+    private async Task LoadAsync()
     {
         var s = SettingsStore.Get();
         _uiLanguage = _appliedUiLanguage = s.General.UiLanguage;
-        _template = s.Issue.Template;
-        _paperSize = s.Issue.PaperSize;
-        _fontScale = s.Issue.FontScalePercent;
-        _publicationNames = TextLines.Join(s.Issue.PublicationNames);
-        _issueLanguage = s.Model.IssueLanguage;
-        _fixedName = s.Issue.PublicationNameMode == PublicationNameMode.Fixed;
-        _fixedPublication = s.Issue.FixedPublicationName;
+        _closeToTray = s.General.CloseToTray;
+        if (_autostart is not null)
+        {
+            try
+            {
+                _autostartOn = _autostartWas = _autostart.IsEnabled();
+            }
+            catch (Exception e)
+            {
+                Logger.LogWarning(e, "Could not read the autostart state");
+            }
+        }
+
+        var m = s.Model;
+        _presets = [];
+        foreach (var preset in m.Presets)
+        {
+            var hasKey = !string.IsNullOrEmpty(await Secrets.GetAsync(ModelSettings.ApiKeySecretName(preset.Id), CancellationToken.None));
+            _presets.Add(ModelProfileDraft.FromPreset(preset, hasKey));
+        }
+
+        _storedPresetIds = m.Presets.Select(p => p.Id).ToList();
+        _analysisId = m.AnalysisPresetId;
+        _compositionId = m.CompositionPresetId;
+        _maxPerRun = m.MaxCostPerRunUsd;
+        _maxPer30 = m.MaxCostPer30DaysUsd;
+        try
+        {
+            _spent30 = await RunLog.GetUsageSinceAsync(Time.GetUtcNow().AddDays(-30), CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Could not read the spending of the last 30 days");
+        }
+
         _cacheDays = s.General.CacheTtlDays;
         _checkUpdates = s.General.CheckForUpdates;
         _userAgent = s.General.UserAgent;
@@ -255,21 +268,51 @@
     private async Task SaveAsync()
     {
         _saveMessage = null;
+        if (_presetsEditor?.Validate() == false)
+        {
+            _saveMessage = new UiMessage(NoticeKind.Warning, L["Common_FixErrors"]);
+            return;
+        }
+
         _saving = true;
         try
         {
             var s = SettingsStore.Get();
             s.General.UiLanguage = _uiLanguage;
-            s.Issue.Template = _template;
-            s.Issue.PaperSize = _paperSize;
-            s.Issue.FontScalePercent = _fontScale;
-            s.Issue.PublicationNames = TextLines.Split(_publicationNames);
-            s.Issue.PublicationNameMode = _fixedName ? PublicationNameMode.Fixed : PublicationNameMode.EachIssue;
-            s.Issue.FixedPublicationName = _fixedPublication;
+            s.General.CloseToTray = _closeToTray;
+            var m = s.Model;
+            // Presets added elsewhere since this page was loaded (another tab of the web mode) stay.
+            var addedElsewhere = m.Presets.Where(p => !_storedPresetIds.Contains(p.Id) && _presets.All(d => d.ProfileName != p.Id));
+            m.Presets = _presets.Select(d => d.ToPreset()).Concat(addedElsewhere).ToList();
+            m.AnalysisPresetId = _analysisId;
+            m.CompositionPresetId = _compositionId;
+            m.MaxCostPerRunUsd = _maxPerRun;
+            m.MaxCostPer30DaysUsd = _maxPer30;
             s.General.CacheTtlDays = _cacheDays;
             s.General.CheckForUpdates = _checkUpdates;
             s.General.UserAgent = _userAgent.Trim();
             await SettingsStore.SaveAsync(s, CancellationToken.None);
+
+            // Keys go after the settings: a preset never points at a key that is not there yet.
+            foreach (var draft in _presets)
+                await draft.SaveKeyAsync(Secrets, CancellationToken.None);
+            foreach (var removed in _storedPresetIds.Except(_presets.Select(d => d.ProfileName)))
+                await Secrets.SetAsync(ModelSettings.ApiKeySecretName(removed), null, CancellationToken.None);
+
+            if (_autostart is not null && _autostartOn != _autostartWas)
+            {
+                try
+                {
+                    _autostart.SetEnabled(_autostartOn);
+                }
+                catch (Exception e)
+                {
+                    Logger.LogError(e, "Could not change the autostart");
+                    await LoadAsync();
+                    _saveMessage = UiMessage.FromException(L["SchedulePage_AutostartFailed"], e);
+                    return;
+                }
+            }
 
             if (_uiLanguage != _appliedUiLanguage)
             {
@@ -279,7 +322,7 @@
                 return;
             }
 
-            Load();
+            await LoadAsync();
             _saveMessage = new UiMessage(NoticeKind.Success, L["Common_Saved"]);
         }
         catch (Exception e)
@@ -324,47 +367,23 @@
             : last.Failed ? L["SettingsPage_CheckFailed"] : L["SettingsPage_UpToDate", when];
     }
 
+    /// <summary>
+    /// "Set up the model" links lead to <c>settings#models</c>; the section appears only after loading, too late for
+    /// the router to scroll to it, so it is focused (which scrolls it into view) once it is there.
+    /// </summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_scrolledToModels || !_loaded || _loadError is not null)
+            return;
+        _scrolledToModels = true;
+        if (Navigation.Uri.EndsWith("#models", StringComparison.Ordinal))
+            await _modelsHeading.FocusAsync();
+    }
+
     private void OnUpdatesChanged() => _ = InvokeAsync(StateHasChanged);
 
     /// <inheritdoc />
     public void Dispose() => Updates.Changed -= OnUpdatesChanged;
-
-    private void OnNamesChanged()
-    {
-        EnsureFixedName(force: false);
-        MarkChanged();
-    }
-
-    private void UseDefaultNames()
-    {
-        _publicationNames = TextLines.Join(DefaultContent.PublicationNames(_issueLanguage));
-        OnNamesChanged();
-    }
-
-    private void SetNameMode(bool fixedName)
-    {
-        _fixedName = fixedName;
-        EnsureFixedName(force: false);
-        MarkChanged();
-    }
-
-    private void PickAnotherName()
-    {
-        EnsureFixedName(force: true);
-        MarkChanged();
-    }
-
-    /// <summary>Keeps the name chosen once in the list; <paramref name="force"/> picks a different one.</summary>
-    private void EnsureFixedName(bool force)
-    {
-        var names = TextLines.Split(_publicationNames);
-        if (!_fixedName || names.Count == 0)
-            return;
-        if (!force && names.Contains(_fixedPublication))
-            return;
-        var others = names.Where(n => n != _fixedPublication).ToList();
-        _fixedPublication = others.Count > 0 ? others[Random.Shared.Next(others.Count)] : names[0];
-    }
 
     private void Open(string folder)
     {
@@ -382,6 +401,6 @@
     }
 
     private string Snapshot() => string.Join('\u001e',
-        _uiLanguage, _template, _paperSize, _fontScale, _cacheDays, _checkUpdates, _userAgent.Trim(),
-        TextLines.Join(TextLines.Split(_publicationNames)), _fixedName, _fixedPublication);
+        _uiLanguage, _autostartOn, _closeToTray, _cacheDays, _checkUpdates, _userAgent.Trim(),
+        string.Join('\u001d', _presets.Select(d => d.ProfileName + "=" + d.Snapshot())), _analysisId, _compositionId, _maxPerRun, _maxPer30);
 }

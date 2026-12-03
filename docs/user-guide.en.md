@@ -10,7 +10,7 @@ This guide goes through Paper AI screen by screen. How to download and start it 
 Every collection, started by **Collect now** or by the schedule, goes the same way:
 
 1. Paper AI reads every source that is turned on and takes the posts that are new since the last collection, but not
-   older than a day (the "How far back to look" limit on the **Model** screen).
+   older than a day (the "How far back to look" limit on the **Content** screen).
 2. The ad rules of the **Filters** screen drop marked ads. They cost nothing.
 3. When a feed gives only the beginning of an article, Paper AI downloads the whole article from the site.
 4. The main model reads every post: whether it is an ad, whether it is worth the issue, which section it belongs to, a
@@ -31,6 +31,7 @@ A short setup asks three things; each step can be skipped and changed later:
 1. **Language** of the interface and of the issue. The issue can be in any language, whatever the language of the
    sources.
 2. **Model**: the service, the key and the model name; press **Check** to make sure it answers (see the next section).
+   This becomes the first model in **Settings** → **Models**.
 3. **First source**: paste the address of a news site, press **Find**, and Paper AI finds its feed.
 
 ## Choosing a model
@@ -48,9 +49,10 @@ For an online service paste your **API key** (the "Get a key at …" link leads 
 choose a model, or type its name. **Check** sends one short request with the settings as entered. Keys are kept in the
 data folder: encrypted for your Windows account on Windows, and in a file only you can read on Linux and macOS.
 
-There are two models. The **main model** reads every post, so a cheap or free one is enough. The **model for writing
-the issue** writes the notes; by default it is the same, and you can turn off **Use the main model** to choose a
-stronger one.
+You can set up several models, each with its own name, service, key and number of requests at the same time
+(**Settings** → **Models**, **Add a model**): say, a local `local-ollama-qwen3` and a paid `anthropic-haiku`. The
+**model for analysis** reads every post, so a cheap or free one is enough. The **model for writing the issue** writes
+the notes; by default it is the same one, and you can choose another, stronger one.
 
 ## Screens
 
@@ -121,26 +123,30 @@ An article plugin can download such pages for you.
   its links contains it.
 
 Changed rules apply from the next collection. Whatever the rules miss, the model drops by your instructions for the
-editor (the **Model** screen).
+editor (the **Content** screen).
 
 **Filtered** shows the posts that did not make it into issues, and why: ads by rules (with the rule), ads by the model,
 not interesting, repeats, and posts below the cut (less important than what went in). Choose the period and the kind;
 the headline opens the original post.
 
-### Model
+### Content
 
-- **Main model** and **Model for writing the issue**: see "Choosing a model" above. **Price per million tokens** is
-  needed only for services that do not publish their prices (for example Anthropic); local models are free.
-- **Instructions for the editor**: in your own words, what news interests you, what to drop, what tone to use and how
-  long the summaries should be. For example: "Only technology and science; skip celebrity news; a sentence or two per
-  note."
+What goes into the issue and how it looks.
+
 - **Language of the issue**: pick one or type any language as a code (`uk`) or a name. The headings of the printed issue
   are built in for English, Russian and Ukrainian; other languages get English headings.
 - **Sections**, one per line. Each news item goes into one of them; the last one takes everything that fits nowhere
-  else. When you change the language of the issue, sections, instructions and publication names you have not edited
-  change to that language. If you have edited some of them, Paper AI offers to replace them with the defaults of the
-  new language in one click. Under the sections, the instructions and the publication names there is a link **Use the
-  defaults for the issue language** whenever the field holds something else.
+  else.
+- **Instructions for the editor**: in your own words, what news interests you, what to drop, what tone to use and how
+  long the summaries should be. For example: "Only technology and science; skip celebrity news; a sentence or two per
+  note."
+- When you change the language of the issue, sections, instructions and publication names you have not edited change
+  to that language. If you have edited some of them, Paper AI offers to replace them with the defaults of the new
+  language in one click. Under these fields there is a link **Use the defaults for the issue language** whenever the
+  field holds something else.
+- **Look of the issue**: **Layout** (newspaper, digest or a layout of a plugin or your own), **Paper size** (A4, A5,
+  Letter), **Text size**, **Publication names** (one per line) and **How issues get their name**: a new random name for
+  every issue, or one name picked once (**Pick another** changes it).
 - **Limits** keep the work fast and the cost low:
 
   | Limit | Default | What it does |
@@ -151,21 +157,14 @@ the headline opens the original post.
   | Into the issue from one source | 0 (no limit) | After the model has rated the news, the most important ones of each source go in |
   | News in the issue | 0 (no limit) | The most important news go in; the rest is not carried over |
   | Text length for the model, characters | 6000 | Longer posts and articles are cut |
-  | Requests at the same time | 4 | Use 1 for free models with strict limits |
   | Depth of reply chains | 3 | Replies joined with the original post into one news item; 0 does not join |
   | Remember published news, days | 3 | News of these days is not repeated in a new issue |
-
-- **Spending** shows the cost of the last 30 days and has two limits: **Limit per collection** and **Limit per 30
-  days**. When a limit is reached, the collection stops asking the model and the rest waits for the next collection.
-  Limits apply to paid models with a known price.
 
 ### Schedule and output
 
 - **Schedule**: lines of "days of the week and time"; the next collection is shown under them. **Run a missed
   collection later**: if the computer was off or asleep at the scheduled time, Paper AI collects once, a minute after it
   starts or wakes up. The schedule works only while Paper AI runs.
-- On Windows: **Start Paper AI with Windows** (then it opens no window, only the tray icon; with the tray turned off the
-  window opens minimized) and **Keep running in the tray when the window is closed**.
 - **Files after each collection**: **Save PDF** (Windows), **Save Markdown** and formats of plugins, each into its folder
   (empty means `Documents/Paper AI`). **File name** may use `{publication}`, `{date}`, `{date:yyyy-MM-dd HH-mm}` (a date
   in your own format) and `{id}` (the issue number).
@@ -184,10 +183,17 @@ reason. A plugin is a program with full access to your computer: install only pl
 
 ### Settings
 
+Settings of the program itself.
+
 - **Interface language**: as in the system, English or Russian.
-- **Look of the issue**: **Layout** (newspaper, digest or a layout of a plugin or your own), **Paper size** (A4, A5,
-  Letter), **Text size**, **Publication names** (one per line) and **How issues get their name**: a new random name for
-  every issue, or one name picked once (**Pick another** changes it).
+- **Start and tray** (Windows): **Start Paper AI with Windows** (then it opens no window, only the tray icon; with the
+  tray turned off the window opens minimized) and **Keep running in the tray when the window is closed**.
+- **Models**: see "Choosing a model" above. The list of models (**Edit**, remove, **Add a model**), the **Model for
+  analysis** and the **Model for writing the issue**. Each model has its own **Requests at the same time**: use 1 for
+  free models with strict limits. **Price per million tokens** is needed only for services that do not publish their
+  prices (for example Anthropic); local models are free. **Spending** shows the cost of the last 30 days and has two
+  limits: **Limit per collection** and **Limit per 30 days**. When a limit is reached, the collection stops asking the
+  model and the rest waits for the next collection. Limits apply to paid models with a known price.
 - **Data and log**: **Keep posts, days** (30 by default; older posts are deleted, issues stay), the data folder and the
   log folder (a file per day, the last 14 days).
 - **Network**: the User-Agent Paper AI shows to sites when it downloads feeds and articles.
@@ -210,7 +216,7 @@ taskbar button flashes when the window is in the background.
 
 A new look of the issue needs no programming: copy the `templates/digest` folder from the program folder into
 `templates/<name>/` in the data folder, change `template.json` (the name), `template.html` and `style.css`, and choose
-the layout in **Settings**. What a template can use is described in [plugins.md](plugins.md#templates).
+the layout on the **Content** screen. What a template can use is described in [plugins.md](plugins.md#templates).
 
 ## When something goes wrong
 

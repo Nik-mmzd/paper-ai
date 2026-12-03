@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json.Serialization;
 
 namespace PaperAi.Core.Settings;
 
@@ -6,7 +7,7 @@ namespace PaperAi.Core.Settings;
 public sealed class AppSettings
 {
     /// <summary>Current settings format version.</summary>
-    public const int CurrentSchemaVersion = 1;
+    public const int CurrentSchemaVersion = 2;
 
     /// <summary>Settings format version.</summary>
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
@@ -128,23 +129,17 @@ public sealed class FilterSettings
     public List<string> LinkPatterns { get; set; } = [];
 }
 
-/// <summary>Model profiles and editorial settings.</summary>
+/// <summary>Model presets and editorial settings.</summary>
 public sealed class ModelSettings
 {
-    /// <summary>Profile name of the cheap model; also the secret name prefix.</summary>
-    public const string CheapProfileName = "cheap";
+    /// <summary>Models the user has set up, each with its own key.</summary>
+    public List<ModelPreset> Presets { get; set; } = [];
 
-    /// <summary>Profile name of the strong model; also the secret name prefix.</summary>
-    public const string StrongProfileName = "strong";
+    /// <summary>Preset that triages posts and writes their summaries, by <see cref="ModelPreset.Id"/>.</summary>
+    public string AnalysisPresetId { get; set; } = "";
 
-    /// <summary>Cheap model: triage and per-post summaries.</summary>
-    public ModelProfile Cheap { get; set; } = new();
-
-    /// <summary>Strong model: per-rubric composition.</summary>
-    public ModelProfile Strong { get; set; } = new();
-
-    /// <summary>Use the cheap profile for composition too.</summary>
-    public bool StrongSameAsCheap { get; set; } = true;
+    /// <summary>Preset that composes the notes of the issue; empty means the analysis preset.</summary>
+    public string CompositionPresetId { get; set; } = "";
 
     /// <summary>Language of the issue, a two-letter code.</summary>
     public string IssueLanguage { get; set; } = "en";
@@ -154,9 +149,6 @@ public sealed class ModelSettings
 
     /// <summary>What is interesting, what to drop, tone and length. Edited by the user.</summary>
     public string EditorialInstructions { get; set; } = "";
-
-    /// <summary>Maximum parallel requests to the model.</summary>
-    public int MaxParallelRequests { get; set; } = 4;
 
     /// <summary>
     /// Characters of post summaries sent in one composition request; larger rubrics are split.
@@ -169,18 +161,50 @@ public sealed class ModelSettings
     /// <summary>Stop asking the model when the last 30 days have cost this much (US dollars); empty means no limit.</summary>
     public decimal? MaxCostPer30DaysUsd { get; set; }
 
-    /// <summary>Returns the profile used for composition.</summary>
-    public ModelProfile GetStrong() => StrongSameAsCheap ? Cheap : Strong;
+    /// <summary>Profile of the cheap model in settings of version 1; moved into a preset with the id "cheap".</summary>
+    [JsonPropertyName("cheap")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ModelProfile? LegacyCheap { get; set; }
 
-    /// <summary>Returns the secret name holding the API key of a profile.</summary>
-    public static string ApiKeySecretName(string profileName) => $"model.{profileName}.apiKey";
+    /// <summary>Profile of the strong model in settings of version 1; moved into a preset with the id "strong".</summary>
+    [JsonPropertyName("strong")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ModelProfile? LegacyStrong { get; set; }
 
-    /// <summary>Returns the profile name used for composition.</summary>
-    public string GetStrongProfileName() => StrongSameAsCheap ? CheapProfileName : StrongProfileName;
+    /// <summary>Whether version 1 used the cheap profile for composition too.</summary>
+    [JsonPropertyName("strongSameAsCheap")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? LegacyStrongSameAsCheap { get; set; }
+
+    /// <summary>Parallel requests of version 1, now a property of each preset.</summary>
+    [JsonPropertyName("maxParallelRequests")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? LegacyMaxParallelRequests { get; set; }
+
+    /// <summary>Whether the settings still hold the model profiles of version 1.</summary>
+    [JsonIgnore]
+    public bool HasLegacyProfiles => LegacyCheap is not null || LegacyStrong is not null;
+
+    /// <summary>The preset with the id, or <c>null</c>.</summary>
+    public ModelPreset? FindPreset(string? id) =>
+        string.IsNullOrEmpty(id) ? null : Presets.FirstOrDefault(p => p.Id == id);
+
+    /// <summary>The preset for analysis; an empty one when none is set up (creating its client then fails).</summary>
+    public ModelPreset AnalysisPreset() => FindPreset(AnalysisPresetId) ?? new ModelPreset();
+
+    /// <summary>The preset for composition: its own or the analysis preset.</summary>
+    public ModelPreset CompositionPreset() => FindPreset(CompositionPresetId) ?? AnalysisPreset();
+
+    /// <summary>Whether the analysis preset has an address and a model.</summary>
+    [JsonIgnore]
+    public bool IsModelSetUp => AnalysisPreset() is { BaseUrl.Length: > 0, Model.Length: > 0 };
+
+    /// <summary>Returns the secret name holding the API key of a preset.</summary>
+    public static string ApiKeySecretName(string presetId) => $"model.{presetId}.apiKey";
 }
 
 /// <summary>Connection to a model provider with an OpenAI-compatible API.</summary>
-public sealed class ModelProfile
+public class ModelProfile
 {
     /// <summary>Preset identifier (see <c>ProviderPresets</c>) or <c>custom</c>.</summary>
     public string Provider { get; set; } = "openrouter";
@@ -196,6 +220,37 @@ public sealed class ModelProfile
 
     /// <summary>Price of output tokens, US dollars per million; empty means "take it from the provider if it tells".</summary>
     public decimal? CompletionPricePerMillion { get; set; }
+}
+
+/// <summary>
+/// A model the user has set up under a name of their own, for example <c>local-ollama-qwen3</c>: a connection, its
+/// own API key in the secret store and how many requests it takes at once.
+/// </summary>
+public sealed class ModelPreset : ModelProfile
+{
+    /// <summary>Stable identifier; names the key in the secret store and does not change with the name.</summary>
+    public string Id { get; set; } = "";
+
+    /// <summary>Name shown to the user.</summary>
+    public string Name { get; set; } = "";
+
+    /// <summary>Maximum parallel requests; a local model or a free plan may need 1.</summary>
+    public int MaxParallelRequests { get; set; } = 4;
+
+    /// <summary>A new identifier, unique in practice.</summary>
+    public static string NewId() => Guid.NewGuid().ToString("N")[..12];
+
+    /// <summary>A name made of the provider and the model, for presets created without one.</summary>
+    public static string SuggestName(ModelProfile profile)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        var model = (profile.Model ?? "").Trim();
+        var slash = model.LastIndexOf('/');
+        if (slash >= 0)
+            model = model[(slash + 1)..];
+        var provider = (profile.Provider ?? "").Trim();
+        return string.Join('-', new[] { provider, model }.Where(x => x.Length > 0)) is { Length: > 0 } name ? name : "model";
+    }
 }
 
 /// <summary>Look of the issue.</summary>

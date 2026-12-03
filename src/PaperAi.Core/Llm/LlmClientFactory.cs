@@ -8,11 +8,11 @@ using PaperAi.Plugins;
 
 namespace PaperAi.Core.Llm;
 
-/// <summary>Creates model clients for the configured profiles.</summary>
+/// <summary>Creates model clients for the configured presets.</summary>
 public interface ILlmClientFactory
 {
-    /// <summary>Creates a client for a profile; all clients created with the same limiter share its slots.</summary>
-    Task<ILlmClient> CreateAsync(string profileName, ModelProfile profile, AdaptiveLimiter limiter, CancellationToken ct);
+    /// <summary>Creates a client for a preset; all clients created with the same limiter share its slots.</summary>
+    Task<ILlmClient> CreateAsync(ModelPreset preset, AdaptiveLimiter limiter, CancellationToken ct);
 }
 
 /// <summary>Creates <see cref="OpenAiCompatibleClient"/> instances with keys from the secret store and known prices.</summary>
@@ -20,17 +20,21 @@ public sealed class LlmClientFactory(ISecretStore secrets, ModelPricing pricing,
     : ILlmClientFactory
 {
     /// <inheritdoc />
-    public async Task<ILlmClient> CreateAsync(string profileName, ModelProfile profile, AdaptiveLimiter limiter, CancellationToken ct)
+    public async Task<ILlmClient> CreateAsync(ModelPreset preset, AdaptiveLimiter limiter, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(preset);
+        var profile = preset;
+        if (preset.Id.Length == 0)
+            throw new LlmException("No model is set up.");
         if (string.IsNullOrWhiteSpace(profile.BaseUrl) || !Uri.TryCreate(profile.BaseUrl, UriKind.Absolute, out _))
-            throw new LlmException($"The address of the '{profileName}' model profile is not set.");
+            throw new LlmException($"The address of the model '{preset.Name}' is not set.");
         if (string.IsNullOrWhiteSpace(profile.Model))
-            throw new LlmException($"The model of the '{profileName}' profile is not selected.");
+            throw new LlmException($"The model of '{preset.Name}' is not selected.");
 
-        var key = await secrets.GetAsync(ModelSettings.ApiKeySecretName(profileName), ct);
-        var preset = ProviderPresets.Find(profile.Provider);
-        if (string.IsNullOrEmpty(key) && preset is { RequiresKey: true })
-            throw new LlmException($"The API key of the '{profileName}' model profile is not set.");
+        var key = await secrets.GetAsync(ModelSettings.ApiKeySecretName(preset.Id), ct);
+        var provider = ProviderPresets.Find(profile.Provider);
+        if (string.IsNullOrEmpty(key) && provider is { RequiresKey: true })
+            throw new LlmException($"The API key of the model '{preset.Name}' is not set.");
 
         var price = await pricing.ResolveAsync(profile, key, ct);
         if (price is null)

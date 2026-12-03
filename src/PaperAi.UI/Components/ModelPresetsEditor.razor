@@ -1,0 +1,192 @@
+@* The model presets of the program, each with its own key, and which of them analyses posts and which writes the issue. *@
+
+<div class="preset-list">
+  @foreach (var draft in Drafts)
+  {
+    var current = draft;
+    var open = ReferenceEquals(_expanded, current);
+    <div class="preset@(open ? " preset-open" : "")" @key="current.ProfileName">
+      <div class="preset-head">
+        <div class="preset-summary">
+          <strong>@Title(current)</strong>
+          <span class="muted small">@Summary(current)</span>
+          @if (current.ProfileName == AnalysisId)
+          {
+            <span class="badge">@L["ModelPresets_RoleAnalysis"]</span>
+          }
+          @if (current.ProfileName == EffectiveCompositionId)
+          {
+            <span class="badge">@L["ModelPresets_RoleComposition"]</span>
+          }
+        </div>
+        <div class="preset-actions">
+          <button type="button" class="btn btn-small" disabled="@Disabled" aria-expanded="@(open ? "true" : "false")" @onclick="() => Toggle(current)">
+            <Icon Name="edit" />@(open ? L["ModelPresets_Collapse"] : L["ModelPresets_Edit"])
+          </button>
+          <button type="button" class="btn btn-small btn-quiet-danger" disabled="@Disabled" title="@L["ModelPresets_Remove"]"
+                  aria-label="@L["ModelPresets_Remove"]" @onclick="() => RemoveAsync(current)">
+            <Icon Name="trash" />
+          </button>
+        </div>
+      </div>
+      @if (open)
+      {
+        <div class="preset-body">
+          @if (_error is not null)
+          {
+            <div class="field-error" role="alert">@_error</div>
+          }
+          <div class="form-grid">
+            <Field Label="@L["ModelPresets_Name"]" For="@($"preset-{current.ProfileName}-name")" Help="@L["ModelPresets_NameHelp"]">
+              <input id="@($"preset-{current.ProfileName}-name")" type="text" spellcheck="false" disabled="@Disabled"
+                     placeholder="@ModelPreset.SuggestName(current.ToProfile())"
+                     @bind="current.Name" @bind:event="oninput" @bind:after="ChangedAsync" />
+            </Field>
+            <NumberField Id="@($"preset-{current.ProfileName}-parallel")" Label="@L["Limit_Parallel"]" Help="@L["Limit_ParallelHelp"]"
+                         Min="1" Max="64" @bind-Value="current.MaxParallelRequests" @bind-Value:after="ChangedAsync" Disabled="Disabled" />
+          </div>
+          <ModelProfileEditor Draft="current" IdPrefix="@($"preset-{current.ProfileName}")" Disabled="Disabled" OnChanged="ChangedAsync" />
+        </div>
+      }
+    </div>
+  }
+  @if (Drafts.Count == 0)
+  {
+    <p class="muted">@L["ModelPresets_None"]</p>
+  }
+  <button type="button" class="btn" disabled="@Disabled" @onclick="AddAsync"><Icon Name="plus" />@L["ModelPresets_Add"]</button>
+</div>
+
+@if (Drafts.Count > 0)
+{
+  <div class="form-grid preset-roles">
+    <Field Label="@L["ModelPresets_Analysis"]" For="preset-analysis" Help="@L["ModelPresets_AnalysisHelp"]">
+      <select id="preset-analysis" disabled="@Disabled" @bind:get="AnalysisId" @bind:set="SetAnalysisAsync">
+        @foreach (var draft in Drafts)
+        {
+          <option value="@draft.ProfileName">@Title(draft)</option>
+        }
+      </select>
+    </Field>
+    <Field Label="@L["ModelPresets_Composition"]" For="preset-composition" Help="@L["ModelPresets_CompositionHelp"]">
+      <select id="preset-composition" disabled="@Disabled" @bind:get="CompositionId" @bind:set="SetCompositionAsync">
+        <option value="">@L["ModelPresets_SameAsAnalysis"]</option>
+        @foreach (var draft in Drafts)
+        {
+          <option value="@draft.ProfileName">@Title(draft)</option>
+        }
+      </select>
+    </Field>
+  </div>
+}
+
+@code {
+    private ModelProfileDraft? _expanded;
+    private string? _error;
+
+    /// <summary>The presets being edited; the component adds and removes drafts in place.</summary>
+    [Parameter, EditorRequired] public List<ModelProfileDraft> Drafts { get; set; } = [];
+
+    /// <summary>Preset that analyses posts.</summary>
+    [Parameter] public string AnalysisId { get; set; } = "";
+
+    /// <summary>Called when the analysis preset changes.</summary>
+    [Parameter] public EventCallback<string> AnalysisIdChanged { get; set; }
+
+    /// <summary>Preset that writes the issue; empty means the analysis preset.</summary>
+    [Parameter] public string CompositionId { get; set; } = "";
+
+    /// <summary>Called when the composition preset changes.</summary>
+    [Parameter] public EventCallback<string> CompositionIdChanged { get; set; }
+
+    /// <summary>Disables the inputs.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Called after any change.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private string EffectiveCompositionId => CompositionId.Length > 0 ? CompositionId : AnalysisId;
+
+    /// <summary>
+    /// Every preset needs an address and a model. Opens the first one that lacks them and tells why.
+    /// </summary>
+    /// <returns>Whether all presets can be saved.</returns>
+    public bool Validate()
+    {
+        _error = null;
+        foreach (var draft in Drafts)
+        {
+            var addressOk = Uri.TryCreate(draft.BaseUrl.Trim(), UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https";
+            if (addressOk && draft.Model.Trim().Length > 0)
+                continue;
+            _expanded = draft;
+            _error = L["ModelPresets_Incomplete"];
+            StateHasChanged();
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>Opens a preset for editing, for example the one a link points at.</summary>
+    public void Expand(string id)
+    {
+        _expanded = Drafts.FirstOrDefault(d => d.ProfileName == id);
+        StateHasChanged();
+    }
+
+    private string Title(ModelProfileDraft draft) =>
+        string.IsNullOrWhiteSpace(draft.Name) ? ModelPreset.SuggestName(draft.ToProfile()) : draft.Name.Trim();
+
+    private string Summary(ModelProfileDraft draft)
+    {
+        var provider = draft.Preset is { } p && p.Id != ProviderPresets.Custom ? p.Name : draft.BaseUrl.Trim();
+        return draft.Model.Trim().Length > 0 ? $"{provider} · {draft.Model.Trim()}" : provider;
+    }
+
+    private void Toggle(ModelProfileDraft draft)
+    {
+        _error = null;
+        _expanded = ReferenceEquals(_expanded, draft) ? null : draft;
+    }
+
+    private async Task AddAsync()
+    {
+        var draft = ModelProfileDraft.NewPreset();
+        Drafts.Add(draft);
+        _expanded = draft;
+        _error = null;
+        if (AnalysisId.Length == 0 || Drafts.All(d => d.ProfileName != AnalysisId))
+            await AnalysisIdChanged.InvokeAsync(draft.ProfileName);
+        await ChangedAsync();
+    }
+
+    private async Task RemoveAsync(ModelProfileDraft draft)
+    {
+        Drafts.Remove(draft);
+        if (ReferenceEquals(_expanded, draft))
+            _expanded = null;
+        var analysis = draft.ProfileName == AnalysisId ? Drafts.FirstOrDefault()?.ProfileName ?? "" : AnalysisId;
+        if (analysis != AnalysisId)
+            await AnalysisIdChanged.InvokeAsync(analysis);
+        if (draft.ProfileName == CompositionId || CompositionId == analysis)
+            await CompositionIdChanged.InvokeAsync("");
+        await ChangedAsync();
+    }
+
+    private async Task SetAnalysisAsync(string value)
+    {
+        await AnalysisIdChanged.InvokeAsync(value);
+        if (value == CompositionId)
+            await CompositionIdChanged.InvokeAsync("");
+        await ChangedAsync();
+    }
+
+    private async Task SetCompositionAsync(string value)
+    {
+        await CompositionIdChanged.InvokeAsync(value == AnalysisId ? "" : value);
+        await ChangedAsync();
+    }
+
+    private Task ChangedAsync() => OnChanged.InvokeAsync();
+}

@@ -91,27 +91,6 @@
           </label>
           <div class="field-help check-help">@L["SchedulePage_RunMissedHelp"]</div>
         </div>
-
-        @if (_autostart is not null)
-        {
-          <div class="field">
-            <label class="check">
-              <input type="checkbox" @bind="_autostartOn" @bind:after="MarkChanged" disabled="@_saving" />
-              <span>@L["SchedulePage_Autostart"]</span>
-            </label>
-            <div class="field-help check-help">@(_closeToTray ? L["SchedulePage_AutostartHelp"] : L["SchedulePage_AutostartHelpNoTray"])</div>
-          </div>
-        }
-        @if (_hasWindow)
-        {
-          <div class="field">
-            <label class="check">
-              <input type="checkbox" @bind="_closeToTray" @bind:after="MarkChanged" disabled="@_saving" />
-              <span>@L["SchedulePage_CloseToTray"]</span>
-            </label>
-            <div class="field-help check-help">@(_closeToTray ? L["SchedulePage_CloseToTrayOn"] : L["SchedulePage_CloseToTrayOff"])</div>
-          </div>
-        }
       </section>
 
       <section class="card">
@@ -194,11 +173,8 @@
 @code {
     private IReadOnlyList<DayOfWeek> _week = [];
     private ScheduleDraft _schedule = new();
-    private IAutostart? _autostart;
-    private bool _autostartOn;
     private bool _hasWindow;
     private bool _closeToTray = true;
-    private bool _autostartWas;
     private bool _pdfEnabled;
     private string _pdfFolder = "";
     private bool _markdownEnabled;
@@ -257,7 +233,6 @@
         try
         {
             _week = ScheduleDraft.WeekOrder(Lang.FormatCulture);
-            _autostart = Services.GetService<IAutostart>();
             _hasWindow = Services.GetService<IAppWindow>() is not null;
             _formatChoices = await Layouts.ListFileFormatsAsync(CancellationToken.None);
             Load();
@@ -281,17 +256,6 @@
         var s = SettingsStore.Get();
         _schedule = ScheduleDraft.From(s.Schedule);
         _closeToTray = s.General.CloseToTray;
-        if (_autostart is not null)
-        {
-            try
-            {
-                _autostartOn = _autostartWas = _autostart.IsEnabled();
-            }
-            catch (Exception e)
-            {
-                Logger.LogWarning(e, "Could not read the autostart state");
-            }
-        }
 
         var o = s.Output;
         _pdfEnabled = o.PdfEnabled;
@@ -398,7 +362,6 @@
         {
             var s = SettingsStore.Get();
             _schedule.ApplyTo(s.Schedule);
-            s.General.CloseToTray = _closeToTray;
             var o = s.Output;
             o.PdfEnabled = _pdfEnabled;
             o.PdfFolder = _pdfFolder.Trim();
@@ -415,22 +378,6 @@
             o.PrintTwoSided = _twoSided;
             o.PrintMaxPages = _maxPages;
             await SettingsStore.SaveAsync(s, CancellationToken.None);
-
-            if (_autostart is not null && _autostartOn != _autostartWas)
-            {
-                try
-                {
-                    _autostart.SetEnabled(_autostartOn);
-                }
-                catch (Exception e)
-                {
-                    Logger.LogError(e, "Could not change the autostart");
-                    Load();
-                    _saveMessage = UiMessage.FromException(L["SchedulePage_AutostartFailed"], e);
-                    return;
-                }
-            }
-
             Load();
             _saveMessage = new UiMessage(NoticeKind.Success, L["Common_Saved"]);
         }
@@ -446,6 +393,6 @@
     }
 
     private string Snapshot() => string.Join('\u001e',
-        _schedule.Snapshot(), _autostartOn, _closeToTray, _pdfEnabled, _pdfFolder.Trim(), _markdownEnabled, _markdownFolder.Trim(), string.Join('|', _formats.Select(f => $"{f.Enabled}:{f.Folder.Trim()}")), _fileName.Trim(),
+        _schedule.Snapshot(), _pdfEnabled, _pdfFolder.Trim(), _markdownEnabled, _markdownFolder.Trim(), string.Join('|', _formats.Select(f => $"{f.Enabled}:{f.Folder.Trim()}")), _fileName.Trim(),
         _printEnabled, _printerName, _copies, _twoSided, _maxPages);
 }

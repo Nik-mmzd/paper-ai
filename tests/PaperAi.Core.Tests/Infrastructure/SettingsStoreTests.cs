@@ -22,7 +22,8 @@ public class SettingsStoreTests
         Assert.Equal(100, s.Collection.MaxItemsPerSource);
         Assert.Equal(500, s.Collection.MaxItemsPerRun);
         Assert.Equal(6000, s.Collection.MaxTextChars);
-        Assert.Equal(4, s.Model.MaxParallelRequests);
+        Assert.Empty(s.Model.Presets);
+        Assert.False(s.Model.IsModelSetUp);
         Assert.Equal(3, s.Collection.DedupMemoryDays);
         Assert.True(s.Output.PdfEnabled);
         Assert.Equal("newspaper", s.Issue.Template);
@@ -127,14 +128,104 @@ public class SettingsStoreTests
 
         var s = store.Get();
         s.Issue.PublicationNames = ["Утренний листок", "Вечерний листок"];
-        s.Model.Cheap.Model = "some/model:free";
+        s.Model.Presets.Add(new ModelPreset { Id = "p1", Name = "free", Model = "some/model:free", BaseUrl = "https://openrouter.ai/api/v1" });
         s.Filters.LinkPatterns.Add("ads.example.com");
         await store.SaveAsync(s, TestContext.Current.CancellationToken);
 
         var reloaded = new JsonSettingsStore(path, NullLogger<JsonSettingsStore>.Instance).Get();
         Assert.Equal(["Утренний листок", "Вечерний листок"], reloaded.Issue.PublicationNames);
-        Assert.Equal("some/model:free", reloaded.Model.Cheap.Model);
+        Assert.Equal("some/model:free", reloaded.Model.AnalysisPreset().Model);
+        Assert.Equal("p1", reloaded.Model.AnalysisPresetId);
         Assert.Equal(["ads.example.com"], reloaded.Filters.LinkPatterns);
+    }
+
+    [Fact]
+    public void Model_profiles_of_version_1_move_into_presets_and_keep_their_keys()
+    {
+        using var temp = new TempDirectory();
+        var path = temp.Combine("settings.json");
+        File.WriteAllText(path, """
+            {
+              "schemaVersion": 1,
+              "model": {
+                "cheap": { "provider": "ollama", "baseUrl": "http://localhost:11434/v1", "model": "qwen3.5:4b" },
+                "strong": { "provider": "anthropic", "baseUrl": "https://api.anthropic.com/v1", "model": "claude-haiku-5-5",
+                            "promptPricePerMillion": 0.1 },
+                "strongSameAsCheap": false,
+                "maxParallelRequests": 2
+              }
+            }
+            """);
+
+        var s = new JsonSettingsStore(path, NullLogger<JsonSettingsStore>.Instance).Get();
+
+        var analysis = s.Model.AnalysisPreset();
+        var composition = s.Model.CompositionPreset();
+        Assert.Equal(("cheap", "ollama-qwen3.5:4b", "qwen3.5:4b", 2), (analysis.Id, analysis.Name, analysis.Model, analysis.MaxParallelRequests));
+        Assert.Equal(("strong", "claude-haiku-5-5", 0.1m), (composition.Id, composition.Model, composition.PromptPricePerMillion!.Value));
+        Assert.Equal("model.cheap.apiKey", ModelSettings.ApiKeySecretName(analysis.Id));
+
+        // The file is rewritten once, without the old fields.
+        var json = File.ReadAllText(path);
+        Assert.DoesNotContain("\"cheap\":", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("strongSameAsCheap", json, StringComparison.Ordinal);
+        Assert.Contains("\"presets\"", json, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_strong_profile_that_was_not_used_stays_as_a_preset_without_a_role()
+    {
+        using var temp = new TempDirectory();
+        var path = temp.Combine("settings.json");
+        File.WriteAllText(path, """
+            { "model": { "cheap": { "provider": "ollama", "baseUrl": "http://localhost:11434/v1", "model": "qwen3.5:4b" },
+                         "strong": { "provider": "openrouter", "model": "x/y" }, "strongSameAsCheap": true } }
+            """);
+
+        var s = new JsonSettingsStore(path, NullLogger<JsonSettingsStore>.Instance).Get();
+
+        Assert.Equal(["cheap", "strong"], s.Model.Presets.Select(p => p.Id));
+        Assert.Equal("", s.Model.CompositionPresetId);
+        Assert.Equal("cheap", s.Model.CompositionPreset().Id);
+    }
+
+    [Fact]
+    public void Profiles_that_were_never_set_up_do_not_become_presets()
+    {
+        using var temp = new TempDirectory();
+        var path = temp.Combine("settings.json");
+        File.WriteAllText(path, """
+            { "model": { "cheap": { "provider": "openrouter", "baseUrl": "https://openrouter.ai/api/v1", "model": "" },
+                         "strong": { "provider": "openrouter", "baseUrl": "https://openrouter.ai/api/v1", "model": "" },
+                         "strongSameAsCheap": true, "maxParallelRequests": 4 } }
+            """);
+
+        var s = new JsonSettingsStore(path, NullLogger<JsonSettingsStore>.Instance).Get();
+
+        Assert.Empty(s.Model.Presets);
+        Assert.Equal("", s.Model.AnalysisPresetId);
+        Assert.False(s.Model.IsModelSetUp);
+    }
+
+    [Fact]
+    public void Presets_are_repaired_and_the_default_ones_point_at_existing_presets()
+    {
+        var s = new AppSettings();
+        s.Model.Presets =
+        [
+            new ModelPreset { Id = "a", Name = " ", Provider = "anthropic", Model = "claude-haiku-5-5", MaxParallelRequests = 0 },
+            new ModelPreset { Id = "a", Name = "copy", Model = "m" },
+        ];
+        s.Model.AnalysisPresetId = "missing";
+        s.Model.CompositionPresetId = "a";
+
+        JsonSettingsStore.Normalize(s);
+
+        Assert.Equal("anthropic-claude-haiku-5-5", s.Model.Presets[0].Name);
+        Assert.Equal(1, s.Model.Presets[0].MaxParallelRequests);
+        Assert.NotEqual("a", s.Model.Presets[1].Id);
+        Assert.Equal("a", s.Model.AnalysisPresetId);
+        Assert.Equal("", s.Model.CompositionPresetId);
     }
 
     [Fact]
@@ -166,7 +257,6 @@ public class SettingsStoreTests
 
         Assert.Equal(1, s.Collection.LookbackHours);
         Assert.Equal(200, s.Collection.MaxTextChars);
-        Assert.Equal(1, s.Model.MaxParallelRequests);
         Assert.NotEmpty(s.Model.Rubrics);
         Assert.NotNull(s.Issue);
     }

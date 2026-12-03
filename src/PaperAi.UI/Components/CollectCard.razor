@@ -110,7 +110,7 @@
   else if (_problem == Problem.NoModel)
   {
     <Notice Kind="NoticeKind.Warning" OnClose="ClearProblem">
-      <div class="notice-text">@L["Collect_NoModel"] <a href="model">@L["Collect_NoModelLink"]</a></div>
+      <div class="notice-text">@L["Collect_NoModel"] <a href="settings#models">@L["Collect_NoModelLink"]</a></div>
     </Notice>
   }
   else if (_message is not null)
@@ -216,8 +216,7 @@
                 return;
             }
 
-            var model = SettingsStore.Get().Model.Cheap;
-            if (string.IsNullOrWhiteSpace(model.BaseUrl) || string.IsNullOrWhiteSpace(model.Model))
+            if (!SettingsStore.Get().Model.IsModelSetUp)
             {
                 _problem = Problem.NoModel;
                 return;

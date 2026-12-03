@@ -85,10 +85,25 @@ public sealed class JsonSettingsStore : ISettingsStore
             var settings = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(_path), JsonOptions)
                            ?? AppSettings.CreateDefault(systemCulture);
             var fixedName = settings.Issue?.FixedPublicationName;
+            var legacyProfiles = settings.Model?.HasLegacyProfiles == true;
             Normalize(settings);
-            // A name chosen once must stay the same after the next start.
-            if (fixedName != settings.Issue!.FixedPublicationName)
-                WriteSync(settings);
+            if (legacyProfiles)
+                _logger.LogInformation("Model profiles of version 1 moved into presets: {Presets}",
+                    string.Join(", ", settings.Model!.Presets.Select(p => p.Name)));
+
+            // A name chosen once must stay the same after the next start; moved profiles are written once. A file
+            // that cannot be written now is written with the next save.
+            if (fixedName != settings.Issue!.FixedPublicationName || legacyProfiles)
+            {
+                try
+                {
+                    WriteSync(settings);
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    _logger.LogWarning(e, "Could not rewrite the settings file now");
+                }
+            }
             return settings;
         }
         catch (JsonException e)
@@ -105,7 +120,80 @@ public sealed class JsonSettingsStore : ISettingsStore
     private void WriteSync(AppSettings settings)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-        File.WriteAllText(_path, JsonSerializer.Serialize(settings, JsonOptions));
+        var temp = _path + ".tmp";
+        File.WriteAllText(temp, JsonSerializer.Serialize(settings, JsonOptions));
+        File.Move(temp, _path, overwrite: true);
+    }
+
+    /// <summary>
+    /// Moves the cheap and strong profiles of version 1 into presets with the ids "cheap" and "strong" (so their keys
+    /// stay where they are in the secret store), then repairs the presets and the choice of the default ones.
+    /// </summary>
+    private static void NormalizePresets(ModelSettings m)
+    {
+        m.Presets = (m.Presets ?? []).Where(p => p is not null).ToList();
+        if (m.HasLegacyProfiles && m.Presets.Count == 0)
+        {
+            var parallel = m.LegacyMaxParallelRequests ?? 4;
+            ModelPreset Move(string id, ModelProfile profile) => new()
+            {
+                Id = id,
+                Name = ModelPreset.SuggestName(profile),
+                Provider = profile.Provider,
+                BaseUrl = profile.BaseUrl,
+                Model = profile.Model,
+                PromptPricePerMillion = profile.PromptPricePerMillion,
+                CompletionPricePerMillion = profile.CompletionPricePerMillion,
+                MaxParallelRequests = parallel,
+            };
+
+            // A profile without a model was never set up (version 1 always wrote both); it would only be an empty
+            // preset that cannot be saved. A set-up strong profile stays as a preset even when it was not used,
+            // so neither the model nor its paid key is lost.
+            if (m.LegacyCheap is { Model.Length: > 0 } cheap)
+            {
+                m.Presets.Add(Move("cheap", cheap));
+                m.AnalysisPresetId = "cheap";
+            }
+
+            if (m.LegacyStrong is { Model.Length: > 0 } strong)
+            {
+                m.Presets.Add(Move("strong", strong));
+                if (m.LegacyStrongSameAsCheap == false)
+                    m.CompositionPresetId = "strong";
+            }
+        }
+
+        m.LegacyCheap = null;
+        m.LegacyStrong = null;
+        m.LegacyStrongSameAsCheap = null;
+        m.LegacyMaxParallelRequests = null;
+
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var preset in m.Presets)
+        {
+            preset.Id = (preset.Id ?? "").Trim();
+            if (preset.Id.Length == 0 || !ids.Add(preset.Id))
+            {
+                preset.Id = ModelPreset.NewId();
+                ids.Add(preset.Id);
+            }
+
+            preset.Provider = string.IsNullOrWhiteSpace(preset.Provider) ? "custom" : preset.Provider.Trim();
+            preset.BaseUrl = (preset.BaseUrl ?? "").Trim();
+            preset.Model = (preset.Model ?? "").Trim();
+            preset.Name = string.IsNullOrWhiteSpace(preset.Name) ? ModelPreset.SuggestName(preset) : preset.Name.Trim();
+            preset.MaxParallelRequests = Math.Clamp(preset.MaxParallelRequests, 1, 64);
+            if (preset.PromptPricePerMillion < 0)
+                preset.PromptPricePerMillion = null;
+            if (preset.CompletionPricePerMillion < 0)
+                preset.CompletionPricePerMillion = null;
+        }
+
+        if (m.FindPreset(m.AnalysisPresetId) is null)
+            m.AnalysisPresetId = m.Presets.FirstOrDefault()?.Id ?? "";
+        if (m.FindPreset(m.CompositionPresetId) is null || m.CompositionPresetId == m.AnalysisPresetId)
+            m.CompositionPresetId = "";
     }
 
     /// <summary>Repairs missing sections and out-of-range numbers so the rest of the code can trust the values.</summary>
@@ -116,8 +204,6 @@ public sealed class JsonSettingsStore : ISettingsStore
         s.Collection ??= new CollectionSettings();
         s.Filters ??= new FilterSettings();
         s.Model ??= new ModelSettings();
-        s.Model.Cheap ??= new ModelProfile();
-        s.Model.Strong ??= new ModelProfile();
         s.Issue ??= new IssueSettings();
         s.Output ??= new OutputSettings();
         s.PluginSettings = new Dictionary<string, Dictionary<string, string?>>(
@@ -148,22 +234,12 @@ public sealed class JsonSettingsStore : ISettingsStore
         if (m.Rubrics.Count == 0)
             m.Rubrics = DefaultContent.Rubrics(m.IssueLanguage).ToList();
         m.EditorialInstructions ??= "";
-        m.MaxParallelRequests = Math.Clamp(m.MaxParallelRequests, 1, 64);
+        NormalizePresets(m);
         m.CompositionBudgetChars = Math.Clamp(m.CompositionBudgetChars, 2000, 1_000_000);
         if (m.MaxCostPerRunUsd <= 0)
             m.MaxCostPerRunUsd = null;
         if (m.MaxCostPer30DaysUsd <= 0)
             m.MaxCostPer30DaysUsd = null;
-        foreach (var profile in new[] { m.Cheap, m.Strong })
-        {
-            profile.Provider = string.IsNullOrWhiteSpace(profile.Provider) ? "custom" : profile.Provider.Trim();
-            profile.BaseUrl = (profile.BaseUrl ?? "").Trim();
-            profile.Model = (profile.Model ?? "").Trim();
-            if (profile.PromptPricePerMillion < 0)
-                profile.PromptPricePerMillion = null;
-            if (profile.CompletionPricePerMillion < 0)
-                profile.CompletionPricePerMillion = null;
-        }
 
         s.Issue.Template = string.IsNullOrWhiteSpace(s.Issue.Template) ? "newspaper" : s.Issue.Template.Trim();
         s.Issue.PaperSize = string.IsNullOrWhiteSpace(s.Issue.PaperSize) ? "A4" : s.Issue.PaperSize.Trim();
