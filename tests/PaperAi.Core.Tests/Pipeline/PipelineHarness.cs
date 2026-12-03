@@ -124,13 +124,18 @@ public sealed partial class PipelineHarness : IDisposable
 public sealed class FakeFullText : IFullTextFetcher
 {
     public Dictionary<string, string?> Pages { get; } = new();
+    public HashSet<string> Blocked { get; } = [];
     public List<string> Requests { get; } = [];
 
-    public Task<string?> FetchAsync(string url, CancellationToken ct)
+    public Task<FullTextResult> FetchAsync(string url, IReadOnlyList<string> exclude, CancellationToken ct)
     {
         lock (Requests)
             Requests.Add(url);
-        return Pages.TryGetValue(url, out var text) ? Task.FromResult(text) : throw new HttpRequestException("offline");
+        if (Blocked.Contains(url))
+            return Task.FromResult(FullTextResult.Blocked);
+        return Pages.TryGetValue(url, out var text)
+            ? Task.FromResult(text is null ? FullTextResult.NoArticle : new FullTextResult(FullTextOutcome.Ok, text))
+            : throw new HttpRequestException("offline");
     }
 }
 

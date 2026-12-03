@@ -14,6 +14,7 @@
     <PackageReference Include="Serilog.Extensions.Logging" />
     <PackageReference Include="OpenAI" />
     <PackageReference Include="AngleSharp" />
+    <PackageReference Include="AngleSharp.XPath" />
     <PackageReference Include="SmartReader" />
     <PackageReference Include="Scriban" />
   </ItemGroup>

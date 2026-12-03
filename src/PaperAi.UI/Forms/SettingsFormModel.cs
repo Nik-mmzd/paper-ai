@@ -17,6 +17,9 @@ public enum FieldError
 
     /// <summary>Not one of the offered options.</summary>
     InvalidChoice,
+
+    /// <summary>A line is not a valid XPath expression.</summary>
+    InvalidXPath,
 }
 
 /// <summary>
@@ -150,6 +153,10 @@ public sealed class SettingsFormModel
                         _errors[field.Key] = FieldError.InvalidChoice;
                     break;
             }
+
+            if (field.Key == CoreSourceSettings.FullTextExclude
+                && Core.Pipeline.FullTextFetcher.ParseExpressions(value).Any(e => Core.Pipeline.FullTextFetcher.CheckExpression(e) is not null))
+                _errors[field.Key] = FieldError.InvalidXPath;
         }
 
         return _errors.Count == 0;

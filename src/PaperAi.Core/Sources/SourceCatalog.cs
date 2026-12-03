@@ -174,7 +174,11 @@ public static class HttpClientFactory
     /// A client with decompression, pooled connections and no global timeout: callers apply their own
     /// per-request timeouts because some feeds respond slowly.
     /// </summary>
-    public static HttpClient Create()
+    /// <param name="userAgent">
+    /// The User-Agent chosen in the settings, read for every request; empty or <c>null</c> means <see cref="UserAgent"/>.
+    /// A request that sets its own User-Agent keeps it.
+    /// </param>
+    public static HttpClient Create(Func<string?>? userAgent = null)
     {
         var handler = new SocketsHttpHandler
         {
@@ -184,9 +188,26 @@ public static class HttpClientFactory
             AllowAutoRedirect = true,
             MaxAutomaticRedirections = 10,
         };
-        var client = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
+        var client = new HttpClient(new UserAgentHandler(userAgent ?? (() => null)) { InnerHandler = handler })
+        {
+            Timeout = Timeout.InfiniteTimeSpan,
+        };
         client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("ru,en;q=0.8");
         return client;
+    }
+
+    /// <summary>Puts the current User-Agent on requests that have none.</summary>
+    internal sealed class UserAgentHandler(Func<string?> userAgent) : DelegatingHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            if (!request.Headers.Contains("User-Agent"))
+            {
+                var value = userAgent();
+                request.Headers.TryAddWithoutValidation("User-Agent", string.IsNullOrWhiteSpace(value) ? UserAgent : value.Trim());
+            }
+
+            return base.SendAsync(request, ct);
+        }
     }
 }

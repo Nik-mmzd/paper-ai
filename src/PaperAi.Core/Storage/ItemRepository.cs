@@ -187,6 +187,22 @@ public sealed class ItemRepository(Database db, TimeProvider time)
         return result;
     }
 
+    /// <summary>Article downloads per source among posts fetched since <paramref name="since"/>.</summary>
+    public async Task<IReadOnlyDictionary<long, FullTextStats>> GetFullTextStatsAsync(DateTimeOffset since, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        var rows = await c.QueryAsync<(long SourceId, long Ok, long Failed, long Blocked)>(new CommandDefinition(
+            """
+            SELECT source_id,
+                   SUM(full_text_status = 'ok'), SUM(full_text_status = 'failed'), SUM(full_text_status = 'blocked')
+            FROM items
+            WHERE fetched_at >= @since AND full_text_status IS NOT NULL
+            GROUP BY source_id
+            """,
+            new { since = Time.ToMs(since) }, cancellationToken: ct));
+        return rows.ToDictionary(r => r.SourceId, r => new FullTextStats((int)r.Ok, (int)r.Failed, (int)r.Blocked));
+    }
+
     public async Task<long> CountAsync(CancellationToken ct)
     {
         await using var c = await db.OpenAsync(ct);

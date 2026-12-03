@@ -47,6 +47,14 @@ public sealed class RssSourcePlugin : ISourcePlugin
                 new SettingChoice("never", LocalizedText.EnRu("Never", "Никогда")),
             ],
         },
+        new SettingField(CoreSourceSettings.FullTextExclude, SettingKind.Multiline,
+            LocalizedText.EnRu("Remove from articles (XPath)", "Убрать из статей (XPath)"))
+        {
+            Help = LocalizedText.EnRu(
+                "For downloaded articles: page parts to drop before the text is taken, one XPath expression per line. For example, reader comments that follow an anchor: //a[@name='comments']/following::*. Applies to articles downloaded after the change.",
+                "Для скачанных статей: части страницы, которые нужно выбросить до извлечения текста, по одному выражению XPath в строке. Например, комментарии читателей после якоря: //a[@name='comments']/following::*. Действует на статьи, скачанные после изменения."),
+            Placeholder = "//div[@id='comments']",
+        },
     ]);
 
     private IPluginHost? _host;

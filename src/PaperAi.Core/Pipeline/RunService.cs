@@ -154,7 +154,9 @@ public sealed class RunService(
         }
 
         // 5. Full text.
-        await FetchFullTextsAsync(passing, counters, progress, ct);
+        var exclusions = sourceList.ToDictionary(
+            s => s.Id, s => FullTextFetcher.ParseExpressions(s.Settings.Get(CoreSourceSettings.FullTextExclude)));
+        await FetchFullTextsAsync(passing, exclusions, counters, progress, ct);
 
         // 6. Per-story analysis with the cheap model.
         var limiter = new AdaptiveLimiter(options.MaxParallelRequests ?? settings.Model.MaxParallelRequests, time);
@@ -362,7 +364,9 @@ public sealed class RunService(
         return result;
     }
 
-    private async Task FetchFullTextsAsync(List<Story> stories, RunCounters counters, IProgress<RunProgress>? progress, CancellationToken ct)
+    private async Task FetchFullTextsAsync(
+        List<Story> stories, IReadOnlyDictionary<long, IReadOnlyList<string>> exclusions, RunCounters counters,
+        IProgress<RunProgress>? progress, CancellationToken ct)
     {
         var todo = stories.Where(s => s.Anchor is { NeedsFullText: true, Url: not null, FullTextStatus: null }).ToList();
         if (todo.Count == 0)
@@ -376,17 +380,25 @@ public sealed class RunService(
                 var anchor = story.Anchor;
                 try
                 {
-                    var text = await fullText.FetchAsync(anchor.Url!, token);
-                    var status = text is null ? FullTextStatuses.Failed : FullTextStatuses.Ok;
+                    var result = await fullText.FetchAsync(anchor.Url!, exclusions.GetValueOrDefault(anchor.SourceId, []), token);
+                    var text = result.Text;
+                    var status = result.Outcome switch
+                    {
+                        FullTextOutcome.Ok => FullTextStatuses.Ok,
+                        FullTextOutcome.Blocked => FullTextStatuses.Blocked,
+                        _ => FullTextStatuses.Failed,
+                    };
                     await items.SaveFullTextAsync(anchor.Id, text, status, token);
                     lock (story)
                         story.Replace(anchor with { FullText = text, FullTextStatus = status });
                     lock (counters)
                     {
-                        if (text is null)
-                            counters.FullTextFailed++;
-                        else
+                        if (text is not null)
                             counters.FullTextFetched++;
+                        else
+                            counters.FullTextFailed++;
+                        if (result.Outcome == FullTextOutcome.Blocked)
+                            counters.FullTextBlocked++;
                     }
                 }
                 catch (Exception e) when (!token.IsCancellationRequested)

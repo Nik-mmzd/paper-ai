@@ -120,6 +120,9 @@ public sealed class JsonSettingsStore : ISettingsStore
             s.PluginSettings ?? [], StringComparer.OrdinalIgnoreCase);
 
         s.General.UiLanguage ??= "";
+        // A header value: one line of printable characters.
+        var agent = new string((s.General.UserAgent ?? "").Where(c => !char.IsControl(c)).ToArray()).Trim();
+        s.General.UserAgent = agent.Length > 512 ? agent[..512] : agent;
         s.General.CacheTtlDays = Math.Clamp(s.General.CacheTtlDays, 1, 3650);
 
         var c = s.Collection;

@@ -21,11 +21,11 @@ public class PluginMetadataTests
     }
 
     [Fact]
-    public void Source_settings_have_address_and_full_text_mode()
+    public void Source_settings_have_address_full_text_mode_and_exclusions()
     {
         var fields = new RssSourcePlugin().SourceSettings.Fields;
 
-        Assert.Equal(["url", "fullText"], fields.Select(f => f.Key));
+        Assert.Equal(["url", "fullText", "fullTextExclude"], fields.Select(f => f.Key));
 
         var url = fields[0];
         Assert.Equal(SettingKind.Url, url.Kind);

@@ -14,6 +14,7 @@ each under its own license. Versions are those of the release this file comes wi
 | System.ClientModel | MIT | Microsoft Corporation | https://github.com/Azure/azure-sdk-for-net |
 | OpenAI .NET library | MIT | OpenAI | https://github.com/openai/openai-dotnet |
 | AngleSharp | MIT | AngleSharp contributors | https://anglesharp.github.io/ |
+| AngleSharp.XPath | MIT | Denis Ivanov | https://github.com/AngleSharp/AngleSharp.XPath |
 | CodeHollow.FeedReader | MIT | Armin Reiter | https://github.com/arminreiter/FeedReader |
 | H.NotifyIcon, H.GeneratedIcons.System.Drawing | MIT | HavenDV | https://github.com/HavenDV/H.NotifyIcon |
 | WTelegramClient (Telegram plugin) | MIT | Wizou | https://github.com/wiz0u/WTelegramClient |

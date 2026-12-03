@@ -31,7 +31,14 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ItemRepository>();
         services.AddSingleton<IssueRepository>();
         services.AddSingleton<RunRepository>();
-        services.AddSingleton(_ => HttpClientFactory.Create());
+        services.AddSingleton(sp =>
+        {
+            // The User-Agent from the settings applies to the next request after saving.
+            var settings = sp.GetRequiredService<ISettingsStore>();
+            var userAgent = settings.Get().General.UserAgent;
+            settings.Changed += (_, _) => Volatile.Write(ref userAgent, settings.Get().General.UserAgent);
+            return HttpClientFactory.Create(() => Volatile.Read(ref userAgent));
+        });
         services.AddSingleton<ISourceCatalog, SourceCatalog>();
         services.AddSingleton<IFullTextFetcher, FullTextFetcher>();
         services.AddSingleton<ILlmClientFactory, LlmClientFactory>();

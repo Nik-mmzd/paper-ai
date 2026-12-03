@@ -63,6 +63,7 @@ public sealed class RunCounters
     public int AdsByRules { get; set; }
     public int FullTextFetched { get; set; }
     public int FullTextFailed { get; set; }
+    public int FullTextBlocked { get; set; }
     public int Analyzed { get; set; }
     public int AnalysisCached { get; set; }
     public int AdsByModel { get; set; }

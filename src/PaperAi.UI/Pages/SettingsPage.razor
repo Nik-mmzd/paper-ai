@@ -105,6 +105,14 @@
       </section>
 
       <section class="card">
+        <h2 class="card-title">@L["SettingsPage_NetworkTitle"]</h2>
+        <Field Label="User-Agent" For="user-agent" Help="@L["SettingsPage_UserAgentHelp"]">
+          <input id="user-agent" type="text" spellcheck="false" autocomplete="off" disabled="@_saving"
+                 placeholder="@HttpClientFactory.UserAgent" @bind="_userAgent" @bind:event="oninput" @bind:after="MarkChanged" />
+        </Field>
+      </section>
+
+      <section class="card">
         <h2 class="card-title">@L["SettingsPage_AboutTitle"]</h2>
         <p class="about-line">
           <strong>Paper AI @VersionText.Application</strong>
@@ -161,6 +169,7 @@
     private string _publicationNames = "";
     private int _cacheDays = 30;
     private bool _checkUpdates = true;
+    private string _userAgent = "";
     private bool _checking;
     private bool _checkFailed;
     private IShellLauncher? _shell;
@@ -204,6 +213,7 @@
         _publicationNames = TextLines.Join(s.Issue.PublicationNames);
         _cacheDays = s.General.CacheTtlDays;
         _checkUpdates = s.General.CheckForUpdates;
+        _userAgent = s.General.UserAgent;
         _savedSnapshot = Snapshot();
     }
 
@@ -223,6 +233,7 @@
             s.Issue.PublicationNames = TextLines.Split(_publicationNames);
             s.General.CacheTtlDays = _cacheDays;
             s.General.CheckForUpdates = _checkUpdates;
+            s.General.UserAgent = _userAgent.Trim();
             await SettingsStore.SaveAsync(s, CancellationToken.None);
 
             if (_uiLanguage != _appliedUiLanguage)
@@ -299,6 +310,6 @@
     }
 
     private string Snapshot() => string.Join('\u001e',
-        _uiLanguage, _template, _paperSize, _fontScale, _cacheDays, _checkUpdates,
+        _uiLanguage, _template, _paperSize, _fontScale, _cacheDays, _checkUpdates, _userAgent.Trim(),
         TextLines.Join(TextLines.Split(_publicationNames)));
 }

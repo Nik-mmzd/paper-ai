@@ -73,6 +73,9 @@ public sealed class GeneralSettings
 
     /// <summary>Once a day ask GitHub whether a newer version of the application or of a plugin is out.</summary>
     public bool CheckForUpdates { get; set; } = true;
+
+    /// <summary>User-Agent sent to sites when feeds and articles are downloaded; empty means the built-in one.</summary>
+    public string UserAgent { get; set; } = "";
 }
 
 /// <summary>Collection window and limits.</summary>

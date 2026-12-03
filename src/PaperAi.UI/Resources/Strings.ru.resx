@@ -1338,4 +1338,19 @@
   <data name="SettingsPage_UpdateHowTo" xml:space="preserve">
     <value>Чтобы обновиться, закройте Paper AI («Выход» в меню значка в трее), распакуйте новый архив поверх старой папки и запустите снова. Настройки, источники и выпуски сохранятся.</value>
   </data>
+  <data name="Sources_FullTextBlocked" xml:space="preserve">
+    <value>Сайт пускает только браузеры, поэтому статьи не скачиваются; модель читает текст из ленты.</value>
+  </data>
+  <data name="Sources_FullTextFailed" xml:space="preserve">
+    <value>Текст статей со страниц не извлекается ({0} за неделю); модель читает текст из ленты.</value>
+  </data>
+  <data name="FieldError_InvalidXPath" xml:space="preserve">
+    <value>Одна из строк — не выражение XPath.</value>
+  </data>
+  <data name="SettingsPage_NetworkTitle" xml:space="preserve">
+    <value>Сеть</value>
+  </data>
+  <data name="SettingsPage_UserAgentHelp" xml:space="preserve">
+    <value>Как Paper AI представляется сайтам, когда скачивает ленты и статьи. Оставьте пустым, чтобы использовать значение, показанное в поле. Некоторые сайты отвечают только браузерам; проверку, которой нужен настоящий браузер, так не пройти.</value>
+  </data>
 </root>

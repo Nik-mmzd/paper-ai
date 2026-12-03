@@ -101,3 +101,15 @@ public sealed class SettingsValues : IReadOnlyDictionary<string, string?>
     public IEnumerator<KeyValuePair<string, string?>> GetEnumerator() => _values.GetEnumerator();
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }
+
+/// <summary>Keys of source settings that the core reads itself, whatever the plugin.</summary>
+public static class CoreSourceSettings
+{
+    /// <summary>
+    /// XPath expressions, one per line, of page parts the core drops before it extracts the article of an item with
+    /// <see cref="NewsItem.NeedsFullText"/>, for example reader comments. A plugin whose items need full text may
+    /// offer a <see cref="SettingKind.Multiline"/> field with this key; the core checks the expressions when the
+    /// source is saved.
+    /// </summary>
+    public const string FullTextExclude = "fullTextExclude";
+}

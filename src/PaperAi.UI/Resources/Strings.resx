@@ -1338,4 +1338,19 @@
   <data name="SettingsPage_UpdateHowTo" xml:space="preserve">
     <value>To update, quit Paper AI (“Exit” in the tray icon’s menu), unpack the new archive over the old folder and start it again. Settings, sources and issues stay.</value>
   </data>
+  <data name="Sources_FullTextBlocked" xml:space="preserve">
+    <value>The site lets only browsers in, so its articles are not downloaded; the model reads the text from the feed.</value>
+  </data>
+  <data name="Sources_FullTextFailed" xml:space="preserve">
+    <value>No article text could be taken from the pages ({0} this week); the model reads the text from the feed.</value>
+  </data>
+  <data name="FieldError_InvalidXPath" xml:space="preserve">
+    <value>One of the lines is not a valid XPath expression.</value>
+  </data>
+  <data name="SettingsPage_NetworkTitle" xml:space="preserve">
+    <value>Network</value>
+  </data>
+  <data name="SettingsPage_UserAgentHelp" xml:space="preserve">
+    <value>How Paper AI introduces itself to sites when it downloads feeds and articles. Leave empty for the built-in value shown in the field. Some sites answer only to browsers; a check that needs a real browser cannot be passed this way.</value>
+  </data>
 </root>

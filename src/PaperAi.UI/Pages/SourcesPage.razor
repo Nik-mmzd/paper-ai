@@ -1,5 +1,7 @@
 @page "/sources"
 @inject SourceRepository SourceStore
+@inject ItemRepository Items
+@inject TimeProvider Time
 @inject ISourceCatalog Catalog
 @inject ISecretStore Secrets
 @inject ILogger<SourcesPage> Logger
@@ -96,6 +98,17 @@
                 {
                   <span class="status status-ok">@L["Sources_StatusOk", s.LastItemCount ?? 0]</span>
                 }
+                @if (_fullText.GetValueOrDefault(s.Id) is { } ft)
+                {
+                  @if (ft.Blocked > 0)
+                  {
+                    <div class="cell-sub status-warning">@L["Sources_FullTextBlocked"]</div>
+                  }
+                  else if (ft.Failed > 0 && ft.Ok == 0)
+                  {
+                    <div class="cell-sub status-warning">@L["Sources_FullTextFailed", ft.Failed]</div>
+                  }
+                }
               </td>
               <td class="col-actions">
                 <a class="btn btn-small" href="@($"sources/{s.Id}")" title="@L["Common_Edit"]"><Icon Name="edit" />@L["Common_Edit"]</a>
@@ -117,6 +130,7 @@
 
 @code {
     private IReadOnlyList<SourceRecord> _sources = [];
+    private IReadOnlyDictionary<long, FullTextStats> _fullText = new Dictionary<long, FullTextStats>();
     private bool _loaded;
     private bool _busy;
     private SourceRecord? _toDelete;
@@ -142,6 +156,7 @@
         try
         {
             _sources = await SourceStore.ListAsync(CancellationToken.None);
+            _fullText = await Items.GetFullTextStatsAsync(Time.GetUtcNow().AddDays(-7), CancellationToken.None);
         }
         catch (Exception e)
         {

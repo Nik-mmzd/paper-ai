@@ -52,7 +52,16 @@ public static class FullTextStatuses
 {
     public const string Ok = "ok";
     public const string Failed = "failed";
+
+    /// <summary>The site answered with an anti-bot check page instead of the article.</summary>
+    public const string Blocked = "blocked";
 }
+
+/// <summary>How article downloads of one source went.</summary>
+/// <param name="Ok">Articles extracted.</param>
+/// <param name="Failed">Pages without a readable article.</param>
+/// <param name="Blocked">Pages hidden behind an anti-bot check.</param>
+public sealed record FullTextStats(int Ok, int Failed, int Blocked);
 
 /// <summary>Values of <c>issue_items.role</c>.</summary>
 public static class IssueItemRoles
