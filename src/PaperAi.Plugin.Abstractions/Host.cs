@@ -6,7 +6,7 @@ public interface IPluginHost
     /// <summary>A writable folder owned by the plugin.</summary>
     string DataDirectory { get; }
 
-    /// <summary>Encrypted storage for secrets, scoped to the plugin.</summary>
+    /// <summary>Storage for secrets, scoped to the plugin (see <see cref="ISecretStore"/>).</summary>
     ISecretStore Secrets { get; }
 
     /// <summary>The application log.</summary>
@@ -20,12 +20,14 @@ public interface IPluginHost
 
     /// <summary>
     /// Current values of <see cref="IPlugin.PluginSettings"/>, without <see cref="SettingKind.Secret"/> fields:
-    /// those are kept encrypted and read with <c>Secrets.GetAsync(field key)</c>.
+    /// those are kept in the secret store and read with <c>Secrets.GetAsync(field key)</c>.
     /// </summary>
     SettingsValues GetPluginSettings();
 }
 
-/// <summary>Encrypted key-value storage for secrets.</summary>
+/// <summary>
+/// Key-value storage for secrets: encrypted for the user on Windows, a file only the user can read on Linux and macOS.
+/// </summary>
 public interface ISecretStore
 {
     /// <summary>Returns the secret or <c>null</c> when it is not set.</summary>

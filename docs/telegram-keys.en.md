@@ -31,13 +31,13 @@ The site often answers with a bare "ERROR" or a message about too many attempts,
 ## Setting up Paper AI
 
 1. Open the **Plugins** screen → **Telegram**.
-2. Paste `api_id` and `api_hash` and press **Save**. `api_hash` is stored encrypted for your Windows account.
+2. Paste `api_id` and `api_hash` and press **Save**. `api_hash` is stored encrypted for your Windows account (on Linux and macOS, in a file only you can read).
 3. Press **Sign in** and enter, one after another:
    - the phone number with the country code, for example `+15551234567`;
    - the code from the Telegram app;
    - the cloud password, if two-step verification is on.
 4. Channels are added on the **Sources** screen → **Add** → **Telegram**. Search by a part of the title (your subscriptions come first, then public channels), by `@username` or by a `t.me/...` link.
 
-The sign-in session is stored encrypted too. After moving the Paper AI folder to another computer or Windows account, enter `api_hash` and sign in again.
+The sign-in session is stored the same way. After moving the Paper AI folder to another computer, another Windows account or another system, enter `api_hash` and sign in again.
 
 When you stop using Paper AI, end its session in the Telegram app: **Settings → Devices**.

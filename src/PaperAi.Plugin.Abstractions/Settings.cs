@@ -18,7 +18,7 @@ public enum SettingKind
     Boolean,
     /// <summary>One of <see cref="SettingField.Choices"/>.</summary>
     Choice,
-    /// <summary>Secret text such as an API key. The core stores it encrypted and never shows it back.</summary>
+    /// <summary>Secret text such as an API key. The core keeps it in the secret store and never shows it back.</summary>
     Secret,
 }
 

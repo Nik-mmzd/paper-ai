@@ -13,6 +13,10 @@ settings form from the schema the plugin describes. There are three kinds:
 Plugins run with the same rights as Paper AI. The application itself does not bypass the protection of sites; what
 an article plugin does is up to its author and the user who installs it. Respect the terms of the sites you read.
 
+The same plugin works in the Windows application and in the web mode on Linux and macOS, unless it uses code of one
+platform (for example a WebView2 browser, which exists only on Windows). A new look of the issue often needs no plugin at
+all: see [Templates](#templates).
+
 ## Project
 
 ```xml
@@ -39,8 +43,9 @@ Inside this repository, reference `src/PaperAi.Plugin.Abstractions` as a project
 
 ## Installing
 
-1. Build the plugin and copy its output (your DLL and its dependencies) into `plugins\<Name>\` inside the data folder
-   (`data\` next to `PaperAi.exe`; "Settings" shows where it is). "Plugins → Open plugin folder" opens it.
+1. Build the plugin and copy its output (your DLL and its dependencies) into `plugins/<Name>/` inside the data folder
+   (`data` next to the program; "Settings" shows where it is). On Windows "Plugins → Open plugin folder" opens it; on
+   Linux and macOS the "Plugins" screen shows its path.
 2. The main assembly is `<Name>.dll`, or name it in `plugin.json`: `{ "assembly": "My.Plugin.dll" }`.
 3. Restart Paper AI. The plugin appears on the "Plugins" screen; a folder that fails to load is listed there with
    the reason.
@@ -56,7 +61,8 @@ versions of the same library; only the contract is shared with the application.
   repository (`owner/name`) to have Paper AI tell users about newer releases: tags like `v1.2.3` are compared with
   `Version`.
 - `PluginSettings`: fields shared by the whole plugin. Values are read with `host.GetPluginSettings()`; fields of kind
-  `Secret` are encrypted by Windows and read with `host.Secrets.GetAsync(key)`.
+  `Secret` go to the secret store of the application (encrypted for the user on Windows, a file only the user can read
+  on Linux and macOS) and are read with `host.Secrets.GetAsync(key)`.
 - `InitializeAsync(host)`: called once. Keep the host: it gives a data folder of your own, the secret store, the log
   (`host.Logger`; never write keys or cookies there), the shared `HttpClient` (it sends the User-Agent chosen in the
   settings unless your request sets its own) and a `TimeProvider`.
@@ -65,6 +71,39 @@ versions of the same library; only the contract is shared with the application.
 
 The application calls plugin code off its interface thread, but never block on asynchronous work yourself
 (`.Result`, `.Wait()`): use `await`.
+
+### Settings forms
+
+A `SettingsSchema` is a list of `SettingField(key, kind, label)`; the application draws the form, checks it and stores
+the values. Kinds: `Text`, `Multiline`, `Url`, `Integer`, `Boolean` (`true`/`false`), `Choice` (from `Choices`) and
+`Secret` (stored apart, never shown back). A field may have `Help`, `Placeholder`, `DefaultValue` and `Required`.
+Values arrive as `SettingsValues`: `Get(key)` returns `null` for a missing or blank value, `GetInt` and `GetBool` parse
+with a fallback.
+
+Every text the user sees is a `LocalizedText`: `LocalizedText.EnRu("English", "Русский")`, or a plain string, which
+converts to a text without translations. Translations are looked up by the interface language.
+
+### Sign-in
+
+For a service that needs an account, return `AuthStatus.Required` from `GetAuthStateAsync` until the user has signed
+in, and `Authorized` (with the account name) afterwards. **Sign in** on the "Plugins" screen then calls
+`ContinueAuthAsync`: first with `null`, then with each answer of the user. Every call returns the next step:
+`AuthStep.Ask(prompt, isSecret)` asks for a value, `AuthStep.Done()` finishes, `AuthStep.Fail(message)` shows the error
+and starts over.
+
+```csharp
+public async Task<AuthStep> ContinueAuthAsync(string? input, CancellationToken ct)
+{
+    if (input is null)
+        return AuthStep.Ask(LocalizedText.EnRu("Access token", "Токен доступа"), isSecret: true);
+
+    if (!await _service.IsValidTokenAsync(input, ct))
+        return AuthStep.Fail(LocalizedText.EnRu("The service does not accept this token.", "Сервис не принимает этот токен."));
+
+    await _host.Secrets.SetAsync("token", input, ct);
+    return AuthStep.Done();
+}
+```
 
 ## Source plugins (`ISourcePlugin`)
 
@@ -78,6 +117,64 @@ The application calls plugin code off its interface thread, but never block on a
   article at `Url`.
 - A source plugin whose items need full text may offer a `Multiline` field with the key
   `CoreSourceSettings.FullTextExclude`: XPath expressions of page parts the core drops before extracting the article.
+
+### Example: a JSON news API
+
+```csharp
+using System.Net.Http.Json;
+using System.Runtime.CompilerServices;
+using PaperAi.Plugins;
+
+public sealed class JsonNewsSource : ISourcePlugin
+{
+    private sealed record ApiItem(string Id, DateTimeOffset Published, string Url, string Title, string Lead);
+
+    private IPluginHost _host = null!;
+
+    public PluginInfo Info { get; } = new("json-news", LocalizedText.EnRu("JSON news API", "Новости в JSON"), "1.0.0");
+
+    public SettingsSchema PluginSettings => SettingsSchema.Empty;
+
+    public SettingsSchema SourceSettings { get; } = new(
+    [
+        new SettingField("endpoint", SettingKind.Url, LocalizedText.EnRu("Address of the API", "Адрес API"))
+        {
+            Required = true,
+            Placeholder = "https://news.example.com/api/latest",
+        },
+    ]);
+
+    public Task InitializeAsync(IPluginHost host, CancellationToken ct)
+    {
+        _host = host;
+        return Task.CompletedTask;
+    }
+
+    public async IAsyncEnumerable<SourceCandidate> SearchSourcesAsync(string query, [EnumeratorCancellation] CancellationToken ct)
+    {
+        await Task.CompletedTask;
+        yield break; // No search: the user fills in the form.
+    }
+
+    public async Task<FetchResult> FetchAsync(SourceConfig source, FetchRequest request, CancellationToken ct)
+    {
+        var endpoint = source.Settings.Get("endpoint") ?? throw new InvalidOperationException("No API address.");
+        var items = await _host.HttpClient.GetFromJsonAsync<List<ApiItem>>(endpoint, ct) ?? [];
+        var fresh = items
+            .Where(i => i.Published >= request.NotBefore)
+            .OrderByDescending(i => i.Published)
+            .Take(request.MaxItems)
+            .Select(i => new NewsItem(i.Id, i.Published, i.Url, i.Title, i.Lead, [i.Url],
+                ReplyToExternalId: null, ContextOnly: false, NeedsFullText: true))
+            .ToList();
+        // The API has no paging, so no cursor is needed: items Paper AI already has are ignored.
+        return new FetchResult(fresh, NewCursor: null);
+    }
+}
+```
+
+An exception from `FetchAsync` marks the source as failed for this collection; other sources go on, and the cursor of
+the failed one stays where it was.
 
 ## Article plugins (`IArticlePlugin`)
 
@@ -133,9 +230,8 @@ for the page to settle, return its HTML.
 
 ## Presentation plugins (`IPresentationPlugin`)
 
-A new look often needs no code: copy `app\templates\digest` (or `templates\digest` next to the program) into
-`templates\<name>\` in the data folder and edit its Scriban template and styles; `IIssueRenderer` in the source lists
-what a template can use. A presentation plugin is for layouts built in code and for file formats.
+A new look often needs no code: a template is enough (see [Templates](#templates)). A presentation plugin is for
+layouts built in code and for file formats.
 
 Both parts are optional; a plugin offers either or both.
 
@@ -153,3 +249,44 @@ Both parts are optional; a plugin offers either or both.
 by blank lines; `Lead` is the top story and `Rubrics` hold the other notes, the most important first. Layout and format
 ids are stored in the settings as `<plugin id>:<id>`, so keep them stable. An exception or a file outside the given
 folder counts as a failure and is shown to the user like a broken template.
+
+## Templates
+
+A template is a folder with a [Scriban](https://github.com/scriban/scriban) template and its files. The bundled ones
+(`newspaper`, `digest`, `markdown`) lie in `templates/` next to the program; your own go into `templates/<name>/` in the
+data folder, and a folder with the name of a bundled template replaces it. Start from a copy of `templates/digest`.
+
+`template.json` describes the template:
+
+```json
+{
+  "name": { "en": "Wide digest", "ru": "Широкий дайджест" },
+  "format": "html",
+  "entry": "template.html"
+}
+```
+
+`format` is `html` (shown, printed and saved as PDF) or `markdown` (saved as a file); `entry` is the template file in
+the folder. Everything else in the folder (styles, fonts, pictures) is copied next to the rendered page, so refer to it
+by relative paths. The page must not need the network. Set the paper with `@page { size: {{ layout.page_size }}; }`.
+
+Every text is already escaped for the format of the template (HTML or Markdown): print values as they are. Russian and
+Ukrainian texts in HTML already carry soft hyphens. Templates run in a sandbox: no `include`, no access to .NET objects,
+and limits on loops and recursion. The data a template sees:
+
+- `issue`: `publication`, `language`, `number`, `number_text`, `date`, `date_long`, `time`, `period`, `created_iso`,
+  `period_from_iso`, `period_to_iso`, `lead` (the top note or null), `sections`, `note_count`, `is_empty`, `stats`.
+- A section: `rubric`, `anchor`, `notes`, `note_count`.
+- A note: `title`, `rubric`, `text`, `paragraphs`, `importance` (1–5), `is_lead`, `sources`, `source_count`.
+- A source: `name`, `title`, `url` (http and https only, otherwise null), `host`, `time`, `datetime_iso`.
+- `issue.stats`: the counters `collected`, `filtered_by_rules`, `ads_by_model`, `skipped_by_model`, `duplicates`,
+  `skipped_by_limits`, `failed`, `failed_sources`, `notes`, `prompt_tokens`, `completion_tokens`; `items` (the non-zero
+  counters with `key`, `label`, `value`, `value_text`) and `line` (the same as one sentence).
+- `labels`: headings in the language of the issue: `language`, `lead`, `sources`, `source`, `period`, `contents`,
+  `stats`, `empty`, `generated_by`.
+- `layout`: `paper_size` (A4, A5, Letter), `page_size` (the CSS keyword), `page_width`, `page_height`, `columns`
+  (suggested for multi-column layouts), `font_scale_percent`, `font_scale` (for example `1.15`).
+- `split_paragraphs(text)` splits a text at blank lines.
+
+A template with an error is reported on the "Issues" screen with the line of the error; the bundled templates are a
+working example of every name above.

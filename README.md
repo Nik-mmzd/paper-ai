@@ -17,6 +17,9 @@ print: a "newspaper" or a "digest" in PDF, plus Markdown.
 - **In the background:** collection on a schedule, and on Windows the tray, notifications and printing with a page
   limit.
 
+Documentation: [user guide](docs/user-guide.en.md) · [Telegram keys](docs/telegram-keys.en.md) ·
+[plugins and templates](docs/plugins.md).
+
 ## Download and run
 
 You need Windows 10 (version 1809 or later) or Windows 11 and the Microsoft WebView2 Runtime. WebView2 comes with
