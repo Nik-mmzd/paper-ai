@@ -49,11 +49,14 @@
     @if (_mode == RunMode.Period)
     {
       <div class="collect-period">
+        @* No @bind:format: Blazor adds ":00" to the browser's value before parsing and drops it again when it sets the
+           value, so only its default format with seconds round-trips. Nullable, so that a half-erased date stays empty
+           instead of turning into 01.01.0001. *@
         <Field Label="@L["Collect_From"]" For="collect-from">
-          <input id="collect-from" type="datetime-local" @bind="_from" @bind:format="yyyy-MM-ddTHH:mm" />
+          <input id="collect-from" type="datetime-local" @bind="_from" />
         </Field>
         <Field Label="@L["Collect_To"]" For="collect-to">
-          <input id="collect-to" type="datetime-local" @bind="_to" @bind:format="yyyy-MM-ddTHH:mm" />
+          <input id="collect-to" type="datetime-local" @bind="_to" />
         </Field>
       </div>
     }
@@ -107,8 +110,8 @@
     }
 
     private RunMode _mode = RunMode.SinceLastRun;
-    private DateTime _from;
-    private DateTime _to;
+    private DateTime? _from;
+    private DateTime? _to;
     private bool _starting;
     private bool _wasRunning;
     private Problem _problem;
@@ -122,8 +125,9 @@
     protected override async Task OnInitializedAsync()
     {
         var now = Fmt.Local(Time.GetUtcNow()).DateTime;
-        _to = TrimToMinute(now);
-        _from = _to.AddHours(-24);
+        var to = TrimToMinute(now);
+        _to = to;
+        _from = to.AddHours(-24);
         _wasRunning = Runs.IsRunning;
         Runs.Changed += OnRunChanged;
         await LoadLastRunAsync();
@@ -164,8 +168,14 @@
             var options = new RunOptions(RunTrigger.Manual);
             if (_mode == RunMode.Period)
             {
-                var from = ToOffset(_from);
-                var to = ToOffset(_to);
+                if (_from is not { } fromLocal || _to is not { } toLocal)
+                {
+                    _message = new UiMessage(NoticeKind.Warning, L["Collect_PeriodMissing"]);
+                    return;
+                }
+
+                var from = ToOffset(fromLocal);
+                var to = ToOffset(toLocal);
                 if (from >= to)
                 {
                     _message = new UiMessage(NoticeKind.Warning, L["Collect_PeriodInvalid"]);

@@ -36,6 +36,9 @@
   <data name="Collect_PeriodInvalid" xml:space="preserve">
     <value>The start of the period must be earlier than its end.</value>
   </data>
+  <data name="Collect_PeriodMissing" xml:space="preserve">
+    <value>Fill in the start and the end of the period.</value>
+  </data>
   <data name="Collect_SinceLast" xml:space="preserve">
     <value>What is new since the last collection</value>
   </data>

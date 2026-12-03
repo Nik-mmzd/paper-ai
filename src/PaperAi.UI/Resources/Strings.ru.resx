@@ -36,6 +36,9 @@
   <data name="Collect_PeriodInvalid" xml:space="preserve">
     <value>Начало периода должно быть раньше конца.</value>
   </data>
+  <data name="Collect_PeriodMissing" xml:space="preserve">
+    <value>Укажите начало и конец периода полностью.</value>
+  </data>
   <data name="Collect_SinceLast" xml:space="preserve">
     <value>Новое с прошлого сбора</value>
   </data>
