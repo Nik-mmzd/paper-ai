@@ -19,7 +19,7 @@ public interface IPluginHost
     TimeProvider TimeProvider { get; }
 
     /// <summary>
-    /// Current values of <see cref="ISourcePlugin.PluginSettings"/>, without <see cref="SettingKind.Secret"/> fields:
+    /// Current values of <see cref="IPlugin.PluginSettings"/>, without <see cref="SettingKind.Secret"/> fields:
     /// those are kept encrypted and read with <c>Secrets.GetAsync(field key)</c>.
     /// </summary>
     SettingsValues GetPluginSettings();

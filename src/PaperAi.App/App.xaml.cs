@@ -152,7 +152,7 @@ public partial class App : Application
 
         if (autostart is not null)
             services.AddSingleton(autostart);
-        services.AddSingleton<ISourcePlugin, RssSourcePlugin>();
+        services.AddSingleton<IPlugin, RssSourcePlugin>();
         services.AddPaperAiCore(paths);
         services.AddPaperAiUi();
         services.AddWpfBlazorWebView();

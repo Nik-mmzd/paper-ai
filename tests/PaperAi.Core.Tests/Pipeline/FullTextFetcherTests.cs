@@ -1,8 +1,11 @@
 using System.Net;
 using System.Text;
 using Microsoft.Extensions.Logging.Abstractions;
+using System.Runtime.CompilerServices;
 using PaperAi.Core.Pipeline;
+using PaperAi.Core.Sources;
 using PaperAi.Core.Storage;
+using PaperAi.Plugins;
 
 namespace PaperAi.Core.Tests.Pipeline;
 
@@ -28,8 +31,62 @@ public class FullTextFetcherTests
         <script>function get_cookie_spsn() { return "spsn=1_"; }</script></body></html>
         """;
 
-    private static FullTextFetcher Fetcher(string html) =>
-        new(new HttpClient(new PageHandler(html)), NullLogger<FullTextFetcher>.Instance);
+    private static FullTextFetcher Fetcher(string html, HttpStatusCode status = HttpStatusCode.OK, params IArticlePlugin[] plugins) =>
+        new(new HttpClient(new PageHandler(html, status)), NullLogger<FullTextFetcher>.Instance, new FakeCatalog(plugins));
+
+    [Fact]
+    public async Task A_page_the_core_cannot_read_is_asked_from_article_plugins()
+    {
+        var broken = new FakeArticlePlugin("broken", _ => throw new InvalidOperationException("browser crashed"));
+        var other = new FakeArticlePlugin("other", _ => null);
+        var browser = new FakeArticlePlugin("browser", r => new ArticlePage(Article, r.Url));
+
+        var result = await Fetcher(ServicePipePage, HttpStatusCode.OK, broken, other, browser)
+            .FetchAsync("https://tass.example/1", ["//table[@class='cblk']"], TestContext.Current.CancellationToken);
+
+        Assert.Equal(FullTextOutcome.Ok, result.Outcome);
+        Assert.Equal("browser", result.PluginId);
+        Assert.Contains("сетевой стек", result.Text);
+        Assert.DoesNotContain("Гераньки", result.Text);
+        Assert.Equal([ArticleProblem.Blocked], browser.Requests.Select(r => r.Problem));
+        Assert.Single(other.Requests);
+    }
+
+    [Fact]
+    public async Task Article_plugins_are_not_asked_when_the_core_reads_the_page_itself()
+    {
+        var browser = new FakeArticlePlugin("browser", r => new ArticlePage(Article, r.Url));
+
+        var result = await Fetcher(Article, HttpStatusCode.OK, browser).FetchAsync("https://news.example/1", [], TestContext.Current.CancellationToken);
+
+        Assert.Null(result.PluginId);
+        Assert.Empty(browser.Requests);
+    }
+
+    [Fact]
+    public async Task A_refusal_goes_to_plugins_and_without_their_help_stays_a_network_error()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var browser = new FakeArticlePlugin("browser", r => new ArticlePage(Article, r.Url));
+
+        var viaPlugin = await Fetcher("Forbidden", HttpStatusCode.Forbidden, browser).FetchAsync("https://news.example/1", [], ct);
+        Assert.Equal(FullTextOutcome.Ok, viaPlugin.Outcome);
+        Assert.Equal(ArticleProblem.Refused, Assert.Single(browser.Requests).Problem);
+
+        await Assert.ThrowsAsync<HttpRequestException>(() => Fetcher("Forbidden", HttpStatusCode.Forbidden).FetchAsync("https://news.example/1", [], ct));
+        var challenge = await Fetcher(ServicePipePage, HttpStatusCode.Forbidden).FetchAsync("https://tass.example/1", [], ct);
+        Assert.Equal(FullTextOutcome.Blocked, challenge.Outcome);
+    }
+
+    [Fact]
+    public async Task A_plugin_page_that_is_still_a_check_does_not_count()
+    {
+        var stuck = new FakeArticlePlugin("stuck", r => new ArticlePage(ServicePipePage, r.Url));
+
+        var result = await Fetcher(ServicePipePage, HttpStatusCode.OK, stuck).FetchAsync("https://tass.example/1", [], TestContext.Current.CancellationToken);
+
+        Assert.Equal(FullTextOutcome.Blocked, result.Outcome);
+    }
 
     [Fact]
     public async Task Parts_matching_the_XPath_expressions_are_dropped_before_extraction()
@@ -135,10 +192,34 @@ public class FullTextFetcherTests
         }
     }
 
-    private sealed class PageHandler(string html) : HttpMessageHandler
+    private sealed class FakeArticlePlugin(string id, Func<ArticleRequest, ArticlePage?> answer) : IArticlePlugin
+    {
+        public List<ArticleRequest> Requests { get; } = [];
+        public PluginInfo Info { get; } = new(id, id, "1.0");
+        public SettingsSchema PluginSettings => SettingsSchema.Empty;
+        public Task InitializeAsync(IPluginHost host, CancellationToken ct) => Task.CompletedTask;
+
+        public Task<ArticlePage?> GetPageAsync(ArticleRequest request, CancellationToken ct)
+        {
+            Requests.Add(request);
+            return Task.FromResult(answer(request));
+        }
+    }
+
+    private sealed class FakeCatalog(IReadOnlyList<IArticlePlugin> articles) : ISourceCatalog
+    {
+        public IReadOnlyList<ISourcePlugin> Plugins => [];
+        public IReadOnlyList<IArticlePlugin> ArticlePlugins => articles;
+        public IReadOnlyList<PluginEntry> Entries => articles.Select(a => new PluginEntry(a, PluginOrigin.User, null)).ToList();
+        public IReadOnlyList<PluginProblem> Problems => [];
+        public ISourcePlugin? Find(string pluginId) => null;
+        public Task InitializeAsync(CancellationToken ct) => Task.CompletedTask;
+    }
+
+    private sealed class PageHandler(string html, HttpStatusCode status = HttpStatusCode.OK) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
-            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            Task.FromResult(new HttpResponseMessage(status)
             {
                 Content = new StringContent(html, Encoding.UTF8, "text/html"),
                 RequestMessage = request,

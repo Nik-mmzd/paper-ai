@@ -1021,7 +1021,7 @@
     <value>Plugins</value>
   </data>
   <data name="PluginsPage_Intro" xml:space="preserve">
-    <value>Plugins add new kinds of sources, such as Telegram channels. Shared settings and sign-in of each plugin are here; channels and feeds themselves are added on the “Sources” screen.</value>
+    <value>Plugins add new kinds of sources, such as Telegram channels, or download articles that Paper AI cannot read itself. Shared settings and sign-in of each plugin are here; channels and feeds themselves are added on the “Sources” screen.</value>
   </data>
   <data name="PluginsPage_Warning" xml:space="preserve">
     <value>A plugin is a program with full access to your computer. Put into the plugin folder only plugins from people you trust. New plugins appear after Paper AI is restarted.</value>
@@ -1352,5 +1352,11 @@
   </data>
   <data name="SettingsPage_UserAgentHelp" xml:space="preserve">
     <value>How Paper AI introduces itself to sites when it downloads feeds and articles. Leave empty for the built-in value shown in the field. Some sites answer only to browsers; a check that needs a real browser cannot be passed this way.</value>
+  </data>
+  <data name="PluginsPage_KindSource" xml:space="preserve">
+    <value>Sources</value>
+  </data>
+  <data name="PluginsPage_KindArticle" xml:space="preserve">
+    <value>Articles</value>
   </data>
 </root>

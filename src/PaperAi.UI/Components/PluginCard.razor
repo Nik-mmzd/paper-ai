@@ -8,6 +8,7 @@
   <div class="plugin-head">
     <h2 class="card-title">@Entry.Plugin.Info.Name.Get(Lang.Culture)</h2>
     <span class="badge@(Entry.Origin == PluginOrigin.User ? " badge-warning" : "")">@L[$"PluginsPage_Origin{Entry.Origin}"]</span>
+    <span class="badge">@(Entry.Plugin is IArticlePlugin ? L["PluginsPage_KindArticle"] : L["PluginsPage_KindSource"])</span>
     <span class="muted small">@L["PluginsPage_Version", Entry.Plugin.Info.Version]</span>
     @if (Updates.Last?.ForPlugin(Entry.Plugin.Info.Id) is { } update)
     {
@@ -102,7 +103,7 @@
     /// <summary>The plugin.</summary>
     [Parameter, EditorRequired] public PluginEntry Entry { get; set; } = null!;
 
-    private ISourcePlugin Plugin => Entry.Plugin;
+    private IPlugin Plugin => Entry.Plugin;
 
     private string SecretName(string key) => PluginHost.SecretPrefix(Plugin.Info.Id) + key;
 

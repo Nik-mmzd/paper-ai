@@ -23,7 +23,7 @@ public enum PluginOrigin
 /// <param name="Plugin">The plugin.</param>
 /// <param name="Origin">Where it comes from.</param>
 /// <param name="Folder">Its folder; <c>null</c> for built-in plugins.</param>
-public sealed record PluginEntry(ISourcePlugin Plugin, PluginOrigin Origin, string? Folder);
+public sealed record PluginEntry(IPlugin Plugin, PluginOrigin Origin, string? Folder);
 
 /// <summary>A plugin folder that could not be used.</summary>
 /// <param name="Folder">The folder.</param>
@@ -31,10 +31,11 @@ public sealed record PluginEntry(ISourcePlugin Plugin, PluginOrigin Origin, stri
 public sealed record PluginProblem(string Folder, string Message);
 
 /// <summary>
-/// Loads source plugins from folders. Each plugin lives in <c>plugins\&lt;name&gt;\</c> with its dependencies and is
+/// Loads plugins from folders. Each plugin lives in <c>plugins\&lt;name&gt;\</c> with its dependencies and is
 /// loaded into its own <see cref="AssemblyLoadContext"/>; only the contract assembly is shared with the core. The
 /// main assembly is named in <c>plugin.json</c> (<c>{"assembly": "My.Plugin.dll"}</c>) or is <c>&lt;name&gt;.dll</c>.
-/// Every public non-abstract <see cref="ISourcePlugin"/> with a parameterless constructor is created.
+/// Every public non-abstract <see cref="ISourcePlugin"/> or <see cref="IArticlePlugin"/> with a parameterless
+/// constructor is created.
 /// </summary>
 public static class PluginLoader
 {
@@ -57,7 +58,7 @@ public static class PluginLoader
                 {
                     var created = LoadFolder(folder);
                     if (created.Count == 0)
-                        throw new InvalidOperationException("The assembly contains no source plugin.");
+                        throw new InvalidOperationException("The assembly contains no plugin.");
                     foreach (var plugin in created)
                     {
                         plugins.Add(new PluginEntry(plugin, origin, folder));
@@ -95,14 +96,14 @@ public static class PluginLoader
             : throw new FileNotFoundException($"The plugin assembly {Path.GetFileName(path)} is missing; name it in {ManifestFile}.", path);
     }
 
-    private static List<ISourcePlugin> LoadFolder(string folder)
+    private static List<IPlugin> LoadFolder(string folder)
     {
         var main = FindMainAssembly(folder);
         var context = new PluginLoadContext(main);
         var assembly = context.LoadFromAssemblyPath(main);
         return assembly.GetExportedTypes()
-            .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(ISourcePlugin).IsAssignableFrom(t) && t.GetConstructor(Type.EmptyTypes) is not null)
-            .Select(t => (ISourcePlugin)Activator.CreateInstance(t)!)
+            .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(IPlugin).IsAssignableFrom(t) && t.GetConstructor(Type.EmptyTypes) is not null)
+            .Select(t => (IPlugin)Activator.CreateInstance(t)!)
             .ToList();
     }
 

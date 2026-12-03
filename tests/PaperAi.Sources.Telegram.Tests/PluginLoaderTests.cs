@@ -57,6 +57,6 @@ public sealed class PluginLoaderTests : IDisposable
 
         Assert.Empty(plugins);
         Assert.Equal(["BadManifest", "Empty", "NoPlugin"], problems.Select(p => Path.GetFileName(p.Folder)));
-        Assert.Contains("no source plugin", problems[2].Message, StringComparison.Ordinal);
+        Assert.Contains("contains no plugin", problems[2].Message, StringComparison.Ordinal);
     }
 }

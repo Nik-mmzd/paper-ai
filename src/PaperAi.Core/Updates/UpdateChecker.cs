@@ -127,7 +127,7 @@ public sealed class UpdateChecker(
             }
 
             await CheckAsync(null, ProjectLinks.Repository, VersionText.Application);
-            foreach (var plugin in catalog.Plugins)
+            foreach (var plugin in catalog.Entries.Select(e => e.Plugin))
             {
                 if (plugin.Info.UpdateRepository is { } repository && GitHubReleaseSource.IsRepository(repository))
                     await CheckAsync(plugin.Info.Id, repository, plugin.Info.Version);

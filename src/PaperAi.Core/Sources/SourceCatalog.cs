@@ -9,8 +9,11 @@ namespace PaperAi.Core.Sources;
 /// <summary>Loaded source plugins.</summary>
 public interface ISourceCatalog
 {
-    /// <summary>All initialized plugins.</summary>
+    /// <summary>All initialized source plugins.</summary>
     IReadOnlyList<ISourcePlugin> Plugins { get; }
+
+    /// <summary>All initialized article plugins, in the order the core asks them.</summary>
+    IReadOnlyList<IArticlePlugin> ArticlePlugins { get; }
 
     /// <summary>Initialized plugins with their origin, built-in first.</summary>
     IReadOnlyList<PluginEntry> Entries { get; }
@@ -18,7 +21,7 @@ public interface ISourceCatalog
     /// <summary>Plugin folders that could not be loaded or initialized.</summary>
     IReadOnlyList<PluginProblem> Problems { get; }
 
-    /// <summary>Returns the plugin with the id, or <c>null</c>.</summary>
+    /// <summary>Returns the source plugin with the id, or <c>null</c>.</summary>
     ISourcePlugin? Find(string pluginId);
 
     /// <summary>Initializes the plugins once; later calls return immediately.</summary>
@@ -31,7 +34,7 @@ public interface ISourceCatalog
 /// load or initialize, is left out and reported in <see cref="Problems"/>.
 /// </summary>
 public sealed class SourceCatalog(
-    IEnumerable<ISourcePlugin> plugins,
+    IEnumerable<IPlugin> plugins,
     IAppPaths paths,
     ISecretStore secrets,
     ISettingsStore settings,
@@ -41,12 +44,16 @@ public sealed class SourceCatalog(
 {
     private readonly List<PluginEntry> _entries = plugins.Select(p => new PluginEntry(p, PluginOrigin.BuiltIn, null)).ToList();
     private readonly List<PluginProblem> _problems = [];
-    private IReadOnlyList<ISourcePlugin> _plugins = plugins.ToList();
+    private IReadOnlyList<ISourcePlugin> _plugins = plugins.OfType<ISourcePlugin>().ToList();
+    private IReadOnlyList<IArticlePlugin> _articlePlugins = plugins.OfType<IArticlePlugin>().ToList();
     private readonly SemaphoreSlim _initLock = new(1, 1);
     private bool _initialized;
 
     /// <inheritdoc />
     public IReadOnlyList<ISourcePlugin> Plugins => _plugins;
+
+    /// <inheritdoc />
+    public IReadOnlyList<IArticlePlugin> ArticlePlugins => _articlePlugins;
 
     /// <inheritdoc />
     public IReadOnlyList<PluginEntry> Entries => _entries;
@@ -101,7 +108,8 @@ public sealed class SourceCatalog(
                 }
             }
 
-            _plugins = _entries.Select(e => e.Plugin).ToList();
+            _plugins = _entries.Select(e => e.Plugin).OfType<ISourcePlugin>().ToList();
+            _articlePlugins = _entries.Select(e => e.Plugin).OfType<IArticlePlugin>().ToList();
 
             _initialized = true;
         }

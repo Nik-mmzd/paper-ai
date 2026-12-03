@@ -66,7 +66,7 @@ internal static class Program
                     [ModelSettings.ApiKeySecretName(ModelSettings.StrongProfileName)] = keyVariable,
                 },
                 new MemorySecretStore()))
-            .AddSingleton<ISourcePlugin, RssSourcePlugin>()
+            .AddSingleton<IPlugin, RssSourcePlugin>()
             .AddPaperAiCore(paths)
             .BuildServiceProvider();
 
