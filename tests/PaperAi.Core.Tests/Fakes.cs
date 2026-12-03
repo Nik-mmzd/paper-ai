@@ -11,7 +11,7 @@ public sealed class FakeLlmClient(Func<LlmRequest, string> respond) : ILlmClient
 {
     public ConcurrentQueue<LlmRequest> Requests { get; } = new();
 
-    public string Model => "fake";
+    public string Model { get; init; } = "fake";
 
     public PaperAi.Core.Llm.ModelPrice? Price { get; set; }
 

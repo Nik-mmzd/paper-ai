@@ -15,18 +15,18 @@ public static class DefaultContent
     public static string EditorialInstructions(string language) => BaseLanguage(language) switch
     {
         "ru" => """
-                Интересны значимые события: политика, экономика, технологии, наука, общество.
-                Отсеивай рекламу, розыгрыши, опросы, мемы и посты без новостного содержания.
+                Нужны значимые новости любой тематики — то, что стоит знать о прошедшем дне.
+                Отсеивай рекламу, розыгрыши, опросы, мемы, поздравления, анонсы самого канала и посты без новостного содержания.
                 Тон нейтральный, без оценок и кликбейта. Пересказ короткий и по фактам.
                 """,
         "uk" => """
-                Цікаві значущі події: політика, економіка, технології, наука, суспільство.
-                Відсіюй рекламу, розіграші, опитування, меми та пости без новинного змісту.
+                Потрібні значущі новини будь-якої тематики — те, що варто знати про минулий день.
+                Відсіюй рекламу, розіграші, опитування, меми, привітання, анонси самого каналу та пости без новинного змісту.
                 Тон нейтральний, без оцінок і клікбейту. Переказ короткий і за фактами.
                 """,
         _ => """
-             Focus on significant events: politics, economy, technology, science, society.
-             Drop ads, giveaways, polls, memes and posts without news value.
+             Cover significant news on any subject: what is worth knowing about the past day.
+             Drop ads, giveaways, polls, memes, greetings, announcements of the channel itself and posts without news value.
              Keep a neutral tone without opinions or clickbait. Summaries are short and factual.
              """,
     };

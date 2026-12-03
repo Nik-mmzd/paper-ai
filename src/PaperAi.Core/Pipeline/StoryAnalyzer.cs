@@ -83,8 +83,12 @@ public sealed class StoryAnalyzer(
         return sb.ToString().TrimEnd();
     }
 
-    /// <summary>Cache key of the analysis: changes when the prompt, the rubrics or the post changes.</summary>
-    public string ComputeHash(string userMessage) => TextTools.Sha256(_system + "\n\u001e\n" + userMessage);
+    /// <summary>
+    /// Cache key of the analysis: changes when the model, the prompt, the rubrics or the post changes. With the model
+    /// in the key, switching to another model analyses the posts again instead of reusing answers of the old one.
+    /// </summary>
+    public string ComputeHash(string userMessage) =>
+        TextTools.Sha256(client.Model + "\n\u001e\n" + _system + "\n\u001e\n" + userMessage);
 
     /// <summary>Analyses a story, reusing a cached result when the hash matches. Retries once on an unreadable answer.</summary>
     public async Task<AnalysisOutcome> AnalyzeAsync(Story story, string sourceName, CancellationToken ct)

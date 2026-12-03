@@ -122,6 +122,20 @@ public class ModelAnswerTests
     }
 
     [Fact]
+    public void Another_model_does_not_reuse_the_cached_analysis()
+    {
+        var story = OneStory();
+        string Hash(string model)
+        {
+            var analyzer = Analyzer(new FakeLlmClient(_ => "{}") { Model = model });
+            return analyzer.ComputeHash(analyzer.BuildUserMessage(story, "src"));
+        }
+
+        Assert.Equal(Hash("qwen3.5:4b"), Hash("qwen3.5:4b"));
+        Assert.NotEqual(Hash("qwen3.5:4b"), Hash("claude-haiku-5-5"));
+    }
+
+    [Fact]
     public void Long_text_is_cut_to_the_limit()
     {
         var analyzer = new StoryAnalyzer(new FakeLlmClient(_ => "{}"), "", "ru", Rubrics, 500, new UsageMeter(), NullLogger.Instance);
