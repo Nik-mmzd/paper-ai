@@ -39,9 +39,10 @@ public partial class ResourceTests
     public void Every_key_used_in_code_is_defined()
     {
         var defined = Load("Strings.resx").Keys.ToHashSet(StringComparer.Ordinal);
-        // The desktop host uses the interface strings too (tray menu, notifications).
+        // The hosts use the interface strings too: tray menu and notifications, messages in the terminal.
         var appSource = Path.Combine(FindRepositoryRoot(), "src", "PaperAi.App");
-        var used = new[] { UiSource, appSource }.SelectMany(dir => Directory.EnumerateFiles(dir, "*.*", SearchOption.AllDirectories))
+        var webSource = Path.Combine(FindRepositoryRoot(), "src", "PaperAi.Web");
+        var used = new[] { UiSource, appSource, webSource }.SelectMany(dir => Directory.EnumerateFiles(dir, "*.*", SearchOption.AllDirectories))
             .Where(f => f.EndsWith(".razor", StringComparison.Ordinal) || f.EndsWith(".cs", StringComparison.Ordinal))
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .SelectMany(f => LiteralKey().Matches(File.ReadAllText(f)).Select(m => m.Groups[1].Value))

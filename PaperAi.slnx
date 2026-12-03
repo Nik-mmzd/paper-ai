@@ -7,11 +7,13 @@
     <Project Path="src/PaperAi.Sources.Rss/PaperAi.Sources.Rss.csproj" />
     <Project Path="src/PaperAi.Sources.Telegram/PaperAi.Sources.Telegram.csproj" />
     <Project Path="src/PaperAi.UI/PaperAi.UI.csproj" />
+    <Project Path="src/PaperAi.Web/PaperAi.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/PaperAi.Core.Tests/PaperAi.Core.Tests.csproj" />
     <Project Path="tests/PaperAi.Sources.Rss.Tests/PaperAi.Sources.Rss.Tests.csproj" />
     <Project Path="tests/PaperAi.Sources.Telegram.Tests/PaperAi.Sources.Telegram.Tests.csproj" />
     <Project Path="tests/PaperAi.UI.Tests/PaperAi.UI.Tests.csproj" />
+    <Project Path="tests/PaperAi.Web.Tests/PaperAi.Web.Tests.csproj" />
   </Folder>
 </Solution>

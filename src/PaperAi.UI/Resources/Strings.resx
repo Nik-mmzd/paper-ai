@@ -573,9 +573,6 @@
   <data name="SettingsPage_PdfEnabled" xml:space="preserve">
     <value>Save PDF</value>
   </data>
-  <data name="SettingsPage_PdfUnavailable" xml:space="preserve">
-    <value>PDF cannot be made in this environment.</value>
-  </data>
   <data name="SettingsPage_PublicationNames" xml:space="preserve">
     <value>Publication names</value>
   </data>
@@ -883,7 +880,7 @@
     <value>Print issues collected on schedule</value>
   </data>
   <data name="SchedulePage_PrintUnavailable" xml:space="preserve">
-    <value>Printing is not available in this version.</value>
+    <value>Printing after each collection is not available here. To print an issue, open it on the “Issues” screen and press “Print”.</value>
   </data>
   <data name="SchedulePage_MaxPages" xml:space="preserve">
     <value>Print at most, pages</value>
@@ -1397,5 +1394,65 @@
   </data>
   <data name="SettingsPage_NamePickAnother" xml:space="preserve">
     <value>Pick another</value>
+  </data>
+  <data name="Preview_PrintBrowserHint" xml:space="preserve">
+    <value>Opens the browser's print dialog. To get a PDF file, choose “Save as PDF” as the printer there.</value>
+  </data>
+  <data name="Preview_OpenInTab" xml:space="preserve">
+    <value>Open in a new tab</value>
+  </data>
+  <data name="Preview_OpenInTabHint" xml:space="preserve">
+    <value>The issue on a page of its own, for reading or printing.</value>
+  </data>
+  <data name="PluginsPage_Folder" xml:space="preserve">
+    <value>Plugin folder</value>
+  </data>
+  <data name="PluginsPage_FolderHelp" xml:space="preserve">
+    <value>Put each plugin into a folder of its own here. New plugins load after Paper AI is restarted.</value>
+  </data>
+  <data name="SchedulePage_IntroNoTray" xml:space="preserve">
+    <value>Paper AI can collect issues by itself at set times and save them. The schedule works while Paper AI is running: keep it running, or start it together with the system.</value>
+  </data>
+  <data name="Web_ConsoleRunning" xml:space="preserve">
+    <value>Paper AI is running: {0}</value>
+  </data>
+  <data name="Web_ConsoleOpen" xml:space="preserve">
+    <value>Open this address in the browser if it did not open by itself.</value>
+  </data>
+  <data name="Web_ConsoleKeep" xml:space="preserve">
+    <value>Keep this window open: Paper AI works, and collects on schedule, while it runs. Press Ctrl+C to stop it.</value>
+  </data>
+  <data name="Web_ConsoleAlreadyRunning" xml:space="preserve">
+    <value>Paper AI is already running: {0}</value>
+  </data>
+  <data name="Web_ConsolePortBusy" xml:space="preserve">
+    <value>Port {0} is taken by another program; Paper AI uses port {1} this time.</value>
+  </data>
+  <data name="Web_ConsoleStopping" xml:space="preserve">
+    <value>Stopping Paper AI…</value>
+  </data>
+  <data name="Web_ConsoleSaved" xml:space="preserve">
+    <value>Saved: {0}</value>
+  </data>
+  <data name="Web_ConsoleOutputFailed" xml:space="preserve">
+    <value>Could not save {0}: {1}</value>
+  </data>
+  <data name="Web_ConsoleBusy" xml:space="preserve">
+    <value>Another copy of Paper AI is working with this data folder; the collection was not started.</value>
+  </data>
+  <data name="Web_ReconnectLost" xml:space="preserve">
+    <value>The connection to Paper AI was lost. Reconnecting…</value>
+  </data>
+  <data name="Web_ReconnectRetrying" xml:space="preserve">
+    <value>Paper AI does not answer: it may have been stopped. Start it again, and this page reconnects by itself. Next attempt in {0} s.</value>
+  </data>
+  <data name="Web_ReconnectFailed" xml:space="preserve">
+    <value>Paper AI is not running. Start it again, then reload this page.</value>
+  </data>
+  <data name="Web_ReconnectReload" xml:space="preserve">
+    <value>Reload</value>
+  </data>
+  <data name="Web_ConsoleBusyWithRun" xml:space="preserve">
+    <value>Paper AI is collecting an issue without the interface (started with --run). Start it again when the collection is over.</value>
   </data>
 </root>

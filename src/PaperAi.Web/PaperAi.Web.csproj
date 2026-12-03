@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!--
+    The web mode for Linux and macOS: the interface of PaperAi.UI served by a built-in server on this computer only
+    and opened in the browser. Also runs on Windows, where the desktop application is the intended one.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>PaperAi</AssemblyName>
+    <AssemblyTitle>Paper AI</AssemblyTitle>
+    <RootNamespace>PaperAi.Web</RootNamespace>
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+    <!-- Configured in code; no appsettings.json, no launch profiles. -->
+    <GenerateLaunchSettingsFile>false</GenerateLaunchSettingsFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PaperAi.Core\PaperAi.Core.csproj" />
+    <ProjectReference Include="..\PaperAi.UI\PaperAi.UI.csproj" />
+    <ProjectReference Include="..\PaperAi.Sources.Rss\PaperAi.Sources.Rss.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Serilog.Sinks.Console" />
+  </ItemGroup>
+
+  <!-- Telegram is an external plugin: built first, not referenced, copied into plugins/Telegram (as in PaperAi.App). -->
+  <ItemGroup>
+    <ProjectReference Include="..\PaperAi.Sources.Telegram\PaperAi.Sources.Telegram.csproj" ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+
+  <Target Name="GetTelegramPluginFiles">
+    <MSBuild Projects="..\PaperAi.Sources.Telegram\PaperAi.Sources.Telegram.csproj" Targets="GetPluginFiles" Properties="Configuration=$(Configuration)"
+             RemoveProperties="RuntimeIdentifier;SelfContained;PublishReadyToRun;PublishTrimmed;PublishDir">
+      <Output TaskParameter="TargetOutputs" ItemName="TelegramPluginFile" />
+    </MSBuild>
+  </Target>
+
+  <Target Name="CopyTelegramPlugin" AfterTargets="Build" DependsOnTargets="GetTelegramPluginFiles">
+    <Copy SourceFiles="@(TelegramPluginFile)" DestinationFiles="@(TelegramPluginFile->'$(OutDir)plugins\Telegram\%(DestinationSubDirectory)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="PublishTelegramPlugin" AfterTargets="Publish" DependsOnTargets="GetTelegramPluginFiles">
+    <Copy SourceFiles="@(TelegramPluginFile)" DestinationFiles="@(TelegramPluginFile->'$(PublishDir)plugins\Telegram\%(DestinationSubDirectory)%(Filename)%(Extension)')" />
+  </Target>
+
+  <ItemGroup>
+    <None Include="..\..\templates\**\*" Link="templates\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\docs\*.md" Link="docs\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="PaperAi.Web.Tests" />
+  </ItemGroup>
+
+</Project>

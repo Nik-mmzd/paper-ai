@@ -49,14 +49,15 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<TemplateCatalog>();
         services.AddSingleton<IssueLayouts>();
         services.AddSingleton<IIssueRenderer, IssueRenderer>();
+        // PDF and printing exist only where the host can print (not in the web mode); elsewhere their settings do not apply.
         services.AddSingleton<IIssueOutput>(sp => sp.GetService<IIssuePrinter>() is { } printer
             ? new PdfFolderOutput(sp.GetRequiredService<IIssueRenderer>(), printer, paths, sp.GetRequiredService<TimeProvider>())
-            : new UnavailableOutput(OutputIds.Pdf, "PDF printing is not available in this environment."));
+            : new AbsentOutput(OutputIds.Pdf));
         services.AddSingleton<IIssueOutput, MarkdownFolderOutput>();
         services.AddSingleton<IIssueOutput, PluginFormatsOutput>();
         services.AddSingleton<IIssueOutput>(sp => sp.GetService<IIssuePrinter>() is { } printer
             ? new PrinterOutput(sp.GetRequiredService<IIssueRenderer>(), printer)
-            : new UnavailableOutput(OutputIds.Print, "Printing is not available in this environment."));
+            : new AbsentOutput(OutputIds.Print));
         services.AddSingleton<RunService>();
         services.AddSingleton<AppStateRepository>();
         services.AddSingleton<RunScheduler>();
@@ -78,18 +79,13 @@ public static class ServiceCollectionExtensions
     }
 }
 
-/// <summary>An output that cannot work here (PDF without a printer); fails visibly instead of silently.</summary>
-internal sealed class UnavailableOutput(string id, string reason) : IIssueOutput
+/// <summary>An output the host cannot provide (PDF and printing without a printer): always off.</summary>
+internal sealed class AbsentOutput(string id) : IIssueOutput
 {
     public string Id => id;
 
-    public bool IsEnabled(AppSettings settings, Storage.RunTrigger trigger) => id switch
-    {
-        OutputIds.Pdf => settings.Output.PdfEnabled,
-        OutputIds.Print => settings.Output.PrintEnabled && trigger is Storage.RunTrigger.Scheduled or Storage.RunTrigger.CommandLine,
-        _ => settings.Output.MarkdownEnabled,
-    };
+    public bool IsEnabled(AppSettings settings, Storage.RunTrigger trigger) => false;
 
     public Task<string> WriteAsync(long issueId, IssueData issue, AppSettings settings, CancellationToken ct) =>
-        throw new NotSupportedException(reason);
+        throw new NotSupportedException($"The output '{id}' is not available in this environment.");
 }

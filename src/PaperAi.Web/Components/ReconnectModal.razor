@@ -1,0 +1,27 @@
+@* Shown by blazor.web.js when the connection to the server is lost: the program was stopped or the computer slept. *@
+@inject IStringLocalizer<Strings> L
+
+<dialog id="components-reconnect-modal" data-nosnippet aria-live="assertive">
+  <div class="reconnect-body">
+    <span class="spinner reconnect-waiting" aria-hidden="true"></span>
+    <p class="reconnect-first">@L["Web_ReconnectLost"]</p>
+    <p class="reconnect-retrying">@_retryBefore<span id="components-seconds-to-next-attempt"></span>@_retryAfter</p>
+    <p class="reconnect-failed">@L["Web_ReconnectFailed"]</p>
+    <button id="components-reconnect-button" type="button" class="btn btn-primary reconnect-failed">@L["Web_ReconnectReload"]</button>
+  </div>
+</dialog>
+<script type="module" src="@Assets["reconnect.js"]"></script>
+
+@code {
+    private string _retryBefore = "";
+    private string _retryAfter = "";
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        // The script fills in the seconds between the two halves of the sentence.
+        var parts = L["Web_ReconnectRetrying"].Value.Split("{0}", 2);
+        _retryBefore = parts[0];
+        _retryAfter = parts.Length > 1 ? parts[1] : "";
+    }
+}

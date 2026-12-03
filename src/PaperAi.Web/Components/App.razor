@@ -1,0 +1,32 @@
+@* The page the browser loads. The interface itself is the router of PaperAi.UI, interactive on the server. *@
+@inject UiLanguage Lang
+
+<!DOCTYPE html>
+<html lang="@Lang.Culture.TwoLetterISOLanguageName">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Paper AI</title>
+  <base href="/" />
+  <link rel="icon" type="image/svg+xml" href="@Assets["_content/PaperAi.UI/paperai.svg"]" />
+  <ResourcePreloader />
+  <link rel="stylesheet" href="@Assets["_content/PaperAi.UI/app.css"]" />
+  <link rel="stylesheet" href="@Assets["web.css"]" />
+  <ImportMap />
+</head>
+<body>
+  @* Loading screen until the interface renders, as in the window of the desktop application. *@
+  <div class="boot" role="status" aria-busy="true">
+    <img src="@Assets["_content/PaperAi.UI/paperai.svg"]" alt="Paper AI" width="72" height="72" />
+    <div class="boot-bar"><span></span></div>
+  </div>
+  <Routes @rendermode="InteractiveNoPrerender" />
+  <ReconnectModal />
+  <script src="@Assets["_framework/blazor.web.js"]"></script>
+</body>
+</html>
+
+@code {
+    // Without prerendering every component initializes once, as in the desktop window.
+    private static readonly IComponentRenderMode InteractiveNoPrerender = new InteractiveServerRenderMode(prerender: false);
+}

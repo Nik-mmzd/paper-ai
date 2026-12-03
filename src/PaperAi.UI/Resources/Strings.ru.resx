@@ -573,9 +573,6 @@
   <data name="SettingsPage_PdfEnabled" xml:space="preserve">
     <value>Сохранять PDF</value>
   </data>
-  <data name="SettingsPage_PdfUnavailable" xml:space="preserve">
-    <value>В этой среде PDF сделать нельзя.</value>
-  </data>
   <data name="SettingsPage_PublicationNames" xml:space="preserve">
     <value>Названия издания</value>
   </data>
@@ -883,7 +880,7 @@
     <value>Печатать выпуски, собранные по расписанию</value>
   </data>
   <data name="SchedulePage_PrintUnavailable" xml:space="preserve">
-    <value>В этой версии печать недоступна.</value>
+    <value>Печать после каждого сбора здесь недоступна. Чтобы напечатать выпуск, откройте его на экране «Выпуски» и нажмите «Напечатать».</value>
   </data>
   <data name="SchedulePage_MaxPages" xml:space="preserve">
     <value>Печатать не больше, страниц</value>
@@ -1397,5 +1394,65 @@
   </data>
   <data name="SettingsPage_NamePickAnother" xml:space="preserve">
     <value>Выбрать другое</value>
+  </data>
+  <data name="Preview_PrintBrowserHint" xml:space="preserve">
+    <value>Открывает окно печати браузера. Чтобы получить PDF, выберите в нём принтер «Сохранить как PDF».</value>
+  </data>
+  <data name="Preview_OpenInTab" xml:space="preserve">
+    <value>Открыть в новой вкладке</value>
+  </data>
+  <data name="Preview_OpenInTabHint" xml:space="preserve">
+    <value>Выпуск на отдельной странице — для чтения или печати.</value>
+  </data>
+  <data name="PluginsPage_Folder" xml:space="preserve">
+    <value>Папка плагинов</value>
+  </data>
+  <data name="PluginsPage_FolderHelp" xml:space="preserve">
+    <value>Каждый плагин кладётся сюда в свою папку. Новые плагины подключаются после перезапуска Paper AI.</value>
+  </data>
+  <data name="SchedulePage_IntroNoTray" xml:space="preserve">
+    <value>Paper AI может сам собирать выпуски в заданное время и сохранять их. Расписание работает, пока Paper AI запущен: не останавливайте его или запускайте вместе с системой.</value>
+  </data>
+  <data name="Web_ConsoleRunning" xml:space="preserve">
+    <value>Paper AI работает: {0}</value>
+  </data>
+  <data name="Web_ConsoleOpen" xml:space="preserve">
+    <value>Если браузер не открылся сам, откройте в нём этот адрес.</value>
+  </data>
+  <data name="Web_ConsoleKeep" xml:space="preserve">
+    <value>Не закрывайте это окно: Paper AI работает и собирает выпуски по расписанию, пока оно открыто. Остановить — Ctrl+C.</value>
+  </data>
+  <data name="Web_ConsoleAlreadyRunning" xml:space="preserve">
+    <value>Paper AI уже работает: {0}</value>
+  </data>
+  <data name="Web_ConsolePortBusy" xml:space="preserve">
+    <value>Порт {0} занят другой программой; в этот раз Paper AI работает на порту {1}.</value>
+  </data>
+  <data name="Web_ConsoleStopping" xml:space="preserve">
+    <value>Paper AI останавливается…</value>
+  </data>
+  <data name="Web_ConsoleSaved" xml:space="preserve">
+    <value>Сохранено: {0}</value>
+  </data>
+  <data name="Web_ConsoleOutputFailed" xml:space="preserve">
+    <value>Не удалось сохранить {0}: {1}</value>
+  </data>
+  <data name="Web_ConsoleBusy" xml:space="preserve">
+    <value>С этой папкой данных уже работает другая копия Paper AI; сбор не запущен.</value>
+  </data>
+  <data name="Web_ReconnectLost" xml:space="preserve">
+    <value>Связь с Paper AI прервалась. Подключаемся снова…</value>
+  </data>
+  <data name="Web_ReconnectRetrying" xml:space="preserve">
+    <value>Paper AI не отвечает: возможно, он остановлен. Запустите его снова — страница подключится сама. Следующая попытка через {0} с.</value>
+  </data>
+  <data name="Web_ReconnectFailed" xml:space="preserve">
+    <value>Paper AI не запущен. Запустите его снова и обновите эту страницу.</value>
+  </data>
+  <data name="Web_ReconnectReload" xml:space="preserve">
+    <value>Обновить</value>
+  </data>
+  <data name="Web_ConsoleBusyWithRun" xml:space="preserve">
+    <value>Paper AI сейчас собирает выпуск без интерфейса (запуск с ключом --run). Запустите программу снова, когда сбор закончится.</value>
   </data>
 </root>

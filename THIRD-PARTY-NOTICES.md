@@ -19,7 +19,7 @@ each under its own license. Versions are those of the release this file comes wi
 | H.NotifyIcon, H.GeneratedIcons.System.Drawing | MIT | HavenDV | https://github.com/HavenDV/H.NotifyIcon |
 | WTelegramClient (Telegram plugin) | MIT | Wizou | https://github.com/wiz0u/WTelegramClient |
 | Dapper | Apache-2.0 | Sam Saffron, Marc Gravell, Nick Craver | https://github.com/DapperLib/Dapper |
-| Serilog, Serilog.Sinks.File, Serilog.Extensions.Logging | Apache-2.0 | Serilog Contributors | https://serilog.net/ |
+| Serilog, Serilog.Sinks.File, Serilog.Sinks.Console, Serilog.Extensions.Logging | Apache-2.0 | Serilog Contributors | https://serilog.net/ |
 | SmartReader | Apache-2.0 | Gabriele Tomassetti | https://github.com/strumenta/SmartReader |
 | SQLitePCLRaw | Apache-2.0 | Eric Sink | https://github.com/ericsink/SQLitePCL.raw |
 | SQLite | Public domain | — | https://sqlite.org/ |

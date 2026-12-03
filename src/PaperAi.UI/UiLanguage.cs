@@ -10,7 +10,7 @@ namespace PaperAi.UI;
 /// </summary>
 public sealed class UiLanguage
 {
-    private readonly ISettingsStore _settings;
+    private readonly ISettingsStore? _settings;
     private volatile Cultures _current;
 
     /// <summary>Reads the language from settings and follows its changes.</summary>
@@ -22,6 +22,15 @@ public sealed class UiLanguage
         settings.Changed += (_, _) => _current = Read();
     }
 
+    private UiLanguage(string? language)
+    {
+        var (ui, format) = UiCulture.Resolve(language);
+        _current = new Cultures(ui, format);
+    }
+
+    /// <summary>A language that does not follow settings: a two-letter code, or the system language when empty.</summary>
+    public static UiLanguage Fixed(string? language) => new(language);
+
     /// <summary>Culture of interface texts.</summary>
     public CultureInfo Culture => _current.Ui;
 
@@ -30,7 +39,7 @@ public sealed class UiLanguage
 
     private Cultures Read()
     {
-        var (ui, format) = UiCulture.Resolve(_settings.Get().General.UiLanguage);
+        var (ui, format) = UiCulture.Resolve(_settings!.Get().General.UiLanguage);
         return new Cultures(ui, format);
     }
 

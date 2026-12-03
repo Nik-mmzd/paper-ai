@@ -1,0 +1,41 @@
+/* Additions of the web mode to the interface styles (app.css of PaperAi.UI). */
+
+/* The loading screen stays until the interface draws its first screen. */
+body:has(.shell, .wizard) > .boot { display: none; }
+
+/* Reconnection dialog; blazor.web.js sets the state classes. */
+#components-reconnect-modal {
+  width: min(24rem, calc(100vw - 32px));
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.25);
+}
+#components-reconnect-modal::backdrop { background: rgba(0, 0, 0, 0.35); }
+.reconnect-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+}
+.reconnect-body p { margin: 0; }
+.reconnect-first,
+.reconnect-retrying,
+.reconnect-failed,
+.reconnect-waiting { display: none; }
+#components-reconnect-modal.components-reconnect-show .reconnect-first,
+#components-reconnect-modal.components-reconnect-show .reconnect-waiting,
+#components-reconnect-modal.components-reconnect-retrying .reconnect-retrying,
+#components-reconnect-modal.components-reconnect-retrying .reconnect-waiting { display: block; }
+/* Later attempts replace the first message. */
+#components-reconnect-modal.components-reconnect-retrying .reconnect-first { display: none; }
+#components-reconnect-modal.components-reconnect-failed .reconnect-failed,
+#components-reconnect-modal.components-reconnect-paused .reconnect-failed,
+#components-reconnect-modal.components-reconnect-resume-failed .reconnect-failed { display: block; }
+#components-reconnect-modal button.reconnect-failed { display: none; }
+#components-reconnect-modal.components-reconnect-failed button.reconnect-failed,
+#components-reconnect-modal.components-reconnect-paused button.reconnect-failed,
+#components-reconnect-modal.components-reconnect-resume-failed button.reconnect-failed { display: inline-flex; }

@@ -11,7 +11,7 @@
   <header class="page-header">
     <h1>@L["SchedulePage_Title"]</h1>
   </header>
-  <p class="page-intro">@L["SchedulePage_Intro"]</p>
+  <p class="page-intro">@(_hasWindow ? L["SchedulePage_Intro"] : L["SchedulePage_IntroNoTray"])</p>
 
   @if (_loadError is not null)
   {
@@ -117,11 +117,10 @@
       <section class="card">
         <h2 class="card-title">@L["SettingsPage_OutputTitle"]</h2>
         <p class="card-help">@L["SettingsPage_OutputHelp"]</p>
-        <FolderOutput Id="pdf" Title="@L["SettingsPage_PdfEnabled"]" @bind-Enabled="_pdfEnabled" @bind-Enabled:after="MarkChanged"
-                      @bind-Folder="_pdfFolder" @bind-Folder:after="MarkChanged" Disabled="_saving" OnOpen="OpenFolder" />
-        @if (!Exporter.CanSavePdf)
+        @if (Exporter.CanSavePdf)
         {
-          <p class="field-help">@L["SettingsPage_PdfUnavailable"]</p>
+          <FolderOutput Id="pdf" Title="@L["SettingsPage_PdfEnabled"]" @bind-Enabled="_pdfEnabled" @bind-Enabled:after="MarkChanged"
+                        @bind-Folder="_pdfFolder" @bind-Folder:after="MarkChanged" Disabled="_saving" OnOpen="OpenFolder" />
         }
         <FolderOutput Id="markdown" Title="@L["SettingsPage_MarkdownEnabled"]" @bind-Enabled="_markdownEnabled" @bind-Enabled:after="MarkChanged"
                       @bind-Folder="_markdownFolder" @bind-Folder:after="MarkChanged" Disabled="_saving" OnOpen="OpenFolder" />
@@ -248,7 +247,7 @@
                 Stats = new IssueStats(),
             };
             var template = string.IsNullOrWhiteSpace(_fileName) ? new OutputSettings().FileNameTemplate : _fileName;
-            return OutputFiles.BuildName(template, sample, 1, Time) + ".pdf";
+            return OutputFiles.BuildName(template, sample, 1, Time) + (Exporter.CanSavePdf ? ".pdf" : ".md");
         }
     }
 

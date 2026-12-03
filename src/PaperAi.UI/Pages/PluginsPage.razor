@@ -13,6 +13,15 @@
     }
   </header>
   <p class="page-intro">@L["PluginsPage_Intro"]</p>
+  @if (_shell is null)
+  {
+    @* Where the folder cannot be opened from here (the web mode), say where it is. *@
+    <div class="field">
+      <div class="field-label">@L["PluginsPage_Folder"]</div>
+      <div class="path-row"><code class="path">@Paths.UserPluginsDirectory</code></div>
+      <div class="field-help">@L["PluginsPage_FolderHelp"]</div>
+    </div>
+  }
   <Notice Kind="NoticeKind.Warning" Text="@L["PluginsPage_Warning"]" />
 
   @if (_message is not null)

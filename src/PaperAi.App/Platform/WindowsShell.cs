@@ -24,22 +24,13 @@ public sealed class WindowsShell : IShellLauncher
 }
 
 /// <summary>
-/// Serves the render folder to the interface's WebView2 under a virtual host name
-/// (mapped in <see cref="MainWindow"/>).
+/// The virtual host under which the interface's WebView2 serves the render folder (mapped in <see cref="MainWindow"/>).
 /// </summary>
-public sealed class VirtualHostPreview(IAppPaths paths) : IIssuePreviewHost
+public static class RenderHost
 {
     /// <summary>Host name mapped to <see cref="IAppPaths.RenderDirectory"/>.</summary>
     public const string HostName = "render.paperai.local";
 
-    /// <inheritdoc />
-    public string? GetPreviewUrl(string renderedHtmlPath)
-    {
-        var root = Path.GetFullPath(paths.RenderDirectory).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
-        var full = Path.GetFullPath(renderedHtmlPath);
-        if (!full.StartsWith(root, StringComparison.OrdinalIgnoreCase))
-            return null;
-        var relative = full[root.Length..].Replace(Path.DirectorySeparatorChar, '/');
-        return $"https://{HostName}/{string.Join('/', relative.Split('/').Select(Uri.EscapeDataString))}?v={File.GetLastWriteTimeUtc(full).Ticks}";
-    }
+    /// <summary>Address of the render folder.</summary>
+    public const string BaseUrl = $"https://{HostName}/";
 }

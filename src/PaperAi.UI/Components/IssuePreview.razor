@@ -41,6 +41,16 @@
           <Icon Name="print" />@L["Preview_Print"]
         </button>
       }
+      else if (_url is not null)
+      {
+        @* Without a printer of its own (the web mode) the browser prints the frame; its dialog also saves PDF. *@
+        <button type="button" class="btn" disabled="@_rendering" title="@L["Preview_PrintBrowserHint"]" onclick="@PrintFrameScript">
+          <Icon Name="print" />@L["Preview_Print"]
+        </button>
+        <a class="btn" href="@_url" target="_blank" rel="noopener" title="@L["Preview_OpenInTabHint"]">
+          <Icon Name="external" />@L["Preview_OpenInTab"]
+        </a>
+      }
       <button type="button" class="btn" disabled="@(_busy is not null)" @onclick="SaveMarkdownAsync">
         @if (_busy == Busy.Markdown)
         {
@@ -101,6 +111,10 @@
 </div>
 
 @code {
+    // Runs in the browser: prints the preview frame, which is served from the same origin as the interface.
+    private const string PrintFrameScript =
+        "var f=this.closest('.preview').querySelector('iframe.preview-frame');if(f&&f.contentWindow){f.contentWindow.focus();f.contentWindow.print();}";
+
     private enum Busy
     {
         Pdf,

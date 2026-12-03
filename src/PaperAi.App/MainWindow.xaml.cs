@@ -32,7 +32,7 @@ public partial class MainWindow : Window
             var paths = _services.GetRequiredService<IAppPaths>();
             Directory.CreateDirectory(paths.RenderDirectory);
             e.WebView.CoreWebView2.SetVirtualHostNameToFolderMapping(
-                VirtualHostPreview.HostName, paths.RenderDirectory, CoreWebView2HostResourceAccessKind.Allow);
+                RenderHost.HostName, paths.RenderDirectory, CoreWebView2HostResourceAccessKind.Allow);
             e.WebView.CoreWebView2.FrameNavigationStarting += OnFrameNavigationStarting;
             ApplyWebViewBackground(WindowTheme.IsDark());
             _services.GetRequiredService<ILogger<MainWindow>>().LogInformation("Interface WebView2 ready");
@@ -98,7 +98,7 @@ public partial class MainWindow : Window
     {
         if (!Uri.TryCreate(e.Uri, UriKind.Absolute, out var uri)
             || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
-            || string.Equals(uri.Host, VirtualHostPreview.HostName, StringComparison.OrdinalIgnoreCase))
+            || string.Equals(uri.Host, RenderHost.HostName, StringComparison.OrdinalIgnoreCase))
             return;
 
         e.Cancel = true;

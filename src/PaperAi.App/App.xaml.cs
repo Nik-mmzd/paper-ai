@@ -143,7 +143,7 @@ public partial class App : Application
         services.AddSingleton<IIssuePrinter>(sp => new WebView2IssuePrinter(
             dispatcher, Path.Combine(paths.DataDirectory, "webview2"), sp.GetRequiredService<ILogger<WebView2IssuePrinter>>()));
         services.AddSingleton<IShellLauncher, WindowsShell>();
-        services.AddSingleton<IIssuePreviewHost, VirtualHostPreview>();
+        services.AddSingleton<IIssuePreviewHost>(new RenderFolderPreview(paths, RenderHost.BaseUrl));
         if (shell is not null)
         {
             services.AddSingleton<IAppWindow>(shell);
