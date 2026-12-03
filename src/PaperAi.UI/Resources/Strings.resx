@@ -816,4 +816,205 @@
   <data name="ModelPage_CostLimitsHelp" xml:space="preserve">
     <value>Leave empty for no limit. When a limit is reached, the run stops asking the model and posts not processed yet wait for the next run. Limits apply to paid models with a known price; requests already sent may go slightly over.</value>
   </data>
+  <data name="Nav_Schedule" xml:space="preserve">
+    <value>Schedule</value>
+  </data>
+  <data name="SchedulePage_Title" xml:space="preserve">
+    <value>Schedule and output</value>
+  </data>
+  <data name="SchedulePage_Intro" xml:space="preserve">
+    <value>Paper AI can collect issues by itself at set times, save them and print them. The schedule works while Paper AI is running, including when its window is closed and only the tray icon is left.</value>
+  </data>
+  <data name="SchedulePage_ScheduleTitle" xml:space="preserve">
+    <value>Schedule</value>
+  </data>
+  <data name="SchedulePage_Enabled" xml:space="preserve">
+    <value>Collect on schedule</value>
+  </data>
+  <data name="SchedulePage_Days" xml:space="preserve">
+    <value>Days of the week</value>
+  </data>
+  <data name="SchedulePage_Time" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="SchedulePage_RemoveTime" xml:space="preserve">
+    <value>Remove this time</value>
+  </data>
+  <data name="SchedulePage_AddTime" xml:space="preserve">
+    <value>Add time</value>
+  </data>
+  <data name="SchedulePage_NoDays" xml:space="preserve">
+    <value>Choose at least one day.</value>
+  </data>
+  <data name="SchedulePage_NoTime" xml:space="preserve">
+    <value>Enter the time.</value>
+  </data>
+  <data name="SchedulePage_Next" xml:space="preserve">
+    <value>Next collection: {0}</value>
+  </data>
+  <data name="SchedulePage_NoNext" xml:space="preserve">
+    <value>No collection is planned: add a time and choose the days.</value>
+  </data>
+  <data name="SchedulePage_RunMissed" xml:space="preserve">
+    <value>Catch up a missed collection</value>
+  </data>
+  <data name="SchedulePage_RunMissedHelp" xml:space="preserve">
+    <value>If the computer was off or asleep at the scheduled time, Paper AI collects once, a minute after it starts or wakes up.</value>
+  </data>
+  <data name="SchedulePage_Autostart" xml:space="preserve">
+    <value>Start Paper AI with Windows</value>
+  </data>
+  <data name="SchedulePage_AutostartHelp" xml:space="preserve">
+    <value>No window opens at such a start: only the icon appears in the tray.</value>
+  </data>
+  <data name="SchedulePage_AutostartFailed" xml:space="preserve">
+    <value>The settings are saved, but starting with Windows could not be changed.</value>
+  </data>
+  <data name="SchedulePage_TrayHelp" xml:space="preserve">
+    <value>Closing the window does not stop Paper AI: its icon stays in the tray. To quit, choose Exit in the menu of the icon.</value>
+  </data>
+  <data name="SchedulePage_FixRules" xml:space="preserve">
+    <value>Some times have no days chosen or no time entered. Fix or remove them.</value>
+  </data>
+  <data name="SchedulePage_PrintTitle" xml:space="preserve">
+    <value>Printing</value>
+  </data>
+  <data name="SchedulePage_PrintHelp" xml:space="preserve">
+    <value>Issues collected on schedule can go straight to a printer. &quot;Collect now&quot; never prints by itself; to print an issue, use Print on the Issues screen.</value>
+  </data>
+  <data name="SchedulePage_PrintEnabled" xml:space="preserve">
+    <value>Print issues collected on schedule</value>
+  </data>
+  <data name="SchedulePage_PrintUnavailable" xml:space="preserve">
+    <value>Printing is not available in this version.</value>
+  </data>
+  <data name="SchedulePage_MaxPages" xml:space="preserve">
+    <value>Print at most, pages</value>
+  </data>
+  <data name="SchedulePage_MaxPagesHelp" xml:space="preserve">
+    <value>A longer issue is not printed, and a notification tells about it. The PDF is saved as usual.</value>
+  </data>
+  <data name="Print_Printer" xml:space="preserve">
+    <value>Printer</value>
+  </data>
+  <data name="Print_RefreshPrinters" xml:space="preserve">
+    <value>Refresh the list of printers</value>
+  </data>
+  <data name="Print_PrintersFailed" xml:space="preserve">
+    <value>Could not get the list of printers.</value>
+  </data>
+  <data name="Print_Copies" xml:space="preserve">
+    <value>Copies</value>
+  </data>
+  <data name="Print_TwoSided" xml:space="preserve">
+    <value>Print on both sides</value>
+  </data>
+  <data name="Print_Title" xml:space="preserve">
+    <value>Print issue No. {0}</value>
+  </data>
+  <data name="Print_Print" xml:space="preserve">
+    <value>Print</value>
+  </data>
+  <data name="Print_Printing" xml:space="preserve">
+    <value>Printing…</value>
+  </data>
+  <data name="Print_Done" xml:space="preserve">
+    <value>Sent to the printer {0}: {1} pages.</value>
+  </data>
+  <data name="Print_Unavailable" xml:space="preserve">
+    <value>The printer {0} is not available. Check that it is on and connected.</value>
+  </data>
+  <data name="Print_Failed" xml:space="preserve">
+    <value>Could not print the issue.</value>
+  </data>
+  <data name="Printer_Default" xml:space="preserve">
+    <value>Default printer</value>
+  </data>
+  <data name="Printer_DefaultNamed" xml:space="preserve">
+    <value>Default printer ({0})</value>
+  </data>
+  <data name="Printer_Missing" xml:space="preserve">
+    <value>{0} (not found)</value>
+  </data>
+  <data name="Preview_Print" xml:space="preserve">
+    <value>Print</value>
+  </data>
+  <data name="Output_print" xml:space="preserve">
+    <value>printing</value>
+  </data>
+  <data name="Notify_IssueReady" xml:space="preserve">
+    <value>Issue No. {0} is ready</value>
+  </data>
+  <data name="Notify_Notes" xml:space="preserve">
+    <value>Notes: {0}.</value>
+  </data>
+  <data name="Notify_Printed" xml:space="preserve">
+    <value>Sent to the printer {0}.</value>
+  </data>
+  <data name="Notify_NotPrintedLimit" xml:space="preserve">
+    <value>Not printed: {0} pages, more than the limit of {1}.</value>
+  </data>
+  <data name="Notify_PrinterUnavailable" xml:space="preserve">
+    <value>Not printed: the printer {0} is not available.</value>
+  </data>
+  <data name="Notify_PrintFailed" xml:space="preserve">
+    <value>Printing failed.</value>
+  </data>
+  <data name="Notify_OutputFailed" xml:space="preserve">
+    <value>Not saved: {0}.</value>
+  </data>
+  <data name="Notify_BudgetPartly" xml:space="preserve">
+    <value>The spending limit stopped the model; some news waits for the next collection.</value>
+  </data>
+  <data name="Notify_BudgetTitle" xml:space="preserve">
+    <value>Spending limit reached</value>
+  </data>
+  <data name="Notify_Budget" xml:space="preserve">
+    <value>The model was not asked; the news waits for the next collection.</value>
+  </data>
+  <data name="Notify_EmptyTitle" xml:space="preserve">
+    <value>No new issue</value>
+  </data>
+  <data name="Notify_Empty" xml:space="preserve">
+    <value>There is no new news since the last collection.</value>
+  </data>
+  <data name="Notify_SourcesFailed" xml:space="preserve">
+    <value>No source could be read. Click to open Paper AI.</value>
+  </data>
+  <data name="Notify_FailedTitle" xml:space="preserve">
+    <value>Collection failed</value>
+  </data>
+  <data name="Notify_ClickToOpen" xml:space="preserve">
+    <value>Click to open.</value>
+  </data>
+  <data name="Tray_Open" xml:space="preserve">
+    <value>Open Paper AI</value>
+  </data>
+  <data name="Tray_CollectNow" xml:space="preserve">
+    <value>Collect now</value>
+  </data>
+  <data name="Tray_LastIssue" xml:space="preserve">
+    <value>Latest issue</value>
+  </data>
+  <data name="Tray_Exit" xml:space="preserve">
+    <value>Exit</value>
+  </data>
+  <data name="Tray_Running" xml:space="preserve">
+    <value>Paper AI: collecting news</value>
+  </data>
+  <data name="Tray_HintTitle" xml:space="preserve">
+    <value>Paper AI keeps working</value>
+  </data>
+  <data name="Tray_Hint" xml:space="preserve">
+    <value>The window is closed, the schedule goes on. To quit, choose Exit in the menu of this icon.</value>
+  </data>
+  <data name="Tray_ExitRunning" xml:space="preserve">
+    <value>A collection is in progress. Stop it and exit?</value>
+  </data>
+  <data name="Print_NoDefault" xml:space="preserve">
+    <value>No printer is chosen, and Windows has no default printer. Choose a printer.</value>
+  </data>
+  <data name="Notify_NoDefaultPrinter" xml:space="preserve">
+    <value>Not printed: no printer is chosen, and Windows has no default printer.</value>
+  </data>
 </root>

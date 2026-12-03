@@ -1,0 +1,410 @@
+@page "/schedule"
+@inject ISettingsStore SettingsStore
+@inject IAppPaths Paths
+@inject IssueExporter Exporter
+@inject TimeProvider Time
+@inject IServiceProvider Services
+@inject ILogger<SchedulePage> Logger
+
+<div class="page page-narrow">
+  <header class="page-header">
+    <h1>@L["SchedulePage_Title"]</h1>
+  </header>
+  <p class="page-intro">@L["SchedulePage_Intro"]</p>
+
+  @if (_loadError is not null)
+  {
+    <Notice Kind="_loadError.Kind" Text="@_loadError.Text" Detail="@_loadError.Detail" />
+  }
+  else if (!_loaded)
+  {
+    <div class="preview-loading"><span class="spinner" aria-hidden="true"></span>@L["Common_Loading"]</div>
+  }
+  else
+  {
+    <form @onsubmit="SaveAsync" @onsubmit:preventDefault="true">
+      <section class="card">
+        <h2 class="card-title">@L["SchedulePage_ScheduleTitle"]</h2>
+        <div class="field">
+          <label class="check">
+            <input type="checkbox" checked="@_schedule.Enabled" disabled="@_saving" @onchange="e => SetEnabled(e.Value is true)" />
+            <span>@L["SchedulePage_Enabled"]</span>
+          </label>
+        </div>
+
+        @if (_schedule.Enabled)
+        {
+          <div class="schedule-rules">
+            @foreach (var rule in _schedule.Rules)
+            {
+              var current = rule;
+              var index = _schedule.Rules.IndexOf(rule);
+              <div class="schedule-rule@(current.IsValid ? "" : " has-error")">
+                <div class="day-toggles" role="group" aria-label="@L["SchedulePage_Days"]">
+                  @foreach (var day in _week)
+                  {
+                    var d = day;
+                    var on = current.Days.Contains(d);
+                    <button type="button" class="day-toggle@(on ? " on" : "")" aria-pressed="@(on ? "true" : "false")" disabled="@_saving"
+                            title="@Lang.FormatCulture.DateTimeFormat.GetDayName(d)" @onclick="() => ToggleDay(current, d)">
+                      @ScheduleDraft.ShortDayName(d, Lang.FormatCulture)
+                    </button>
+                  }
+                </div>
+                <input type="time" class="schedule-time" aria-label="@L["SchedulePage_Time"]" disabled="@_saving"
+                       value="@current.Time" @onchange="e => SetTime(current, e.Value as string)" id="@($"schedule-time-{index}")" />
+                <button type="button" class="btn btn-small btn-quiet-danger" disabled="@_saving" title="@L["SchedulePage_RemoveTime"]"
+                        aria-label="@L["SchedulePage_RemoveTime"]" @onclick="() => RemoveRule(current)">
+                  <Icon Name="trash" />
+                </button>
+                @if (current.Days.Count == 0)
+                {
+                  <div class="field-error schedule-rule-error">@L["SchedulePage_NoDays"]</div>
+                }
+                else if (!current.HasValidTime)
+                {
+                  <div class="field-error schedule-rule-error">@L["SchedulePage_NoTime"]</div>
+                }
+              </div>
+            }
+            <div class="form-actions">
+              <button type="button" class="btn btn-small" disabled="@_saving" @onclick="AddRule"><Icon Name="plus" />@L["SchedulePage_AddTime"]</button>
+            </div>
+          </div>
+          <p class="schedule-next">
+            @if (_schedule.NextRun(Time.GetUtcNow(), Time.LocalTimeZone) is { } next)
+            {
+              @L["SchedulePage_Next", Fmt.WeekdayDateTime(next)]
+            }
+            else
+            {
+              <span class="muted">@L["SchedulePage_NoNext"]</span>
+            }
+          </p>
+        }
+
+        <div class="field">
+          <label class="check">
+            <input type="checkbox" checked="@_schedule.RunMissedOnStartup" disabled="@_saving" @onchange="e => SetRunMissed(e.Value is true)" />
+            <span>@L["SchedulePage_RunMissed"]</span>
+          </label>
+          <div class="field-help check-help">@L["SchedulePage_RunMissedHelp"]</div>
+        </div>
+
+        @if (_autostart is not null)
+        {
+          <div class="field">
+            <label class="check">
+              <input type="checkbox" @bind="_autostartOn" @bind:after="MarkChanged" disabled="@_saving" />
+              <span>@L["SchedulePage_Autostart"]</span>
+            </label>
+            <div class="field-help check-help">@L["SchedulePage_AutostartHelp"]</div>
+          </div>
+        }
+        <p class="card-help schedule-tray-help">@L["SchedulePage_TrayHelp"]</p>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">@L["SettingsPage_OutputTitle"]</h2>
+        <p class="card-help">@L["SettingsPage_OutputHelp"]</p>
+        <FolderOutput Id="pdf" Title="@L["SettingsPage_PdfEnabled"]" @bind-Enabled="_pdfEnabled" @bind-Enabled:after="MarkChanged"
+                      @bind-Folder="_pdfFolder" @bind-Folder:after="MarkChanged" Disabled="_saving" OnOpen="OpenFolder" />
+        @if (!Exporter.CanSavePdf)
+        {
+          <p class="field-help">@L["SettingsPage_PdfUnavailable"]</p>
+        }
+        <FolderOutput Id="markdown" Title="@L["SettingsPage_MarkdownEnabled"]" @bind-Enabled="_markdownEnabled" @bind-Enabled:after="MarkChanged"
+                      @bind-Folder="_markdownFolder" @bind-Folder:after="MarkChanged" Disabled="_saving" OnOpen="OpenFolder" />
+        <Field Label="@L["SettingsPage_FileName"]" For="file-name">
+          <input id="file-name" type="text" spellcheck="false" disabled="@_saving" @bind="_fileName" @bind:event="oninput" @bind:after="MarkChanged" />
+          <div class="field-help">@L["SettingsPage_FileNameHelp"]</div>
+          <div class="field-help">@L["SettingsPage_FileNameExample", FileNameExample]</div>
+        </Field>
+        @if (_folderMessage is not null)
+        {
+          <Notice Kind="_folderMessage.Kind" Text="@_folderMessage.Text" Detail="@_folderMessage.Detail" OnClose="() => _folderMessage = null" />
+        }
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">@L["SchedulePage_PrintTitle"]</h2>
+        @if (!Exporter.CanPrint)
+        {
+          <p class="card-help">@L["SchedulePage_PrintUnavailable"]</p>
+        }
+        else
+        {
+          <p class="card-help">@L["SchedulePage_PrintHelp"]</p>
+          <div class="field">
+            <label class="check">
+              <input type="checkbox" @bind="_printEnabled" @bind:after="MarkChanged" disabled="@_saving" />
+              <span>@L["SchedulePage_PrintEnabled"]</span>
+            </label>
+          </div>
+          <div class="output-folder">
+            <Field Label="@L["Print_Printer"]" For="printer">
+              <div class="input-row">
+                <PrinterPicker Id="printer" Printers="_printers" @bind-Value="_printerName" @bind-Value:after="MarkChanged" Disabled="_saving" />
+                <button type="button" class="btn" disabled="@(_saving || _loadingPrinters)" title="@L["Print_RefreshPrinters"]" aria-label="@L["Print_RefreshPrinters"]"
+                        @onclick="LoadPrintersAsync">
+                  <Icon Name="refresh" />
+                </button>
+              </div>
+              @if (_printersError is not null)
+              {
+                <div class="field-error">@_printersError</div>
+              }
+            </Field>
+            <div class="form-grid">
+              <NumberField Id="print-copies" Label="@L["Print_Copies"]" Min="1" Max="99" @bind-Value="_copies" @bind-Value:after="MarkChanged" Disabled="_saving" />
+              <NumberField Id="print-max-pages" Label="@L["SchedulePage_MaxPages"]" Min="1" Max="999" @bind-Value="_maxPages" @bind-Value:after="MarkChanged"
+                           Disabled="_saving" Help="@L["SchedulePage_MaxPagesHelp"]" />
+            </div>
+            <div class="field">
+              <label class="check">
+                <input type="checkbox" @bind="_twoSided" @bind:after="MarkChanged" disabled="@_saving" />
+                <span>@L["Print_TwoSided"]</span>
+              </label>
+            </div>
+          </div>
+        }
+      </section>
+
+      <SaveBar Saving="_saving" Dirty="IsDirty" Message="_saveMessage" OnDismiss="() => _saveMessage = null" />
+    </form>
+  }
+</div>
+
+@code {
+    private IReadOnlyList<DayOfWeek> _week = [];
+    private ScheduleDraft _schedule = new();
+    private IAutostart? _autostart;
+    private bool _autostartOn;
+    private bool _autostartWas;
+    private bool _pdfEnabled;
+    private string _pdfFolder = "";
+    private bool _markdownEnabled;
+    private string _markdownFolder = "";
+    private string _fileName = "";
+    private bool _printEnabled;
+    private string _printerName = "";
+    private int _copies = 1;
+    private bool _twoSided;
+    private int _maxPages = 8;
+    private PrinterList _printers = PrinterList.Empty;
+    private bool _loadingPrinters;
+    private string? _printersError;
+    private string _savedSnapshot = "";
+    private bool _loaded;
+    private bool _saving;
+    private UiMessage? _loadError;
+    private UiMessage? _saveMessage;
+    private UiMessage? _folderMessage;
+
+    private bool IsDirty => _loaded && Snapshot() != _savedSnapshot;
+
+    private string FileNameExample
+    {
+        get
+        {
+            var now = Time.GetUtcNow();
+            var sample = new IssueData
+            {
+                PublicationName = SettingsStore.Get().Issue.PublicationNames.FirstOrDefault() ?? "Paper AI",
+                Language = "en",
+                CreatedAt = now,
+                PeriodFrom = now.AddDays(-1),
+                PeriodTo = now,
+                Sections = [],
+                Stats = new IssueStats(),
+            };
+            var template = string.IsNullOrWhiteSpace(_fileName) ? new OutputSettings().FileNameTemplate : _fileName;
+            return OutputFiles.BuildName(template, sample, 1, Time) + ".pdf";
+        }
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _week = ScheduleDraft.WeekOrder(Lang.FormatCulture);
+            _autostart = Services.GetService<IAutostart>();
+            Load();
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Could not load the schedule settings");
+            _loadError = UiMessage.FromException(L["Settings_LoadFailed"], e);
+        }
+        finally
+        {
+            _loaded = true;
+        }
+
+        if (_loadError is null && Exporter.CanPrint)
+            await LoadPrintersAsync();
+    }
+
+    private void Load()
+    {
+        var s = SettingsStore.Get();
+        _schedule = ScheduleDraft.From(s.Schedule);
+        if (_autostart is not null)
+        {
+            try
+            {
+                _autostartOn = _autostartWas = _autostart.IsEnabled();
+            }
+            catch (Exception e)
+            {
+                Logger.LogWarning(e, "Could not read the autostart state");
+            }
+        }
+
+        var o = s.Output;
+        _pdfEnabled = o.PdfEnabled;
+        _pdfFolder = o.PdfFolder;
+        _markdownEnabled = o.MarkdownEnabled;
+        _markdownFolder = o.MarkdownFolder;
+        _fileName = o.FileNameTemplate;
+        _printEnabled = o.PrintEnabled;
+        _printerName = o.PrinterName;
+        _copies = o.PrintCopies;
+        _twoSided = o.PrintTwoSided;
+        _maxPages = o.PrintMaxPages;
+        _savedSnapshot = Snapshot();
+    }
+
+    private async Task LoadPrintersAsync()
+    {
+        _loadingPrinters = true;
+        _printersError = null;
+        try
+        {
+            _printers = await Exporter.GetPrintersAsync(CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Could not list printers");
+            _printersError = L["Print_PrintersFailed"];
+        }
+        finally
+        {
+            _loadingPrinters = false;
+        }
+    }
+
+    private void MarkChanged() => _saveMessage = null;
+
+    private void SetEnabled(bool enabled)
+    {
+        _schedule.SetEnabled(enabled);
+        MarkChanged();
+    }
+
+    private void SetRunMissed(bool value)
+    {
+        _schedule.RunMissedOnStartup = value;
+        MarkChanged();
+    }
+
+    private void ToggleDay(ScheduleRuleDraft rule, DayOfWeek day)
+    {
+        rule.Toggle(day);
+        MarkChanged();
+    }
+
+    private void SetTime(ScheduleRuleDraft rule, string? value)
+    {
+        rule.Time = value ?? "";
+        MarkChanged();
+    }
+
+    private void AddRule()
+    {
+        _schedule.AddRule();
+        MarkChanged();
+    }
+
+    private void RemoveRule(ScheduleRuleDraft rule)
+    {
+        _schedule.Rules.Remove(rule);
+        MarkChanged();
+    }
+
+    private void OpenFolder(string folder)
+    {
+        _folderMessage = null;
+        try
+        {
+            var path = OutputFiles.ResolveFolder(folder, Paths);
+            Services.GetService<IShellLauncher>()?.OpenFolder(path);
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Could not open the folder {Folder}", folder);
+            _folderMessage = UiMessage.FromException(L["SettingsPage_FolderFailed"], e);
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        _saveMessage = null;
+        if (_schedule.HasInvalidRules)
+        {
+            _saveMessage = new UiMessage(NoticeKind.Warning, L["SchedulePage_FixRules"]);
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            var s = SettingsStore.Get();
+            _schedule.ApplyTo(s.Schedule);
+            var o = s.Output;
+            o.PdfEnabled = _pdfEnabled;
+            o.PdfFolder = _pdfFolder.Trim();
+            o.MarkdownEnabled = _markdownEnabled;
+            o.MarkdownFolder = _markdownFolder.Trim();
+            o.FileNameTemplate = _fileName.Trim();
+            o.PrintEnabled = _printEnabled;
+            o.PrinterName = _printerName;
+            o.PrintCopies = _copies;
+            o.PrintTwoSided = _twoSided;
+            o.PrintMaxPages = _maxPages;
+            await SettingsStore.SaveAsync(s, CancellationToken.None);
+
+            if (_autostart is not null && _autostartOn != _autostartWas)
+            {
+                try
+                {
+                    _autostart.SetEnabled(_autostartOn);
+                }
+                catch (Exception e)
+                {
+                    Logger.LogError(e, "Could not change the autostart");
+                    Load();
+                    _saveMessage = UiMessage.FromException(L["SchedulePage_AutostartFailed"], e);
+                    return;
+                }
+            }
+
+            Load();
+            _saveMessage = new UiMessage(NoticeKind.Success, L["Common_Saved"]);
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Could not save the schedule settings");
+            _saveMessage = UiMessage.FromException(L["Settings_SaveFailed"], e);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private string Snapshot() => string.Join('\u001e',
+        _schedule.Snapshot(), _autostartOn, _pdfEnabled, _pdfFolder.Trim(), _markdownEnabled, _markdownFolder.Trim(), _fileName.Trim(),
+        _printEnabled, _printerName, _copies, _twoSided, _maxPages);
+}

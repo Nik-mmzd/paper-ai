@@ -1,0 +1,123 @@
+@* Printing an issue from the issues screen: printer, copies, two-sided. Starts with the values from the settings. *@
+@inject IssueExporter Exporter
+@inject ISettingsStore SettingsStore
+@inject ILogger<PrintDialog> Logger
+
+@if (Visible)
+{
+  <div class="dialog-backdrop" @onclick="CancelAsync">
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="print-dialog-title" @onclick:stopPropagation="true">
+      <h2 id="print-dialog-title" class="dialog-title">@L["Print_Title", IssueId]</h2>
+      <Field Label="@L["Print_Printer"]" For="print-printer" Error="@_printersError">
+        <PrinterPicker Id="print-printer" Printers="_printers" @bind-Value="_printer" Disabled="_printing" />
+      </Field>
+      <div class="print-options">
+        <NumberField Id="print-dialog-copies" Label="@L["Print_Copies"]" Min="1" Max="99" @bind-Value="_copies" Disabled="_printing" />
+        <label class="check">
+          <input type="checkbox" @bind="_twoSided" disabled="@_printing" />
+          <span>@L["Print_TwoSided"]</span>
+        </label>
+      </div>
+      @if (_error is not null)
+      {
+        <Notice Kind="_error.Kind" Text="@_error.Text" Detail="@_error.Detail" />
+      }
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-primary" disabled="@_printing" @onclick="PrintAsync">
+          @if (_printing)
+          {
+            <span class="spinner" aria-hidden="true"></span>@L["Print_Printing"]
+          }
+          else
+          {
+            <Icon Name="print" />@L["Print_Print"]
+          }
+        </button>
+        <button type="button" class="btn" disabled="@_printing" @onclick="CancelAsync">@L["Common_Cancel"]</button>
+      </div>
+    </div>
+  </div>
+}
+
+@code {
+    private PrinterList _printers = PrinterList.Empty;
+    private string? _printersError;
+    private string _printer = "";
+    private int _copies = 1;
+    private bool _twoSided;
+    private bool _printing;
+    private bool _wasVisible;
+    private UiMessage? _error;
+
+    /// <summary>Whether the dialog is shown.</summary>
+    [Parameter] public bool Visible { get; set; }
+
+    /// <summary>The issue to print.</summary>
+    [Parameter] public long IssueId { get; set; }
+
+    /// <summary>Template to print with; <c>null</c> means the one from the settings.</summary>
+    [Parameter] public string? TemplateId { get; set; }
+
+    /// <summary>Called when the dialog closes, with the message to show (or <c>null</c> when cancelled).</summary>
+    [Parameter] public EventCallback<UiMessage?> OnClose { get; set; }
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        var opened = Visible && !_wasVisible;
+        _wasVisible = Visible;
+        if (!opened)
+            return;
+
+        var o = SettingsStore.Get().Output;
+        _printer = o.PrinterName;
+        _copies = o.PrintCopies;
+        _twoSided = o.PrintTwoSided;
+        _error = null;
+        _printersError = null;
+        try
+        {
+            _printers = await Exporter.GetPrintersAsync(CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Could not list printers");
+            _printersError = L["Print_PrintersFailed"];
+        }
+    }
+
+    private async Task PrintAsync()
+    {
+        _printing = true;
+        _error = null;
+        try
+        {
+            var result = await Exporter.PrintAsync(IssueId, TemplateId, _printer, _copies, _twoSided, CancellationToken.None);
+            Logger.LogInformation("Issue {IssueId} printed on {Printer}: {Pages} pages, {Copies} copies", IssueId, result.PrinterName, result.Pages, _copies);
+            _wasVisible = false;
+            await OnClose.InvokeAsync(new UiMessage(NoticeKind.Success, L["Print_Done", result.PrinterName, result.Pages]));
+        }
+        catch (PrinterUnavailableException e)
+        {
+            Logger.LogWarning(e, "Printer {Printer} is not available", e.PrinterName);
+            _error = new UiMessage(NoticeKind.Error, e.PrinterName.Length == 0 ? L["Print_NoDefault"] : L["Print_Unavailable", e.PrinterName]);
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Could not print issue {IssueId}", IssueId);
+            _error = UiMessage.FromException(L["Print_Failed"], e);
+        }
+        finally
+        {
+            _printing = false;
+        }
+    }
+
+    private async Task CancelAsync()
+    {
+        if (_printing)
+            return;
+        _wasVisible = false;
+        await OnClose.InvokeAsync(null);
+    }
+}

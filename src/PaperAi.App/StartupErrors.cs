@@ -18,4 +18,14 @@ internal static class StartupErrors
         if (MessageBox.Show(text, "Paper AI", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
             Process.Start(new ProcessStartInfo(DownloadUrl) { UseShellExecute = true })?.Dispose();
     }
+
+    /// <summary>A collection started with <c>--run</c> (for example by Task Scheduler) holds the data folder.</summary>
+    public static void ShowBusyWithRun()
+    {
+        var ru = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ru";
+        var text = ru
+            ? "Paper AI сейчас собирает выпуск без окна (запуск с ключом --run). Откройте программу, когда сбор закончится."
+            : "Paper AI is collecting an issue without a window (started with --run). Open it again when the collection is over.";
+        MessageBox.Show(text, "Paper AI", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
 }

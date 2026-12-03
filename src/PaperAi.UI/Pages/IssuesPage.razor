@@ -62,8 +62,19 @@
     private bool _hasModel = true;
     private UiMessage? _loadError;
 
+    private long? _shownRequest;
+
+    /// <summary>Issue to select, from <c>?issue=N</c> (tray menu and notifications).</summary>
+    [SupplyParameterFromQuery(Name = "issue")] public long? RequestedIssue { get; set; }
+
     /// <inheritdoc />
-    protected override async Task OnInitializedAsync() => await LoadAsync(null);
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loaded && RequestedIssue == _shownRequest)
+            return;
+        _shownRequest = RequestedIssue;
+        await LoadAsync(RequestedIssue);
+    }
 
     private async Task LoadAsync(long? selectId)
     {

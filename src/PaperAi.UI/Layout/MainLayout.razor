@@ -9,6 +9,7 @@
     <NavLink class="nav-item" href="" Match="NavLinkMatch.All"><Icon Name="issues" />@L["Nav_Issues"]</NavLink>
     <NavLink class="nav-item" href="sources"><Icon Name="sources" />@L["Nav_Sources"]</NavLink>
     <NavLink class="nav-item" href="model"><Icon Name="model" />@L["Nav_Model"]</NavLink>
+    <NavLink class="nav-item" href="schedule"><Icon Name="schedule" />@L["Nav_Schedule"]</NavLink>
     <NavLink class="nav-item" href="settings"><Icon Name="settings" />@L["Nav_Settings"]</NavLink>
     <div class="sidebar-spacer"></div>
     <RunIndicator />
@@ -27,16 +28,40 @@
   </main>
 </div>
 
+@implements IDisposable
 @inject ILogger<MainLayout> Log
+@inject IssueNavigation IssueRequests
+@inject NavigationManager Navigation
 
 @code {
     private ErrorBoundary? _boundary;
 
     /// <inheritdoc />
+    protected override void OnInitialized() => IssueRequests.Requested += OnIssueRequested;
+
+    /// <inheritdoc />
     protected override void OnAfterRender(bool firstRender)
     {
-        if (firstRender)
-            Log.LogInformation("Interface rendered");
+        if (!firstRender)
+            return;
+        Log.LogInformation("Interface rendered");
+        // A request made from the tray or a notification before the window existed.
+        ShowRequestedIssue();
+    }
+
+    private void OnIssueRequested() => _ = InvokeAsync(ShowRequestedIssue);
+
+    private void ShowRequestedIssue()
+    {
+        if (IssueRequests.TryTake(out var issueId))
+            Navigation.NavigateTo(IssueNavigation.Address(issueId));
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        IssueRequests.Requested -= OnIssueRequested;
+        Log.LogInformation("Interface closed");
     }
 
     /// <inheritdoc />

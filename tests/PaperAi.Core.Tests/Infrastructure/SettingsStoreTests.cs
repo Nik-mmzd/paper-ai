@@ -109,4 +109,49 @@ public class SettingsStoreTests
         Assert.Equal(24, s.Collection.LookbackHours);
         Assert.Single(Directory.GetFiles(temp.Path, "settings.json.broken-*"));
     }
+
+    [Fact]
+    public async Task Schedule_and_printing_are_repaired_on_save()
+    {
+        using var temp = new TempDirectory();
+        var store = new JsonSettingsStore(temp.Combine("settings.json"), NullLogger<JsonSettingsStore>.Instance, CultureInfo.InvariantCulture);
+        var s = store.Get();
+        Assert.False(s.Schedule.Enabled);
+        Assert.True(s.Schedule.RunMissedOnStartup);
+        Assert.False(s.Output.PrintEnabled);
+        Assert.Equal(8, s.Output.PrintMaxPages);
+
+        s.Schedule.Rules =
+        [
+            new ScheduleRule { Time = "7:00", Days = [DayOfWeek.Friday, DayOfWeek.Monday, DayOfWeek.Monday] },
+            new ScheduleRule { Time = "07:00", Days = [DayOfWeek.Monday, DayOfWeek.Friday] },
+            new ScheduleRule { Time = "25:00" },
+            new ScheduleRule { Time = "18:30", Days = [] },
+            new ScheduleRule { Time = "18:30", Days = [(DayOfWeek)9] },
+        ];
+        s.Output.PrintCopies = 0;
+        s.Output.PrintMaxPages = 5000;
+        s.Output.PrinterName = "  Office  ";
+        await store.SaveAsync(s, TestContext.Current.CancellationToken);
+
+        var saved = store.Get();
+        var rule = Assert.Single(saved.Schedule.Rules);
+        Assert.Equal("07:00", rule.Time);
+        Assert.Equal([DayOfWeek.Monday, DayOfWeek.Friday], rule.Days);
+        Assert.Equal((1, 999, "Office"), (saved.Output.PrintCopies, saved.Output.PrintMaxPages, saved.Output.PrinterName));
+    }
+
+    [Fact]
+    public void Settings_without_a_schedule_section_get_defaults()
+    {
+        using var temp = new TempDirectory();
+        var path = temp.Combine("settings.json");
+        File.WriteAllText(path, """{ "schedule": null, "output": { "pdfEnabled": true } }""");
+
+        var s = new JsonSettingsStore(path, NullLogger<JsonSettingsStore>.Instance).Get();
+
+        Assert.NotNull(s.Schedule);
+        Assert.Empty(s.Schedule.Rules);
+        Assert.Equal(1, s.Output.PrintCopies);
+    }
 }

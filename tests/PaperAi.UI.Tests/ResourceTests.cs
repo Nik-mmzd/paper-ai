@@ -39,7 +39,9 @@ public partial class ResourceTests
     public void Every_key_used_in_code_is_defined()
     {
         var defined = Load("Strings.resx").Keys.ToHashSet(StringComparer.Ordinal);
-        var used = Directory.EnumerateFiles(UiSource, "*.*", SearchOption.AllDirectories)
+        // The desktop host uses the interface strings too (tray menu, notifications).
+        var appSource = Path.Combine(FindRepositoryRoot(), "src", "PaperAi.App");
+        var used = new[] { UiSource, appSource }.SelectMany(dir => Directory.EnumerateFiles(dir, "*.*", SearchOption.AllDirectories))
             .Where(f => f.EndsWith(".razor", StringComparison.Ordinal) || f.EndsWith(".cs", StringComparison.Ordinal))
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .SelectMany(f => LiteralKey().Matches(File.ReadAllText(f)).Select(m => m.Groups[1].Value))
@@ -60,6 +62,7 @@ public partial class ResourceTests
             Assert.Contains($"FieldError_{error}", defined);
         Assert.Contains("Output_pdf", defined);
         Assert.Contains("Output_markdown", defined);
+        Assert.Contains("Output_print", defined);
     }
 
     [Fact]
@@ -100,8 +103,8 @@ public partial class ResourceTests
         throw new DirectoryNotFoundException("The repository root (PaperAi.slnx) was not found above the test output folder.");
     }
 
-    // L["Key"], l["Key"] and L["Key", args] with a literal key.
-    [GeneratedRegex("""\b[lL]\["([A-Za-z0-9_]+)"[\],]""")]
+    // L["Key"], l["Key"], _l["Key"] and L["Key", args] with a literal key.
+    [GeneratedRegex("""\b_?[lL]\["([A-Za-z0-9_]+)"[\],]""")]
     private static partial Regex LiteralKey();
 
     [GeneratedRegex(@"\{\d+\}")]

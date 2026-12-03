@@ -622,16 +622,22 @@ public sealed class RunService(
             {
                 var path = await output.WriteAsync(issueId, issue, settings, ct);
                 results.Add(new OutputResult(output.Id, path, null));
-                if (output.Id == "pdf")
+                if (output.Id == OutputIds.Pdf)
                     pdf = path;
-                else if (output.Id == "markdown")
+                else if (output.Id == OutputIds.Markdown)
                     markdown = path;
                 logger.LogInformation("Issue {IssueId} written to {Output}: {Path}", issueId, output.Id, path);
+            }
+            catch (PageLimitExceededException e)
+            {
+                // The safety limit did its job; not an error.
+                logger.LogWarning("Issue {IssueId} was not printed: {Reason}", issueId, e.Message);
+                results.Add(OutputResult.Failed(output.Id, e));
             }
             catch (Exception e) when (e is not OperationCanceledException)
             {
                 logger.LogError(e, "Output {Output} failed for issue {IssueId}", output.Id, issueId);
-                results.Add(new OutputResult(output.Id, null, e.Message));
+                results.Add(OutputResult.Failed(output.Id, e));
             }
         }
 

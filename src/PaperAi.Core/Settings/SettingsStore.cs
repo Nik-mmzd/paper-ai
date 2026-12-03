@@ -167,6 +167,32 @@ public sealed class JsonSettingsStore : ISettingsStore
         s.Output.MarkdownFolder ??= "";
         if (string.IsNullOrWhiteSpace(s.Output.FileNameTemplate))
             s.Output.FileNameTemplate = new OutputSettings().FileNameTemplate;
+        s.Output.PrinterName = (s.Output.PrinterName ?? "").Trim();
+        s.Output.PrintCopies = Math.Clamp(s.Output.PrintCopies, 1, 99);
+        s.Output.PrintMaxPages = Math.Clamp(s.Output.PrintMaxPages, 1, 999);
+
+        s.Schedule ??= new ScheduleSettings();
+        s.Schedule.Rules = NormalizeRules(s.Schedule.Rules);
+    }
+
+    /// <summary>Keeps rules with a valid time and at least one day; equal rules are merged.</summary>
+    private static List<ScheduleRule> NormalizeRules(List<ScheduleRule>? rules)
+    {
+        var result = new List<ScheduleRule>();
+        foreach (var rule in rules ?? [])
+        {
+            if (rule is null || !Scheduling.ScheduleCalendar.TryParseTime(rule.Time, out var time))
+                continue;
+            var days = (rule.Days ?? []).Where(Enum.IsDefined).Distinct().Order().ToList();
+            if (days.Count == 0)
+                continue;
+            var text = Scheduling.ScheduleCalendar.FormatTime(time);
+            if (result.Any(r => r.Time == text && r.Days.SequenceEqual(days)))
+                continue;
+            result.Add(new ScheduleRule { Days = days, Time = text });
+        }
+
+        return result;
     }
 
     private static List<string> Clean(List<string>? list) =>

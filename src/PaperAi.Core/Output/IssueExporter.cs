@@ -43,6 +43,26 @@ public sealed class IssueExporter(
         return target;
     }
 
+    /// <summary>Whether issues can be sent to a printer here.</summary>
+    public bool CanPrint => printer is not null;
+
+    /// <summary>Installed printers; empty where printing is not available.</summary>
+    public Task<PrinterList> GetPrintersAsync(CancellationToken ct) =>
+        printer is null ? Task.FromResult(PrinterList.Empty) : printer.GetPrintersAsync(ct);
+
+    /// <summary>Prints the issue with the given template. The page limit does not apply: the user asked for it.</summary>
+    /// <exception cref="PrinterUnavailableException">The printer does not exist or is offline.</exception>
+    public async Task<PrintResult> PrintAsync(long issueId, string? templateId, string? printerName, int copies, bool twoSided, CancellationToken ct)
+    {
+        if (printer is null)
+            throw new NotSupportedException("Printing is not available in this environment.");
+
+        var s = settings.Get();
+        var issue = await LoadAsync(issueId, ct);
+        var html = await renderer.RenderHtmlFileAsync(issue, issueId, templateId ?? s.Issue.Template, s.Issue, ct);
+        return await printer.PrintAsync(html, new PrintRequest(s.Issue.PaperSize, printerName, Math.Clamp(copies, 1, 99), twoSided, null), ct);
+    }
+
     /// <summary>Saves Markdown into the configured folder and remembers the path.</summary>
     public async Task<string> SaveMarkdownAsync(long issueId, CancellationToken ct)
     {

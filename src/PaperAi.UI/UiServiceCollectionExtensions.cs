@@ -1,5 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
+using PaperAi.Core.Platform;
+using PaperAi.Core.Scheduling;
 using PaperAi.UI.Components;
 using PaperAi.UI.Resources;
 using PaperAi.UI.Runs;
@@ -11,7 +14,8 @@ public static class UiServiceCollectionExtensions
 {
     /// <summary>
     /// Registers localization and interface state. Needs the core services (<c>AddPaperAiCore</c>); platform services
-    /// (<c>IShellLauncher</c>, <c>IIssuePreviewHost</c>) are optional and the related buttons are hidden without them.
+    /// (<c>IShellLauncher</c>, <c>IIssuePreviewHost</c>, <c>INotifier</c>, <c>IAutostart</c>, <see cref="IAppWindow"/>)
+    /// are optional and the related features are hidden without them.
     /// </summary>
     public static IServiceCollection AddPaperAiUi(this IServiceCollection services)
     {
@@ -21,6 +25,14 @@ public static class UiServiceCollectionExtensions
         services.AddSingleton<IStringLocalizer<Strings>, UiStringLocalizer>();
         services.AddSingleton<UiFormat>();
         services.AddSingleton<RunCoordinator>();
+        services.AddSingleton<IssueNavigation>();
+        services.AddSingleton(sp => new BackgroundRuns(
+            sp.GetRequiredService<RunCoordinator>(),
+            sp.GetRequiredService<RunScheduler>(),
+            sp.GetRequiredService<IStringLocalizer<Strings>>(),
+            sp.GetRequiredService<ILogger<BackgroundRuns>>(),
+            sp.GetService<INotifier>(),
+            sp.GetService<IAppWindow>()));
         return services;
     }
 }

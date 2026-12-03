@@ -30,6 +30,7 @@
     <PackageVersion Include="SmartReader" Version="0.11.1" />
     <PackageVersion Include="OpenAI" Version="2.15.0" />
     <PackageVersion Include="Scriban" Version="7.6.1" />
+    <PackageVersion Include="H.NotifyIcon" Version="2.4.1" />
   </ItemGroup>
 
   <ItemGroup Label="Tests">

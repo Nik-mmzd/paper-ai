@@ -20,6 +20,13 @@ public sealed class UiFormat(UiLanguage language, TimeProvider time)
         return local.ToString("d MMM yyyy", Culture) + ", " + local.ToString("t", Culture);
     }
 
+    /// <summary>Day of the week, date and time, for example "Thu, 4 December, 07:00".</summary>
+    public string WeekdayDateTime(DateTimeOffset value)
+    {
+        var local = Local(value);
+        return local.ToString("ddd, d MMMM", Culture) + ", " + local.ToString("t", Culture);
+    }
+
     /// <summary>A period: the date is shown once when both ends fall on the same day.</summary>
     public string Period(DateTimeOffset from, DateTimeOffset to)
     {

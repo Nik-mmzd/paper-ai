@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Threading;
@@ -21,8 +20,11 @@ using PaperAi.UI;
 namespace PaperAi.App;
 
 /// <summary>
-/// Application entry. Without arguments it opens the window; with <c>--run</c> it performs one pass with the
-/// current settings, hands the issue to the outputs and exits (no window, no console; see the log).
+/// Application entry. Without arguments it opens the window and puts its icon into the tray; closing the window
+/// keeps the program (and its schedule) running in the tray. <c>--autostart</c> (a start with Windows) only puts the
+/// icon into the tray. <c>--run</c> performs one pass with the current settings, hands the issue to the outputs and
+/// exits (no window, no console; see the log). One copy runs per data folder; starting another one shows the window
+/// of the running copy.
 /// </summary>
 public partial class App : Application
 {
@@ -33,17 +35,23 @@ public partial class App : Application
         public const int RunFailed = 1;
         public const int OutputFailed = 2;
         public const int StartupFailed = 3;
+
+        /// <summary>Another copy of Paper AI is running with the same data folder.</summary>
+        public const int AlreadyRunning = 4;
     }
 
     private ServiceProvider? _services;
     private ILoggerFactory? _loggerFactory;
     private ILogger? _logger;
+    private SingleInstance? _instance;
+    private AppShell? _shell;
 
     /// <inheritdoc />
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        var runOnce = e.Args.Any(a => string.Equals(a, "--run", StringComparison.OrdinalIgnoreCase));
+        var runOnce = HasFlag(e.Args, "--run");
+        var autostart = HasFlag(e.Args, RegistryAutostart.Flag);
         var dataIndex = Array.FindIndex(e.Args, a => string.Equals(a, "--data", StringComparison.OrdinalIgnoreCase));
         var dataOverride = dataIndex >= 0 && dataIndex + 1 < e.Args.Length ? e.Args[dataIndex + 1] : null;
 
@@ -53,8 +61,16 @@ public partial class App : Application
             paths.EnsureCreated();
             _loggerFactory = LogSetup.CreateLoggerFactory(paths.LogsDirectory);
             _logger = _loggerFactory.CreateLogger<App>();
+
+            _instance = SingleInstance.TryAcquire(paths.DataDirectory);
+            if (_instance is null)
+            {
+                HandleSecondCopy(runOnce, autostart, paths.DataDirectory);
+                return;
+            }
+
             _logger.LogInformation("Paper AI {Version} starting{Mode}; data folder {Data}",
-                typeof(App).Assembly.GetName().Version, runOnce ? " in --run mode" : "", paths.DataDirectory);
+                typeof(App).Assembly.GetName().Version, runOnce ? " in --run mode" : autostart ? " with Windows" : "", paths.DataDirectory);
             DispatcherUnhandledException += OnUnhandledException;
 
             if (!IsWebView2Available(out var webViewError))
@@ -66,7 +82,9 @@ public partial class App : Application
                 return;
             }
 
-            _services = BuildServices(paths, _loggerFactory, Dispatcher);
+            var executable = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "PaperAi.exe");
+            _shell = new AppShell(this, Dispatcher, $"{executable}|{paths.DataDirectory}");
+            _services = BuildServices(paths, _loggerFactory, Dispatcher, _shell, new RegistryAutostart(executable, dataOverride));
             await _services.InitializePaperAiAsync(CancellationToken.None);
             UiCulture.Apply(_services.GetRequiredService<ISettingsStore>().Get().General.UiLanguage);
 
@@ -76,10 +94,15 @@ public partial class App : Application
                 return;
             }
 
-            _logger.LogInformation("Storage ready; opening the main window");
-            var window = new MainWindow(_services);
-            window.Closed += (_, _) => Shutdown(ExitCodes.Ok);
-            window.Show();
+            _logger.LogInformation("Storage ready; starting the tray and the schedule");
+            _shell.Start(_services);
+            _instance.ListenForShowRequests(() =>
+            {
+                _logger.LogInformation("Another start asked for the window");
+                _shell.ShowWindow();
+            });
+            if (!autostart)
+                _shell.ShowWindow();
         }
         catch (Exception ex)
         {
@@ -94,12 +117,25 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         _logger?.LogInformation("Exiting with code {Code}", e.ApplicationExitCode);
+        try
+        {
+            // Also covers logoff and shutdown of Windows, when the tray menu is not used.
+            _shell?.StopBackgroundAsync().Wait(TimeSpan.FromSeconds(5));
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "Could not stop the background work cleanly");
+        }
+
+        _shell?.Dispose();
         _services?.Dispose();
+        _instance?.Dispose();
         _loggerFactory?.Dispose();
         base.OnExit(e);
     }
 
-    internal static ServiceProvider BuildServices(IAppPaths paths, ILoggerFactory loggerFactory, Dispatcher dispatcher)
+    internal static ServiceProvider BuildServices(
+        IAppPaths paths, ILoggerFactory loggerFactory, Dispatcher dispatcher, AppShell? shell = null, IAutostart? autostart = null)
     {
         var services = new ServiceCollection();
         services.AddSingleton(loggerFactory);
@@ -108,6 +144,14 @@ public partial class App : Application
             dispatcher, Path.Combine(paths.DataDirectory, "webview2"), sp.GetRequiredService<ILogger<WebView2IssuePrinter>>()));
         services.AddSingleton<IShellLauncher, WindowsShell>();
         services.AddSingleton<IIssuePreviewHost, VirtualHostPreview>();
+        if (shell is not null)
+        {
+            services.AddSingleton<IAppWindow>(shell);
+            services.AddSingleton<INotifier>(shell);
+        }
+
+        if (autostart is not null)
+            services.AddSingleton(autostart);
         services.AddSingleton<ISourcePlugin, RssSourcePlugin>();
         services.AddPaperAiCore(paths);
         services.AddPaperAiUi();
@@ -134,6 +178,36 @@ public partial class App : Application
             _ => ExitCodes.RunFailed,
         };
     }
+
+    /// <summary>Another copy holds the data folder: show its window, or explain why there is none.</summary>
+    private void HandleSecondCopy(bool runOnce, bool autostart, string dataDirectory)
+    {
+        if (runOnce)
+        {
+            _logger?.LogError("Another copy of Paper AI is running with the data folder {Data}; --run did nothing", dataDirectory);
+            Shutdown(ExitCodes.AlreadyRunning);
+            return;
+        }
+
+        if (autostart)
+        {
+            _logger?.LogInformation("Paper AI is already running; the start with Windows did nothing");
+        }
+        else if (SingleInstance.SignalRunningWindow(dataDirectory))
+        {
+            _logger?.LogInformation("Paper AI is already running; asked it to show the window");
+        }
+        else
+        {
+            _logger?.LogInformation("A --run pass holds the data folder; the window cannot open now");
+            StartupErrors.ShowBusyWithRun();
+        }
+
+        Shutdown(ExitCodes.Ok);
+    }
+
+    private static bool HasFlag(string[] args, string flag) =>
+        args.Any(a => string.Equals(a, flag, StringComparison.OrdinalIgnoreCase));
 
     private static bool IsWebView2Available(out string? error)
     {

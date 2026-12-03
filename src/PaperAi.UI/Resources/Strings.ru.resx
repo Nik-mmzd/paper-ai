@@ -816,4 +816,205 @@
   <data name="ModelPage_CostLimitsHelp" xml:space="preserve">
     <value>Пусто — без ограничения. Когда лимит достигнут, сбор перестаёт обращаться к модели, а неразобранные новости ждут следующего раза. Лимиты действуют для платных моделей с известной ценой; уже отправленные запросы могут немного превысить лимит.</value>
   </data>
+  <data name="Nav_Schedule" xml:space="preserve">
+    <value>Расписание</value>
+  </data>
+  <data name="SchedulePage_Title" xml:space="preserve">
+    <value>Расписание и вывод</value>
+  </data>
+  <data name="SchedulePage_Intro" xml:space="preserve">
+    <value>Paper AI может сам собирать выпуски в заданное время, сохранять и печатать их. Расписание работает, пока Paper AI запущен, в том числе когда окно закрыто и остался только значок в трее.</value>
+  </data>
+  <data name="SchedulePage_ScheduleTitle" xml:space="preserve">
+    <value>Расписание</value>
+  </data>
+  <data name="SchedulePage_Enabled" xml:space="preserve">
+    <value>Собирать по расписанию</value>
+  </data>
+  <data name="SchedulePage_Days" xml:space="preserve">
+    <value>Дни недели</value>
+  </data>
+  <data name="SchedulePage_Time" xml:space="preserve">
+    <value>Время</value>
+  </data>
+  <data name="SchedulePage_RemoveTime" xml:space="preserve">
+    <value>Удалить это время</value>
+  </data>
+  <data name="SchedulePage_AddTime" xml:space="preserve">
+    <value>Добавить время</value>
+  </data>
+  <data name="SchedulePage_NoDays" xml:space="preserve">
+    <value>Выберите хотя бы один день.</value>
+  </data>
+  <data name="SchedulePage_NoTime" xml:space="preserve">
+    <value>Укажите время.</value>
+  </data>
+  <data name="SchedulePage_Next" xml:space="preserve">
+    <value>Следующий сбор: {0}</value>
+  </data>
+  <data name="SchedulePage_NoNext" xml:space="preserve">
+    <value>Сбор не запланирован: добавьте время и выберите дни.</value>
+  </data>
+  <data name="SchedulePage_RunMissed" xml:space="preserve">
+    <value>Догонять пропущенный сбор</value>
+  </data>
+  <data name="SchedulePage_RunMissedHelp" xml:space="preserve">
+    <value>Если в назначенное время компьютер был выключен или спал, Paper AI один раз соберёт выпуск через минуту после запуска или пробуждения.</value>
+  </data>
+  <data name="SchedulePage_Autostart" xml:space="preserve">
+    <value>Запускать Paper AI вместе с Windows</value>
+  </data>
+  <data name="SchedulePage_AutostartHelp" xml:space="preserve">
+    <value>При таком запуске окно не открывается, появляется только значок в трее.</value>
+  </data>
+  <data name="SchedulePage_AutostartFailed" xml:space="preserve">
+    <value>Настройки сохранены, но изменить запуск вместе с Windows не удалось.</value>
+  </data>
+  <data name="SchedulePage_TrayHelp" xml:space="preserve">
+    <value>Закрытое окно не останавливает Paper AI: значок остаётся в трее. Чтобы выйти, выберите «Выход» в меню значка.</value>
+  </data>
+  <data name="SchedulePage_FixRules" xml:space="preserve">
+    <value>В некоторых строках расписания не выбраны дни или не указано время. Исправьте или удалите их.</value>
+  </data>
+  <data name="SchedulePage_PrintTitle" xml:space="preserve">
+    <value>Печать</value>
+  </data>
+  <data name="SchedulePage_PrintHelp" xml:space="preserve">
+    <value>Выпуски, собранные по расписанию, могут сразу уходить на принтер. «Собрать сейчас» сам ничего не печатает; напечатать выпуск можно кнопкой «Напечатать» на экране «Выпуски».</value>
+  </data>
+  <data name="SchedulePage_PrintEnabled" xml:space="preserve">
+    <value>Печатать выпуски, собранные по расписанию</value>
+  </data>
+  <data name="SchedulePage_PrintUnavailable" xml:space="preserve">
+    <value>В этой версии печать недоступна.</value>
+  </data>
+  <data name="SchedulePage_MaxPages" xml:space="preserve">
+    <value>Печатать не больше, страниц</value>
+  </data>
+  <data name="SchedulePage_MaxPagesHelp" xml:space="preserve">
+    <value>Более длинный выпуск не печатается, об этом придёт уведомление. PDF сохраняется как обычно.</value>
+  </data>
+  <data name="Print_Printer" xml:space="preserve">
+    <value>Принтер</value>
+  </data>
+  <data name="Print_RefreshPrinters" xml:space="preserve">
+    <value>Обновить список принтеров</value>
+  </data>
+  <data name="Print_PrintersFailed" xml:space="preserve">
+    <value>Не удалось получить список принтеров.</value>
+  </data>
+  <data name="Print_Copies" xml:space="preserve">
+    <value>Копий</value>
+  </data>
+  <data name="Print_TwoSided" xml:space="preserve">
+    <value>Печатать с двух сторон</value>
+  </data>
+  <data name="Print_Title" xml:space="preserve">
+    <value>Печать выпуска № {0}</value>
+  </data>
+  <data name="Print_Print" xml:space="preserve">
+    <value>Напечатать</value>
+  </data>
+  <data name="Print_Printing" xml:space="preserve">
+    <value>Печатается…</value>
+  </data>
+  <data name="Print_Done" xml:space="preserve">
+    <value>Отправлено на принтер «{0}», страниц: {1}.</value>
+  </data>
+  <data name="Print_Unavailable" xml:space="preserve">
+    <value>Принтер «{0}» недоступен. Проверьте, что он включён и подключён.</value>
+  </data>
+  <data name="Print_Failed" xml:space="preserve">
+    <value>Не удалось напечатать выпуск.</value>
+  </data>
+  <data name="Printer_Default" xml:space="preserve">
+    <value>Принтер по умолчанию</value>
+  </data>
+  <data name="Printer_DefaultNamed" xml:space="preserve">
+    <value>Принтер по умолчанию ({0})</value>
+  </data>
+  <data name="Printer_Missing" xml:space="preserve">
+    <value>{0} (не найден)</value>
+  </data>
+  <data name="Preview_Print" xml:space="preserve">
+    <value>Напечатать</value>
+  </data>
+  <data name="Output_print" xml:space="preserve">
+    <value>печать</value>
+  </data>
+  <data name="Notify_IssueReady" xml:space="preserve">
+    <value>Выпуск № {0} готов</value>
+  </data>
+  <data name="Notify_Notes" xml:space="preserve">
+    <value>Заметок: {0}.</value>
+  </data>
+  <data name="Notify_Printed" xml:space="preserve">
+    <value>Отправлен на принтер «{0}».</value>
+  </data>
+  <data name="Notify_NotPrintedLimit" xml:space="preserve">
+    <value>Не напечатан: страниц {0}, а порог — {1}.</value>
+  </data>
+  <data name="Notify_PrinterUnavailable" xml:space="preserve">
+    <value>Не напечатан: принтер «{0}» недоступен.</value>
+  </data>
+  <data name="Notify_PrintFailed" xml:space="preserve">
+    <value>Напечатать не удалось.</value>
+  </data>
+  <data name="Notify_OutputFailed" xml:space="preserve">
+    <value>Не сохранено: {0}.</value>
+  </data>
+  <data name="Notify_BudgetPartly" xml:space="preserve">
+    <value>Лимит расходов остановил модель, часть новостей ждёт следующего сбора.</value>
+  </data>
+  <data name="Notify_BudgetTitle" xml:space="preserve">
+    <value>Лимит расходов исчерпан</value>
+  </data>
+  <data name="Notify_Budget" xml:space="preserve">
+    <value>Модель не вызывалась, новости ждут следующего сбора.</value>
+  </data>
+  <data name="Notify_EmptyTitle" xml:space="preserve">
+    <value>Нового выпуска нет</value>
+  </data>
+  <data name="Notify_Empty" xml:space="preserve">
+    <value>С прошлого сбора новых новостей нет.</value>
+  </data>
+  <data name="Notify_SourcesFailed" xml:space="preserve">
+    <value>Ни один источник не удалось прочитать. Щёлкните, чтобы открыть Paper AI.</value>
+  </data>
+  <data name="Notify_FailedTitle" xml:space="preserve">
+    <value>Сбор не удался</value>
+  </data>
+  <data name="Notify_ClickToOpen" xml:space="preserve">
+    <value>Щёлкните, чтобы открыть.</value>
+  </data>
+  <data name="Tray_Open" xml:space="preserve">
+    <value>Открыть Paper AI</value>
+  </data>
+  <data name="Tray_CollectNow" xml:space="preserve">
+    <value>Собрать сейчас</value>
+  </data>
+  <data name="Tray_LastIssue" xml:space="preserve">
+    <value>Последний выпуск</value>
+  </data>
+  <data name="Tray_Exit" xml:space="preserve">
+    <value>Выход</value>
+  </data>
+  <data name="Tray_Running" xml:space="preserve">
+    <value>Paper AI: идёт сбор новостей</value>
+  </data>
+  <data name="Tray_HintTitle" xml:space="preserve">
+    <value>Paper AI продолжает работать</value>
+  </data>
+  <data name="Tray_Hint" xml:space="preserve">
+    <value>Окно закрыто, расписание работает. Чтобы выйти, выберите «Выход» в меню этого значка.</value>
+  </data>
+  <data name="Tray_ExitRunning" xml:space="preserve">
+    <value>Сейчас идёт сбор. Остановить его и выйти?</value>
+  </data>
+  <data name="Print_NoDefault" xml:space="preserve">
+    <value>Принтер не выбран, а принтера по умолчанию в Windows нет. Выберите принтер.</value>
+  </data>
+  <data name="Notify_NoDefaultPrinter" xml:space="preserve">
+    <value>Не напечатан: принтер не выбран, а принтера по умолчанию в Windows нет.</value>
+  </data>
 </root>

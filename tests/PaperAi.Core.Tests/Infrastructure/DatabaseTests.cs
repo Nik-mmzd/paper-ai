@@ -55,4 +55,26 @@ public class DatabaseTests
 
         Assert.Equal(Enumerable.Range(1, versions.Count), versions);
     }
+
+    [Fact]
+    public async Task App_state_keeps_values_between_starts()
+    {
+        using var temp = new TempDirectory();
+        var db = new Database(temp.Combine("paperai.db"), NullLogger<Database>.Instance);
+        var ct = TestContext.Current.CancellationToken;
+        await db.MigrateAsync(ct);
+        var state = new AppStateRepository(db);
+        var moment = new DateTimeOffset(2026, 12, 3, 9, 30, 15, 250, TimeSpan.Zero);
+
+        Assert.Null(await state.GetAsync("missing", ct));
+        Assert.Null(await state.GetTimeAsync(AppStateRepository.ScheduleCheckedUntil, ct));
+
+        await state.SetAsync(AppStateRepository.TrayHintShown, "1", ct);
+        await state.SetAsync(AppStateRepository.TrayHintShown, "2", ct);
+        await state.SetTimeAsync(AppStateRepository.ScheduleCheckedUntil, moment, ct);
+
+        var reopened = new AppStateRepository(new Database(temp.Combine("paperai.db"), NullLogger<Database>.Instance));
+        Assert.Equal("2", await reopened.GetAsync(AppStateRepository.TrayHintShown, ct));
+        Assert.Equal(moment, await reopened.GetTimeAsync(AppStateRepository.ScheduleCheckedUntil, ct));
+    }
 }

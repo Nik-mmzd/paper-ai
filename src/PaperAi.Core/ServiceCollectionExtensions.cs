@@ -5,6 +5,7 @@ using PaperAi.Core.Llm;
 using PaperAi.Core.Output;
 using PaperAi.Core.Paths;
 using PaperAi.Core.Pipeline;
+using PaperAi.Core.Scheduling;
 using PaperAi.Core.Settings;
 using PaperAi.Core.Sources;
 using PaperAi.Core.Storage;
@@ -42,9 +43,14 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IIssueRenderer, IssueRenderer>();
         services.AddSingleton<IIssueOutput>(sp => sp.GetService<IIssuePrinter>() is { } printer
             ? new PdfFolderOutput(sp.GetRequiredService<IIssueRenderer>(), printer, paths, sp.GetRequiredService<TimeProvider>())
-            : new UnavailableOutput("pdf", "PDF printing is not available in this environment."));
+            : new UnavailableOutput(OutputIds.Pdf, "PDF printing is not available in this environment."));
         services.AddSingleton<IIssueOutput, MarkdownFolderOutput>();
+        services.AddSingleton<IIssueOutput>(sp => sp.GetService<IIssuePrinter>() is { } printer
+            ? new PrinterOutput(sp.GetRequiredService<IIssueRenderer>(), printer)
+            : new UnavailableOutput(OutputIds.Print, "Printing is not available in this environment."));
         services.AddSingleton<RunService>();
+        services.AddSingleton<AppStateRepository>();
+        services.AddSingleton<RunScheduler>();
         services.AddSingleton(sp => new IssueExporter(
             sp.GetRequiredService<IssueRepository>(), sp.GetRequiredService<IIssueRenderer>(), sp.GetRequiredService<ISettingsStore>(),
             paths, sp.GetRequiredService<TimeProvider>(), sp.GetService<IIssuePrinter>()));
@@ -66,8 +72,12 @@ internal sealed class UnavailableOutput(string id, string reason) : IIssueOutput
 {
     public string Id => id;
 
-    public bool IsEnabled(AppSettings settings, Storage.RunTrigger trigger) =>
-        id == "pdf" ? settings.Output.PdfEnabled : settings.Output.MarkdownEnabled;
+    public bool IsEnabled(AppSettings settings, Storage.RunTrigger trigger) => id switch
+    {
+        OutputIds.Pdf => settings.Output.PdfEnabled,
+        OutputIds.Print => settings.Output.PrintEnabled && trigger is Storage.RunTrigger.Scheduled or Storage.RunTrigger.CommandLine,
+        _ => settings.Output.MarkdownEnabled,
+    };
 
     public Task<string> WriteAsync(long issueId, IssueData issue, AppSettings settings, CancellationToken ct) =>
         throw new NotSupportedException(reason);

@@ -80,6 +80,36 @@ internal static partial class WindowTheme
         _ = DwmSetWindowAttribute(hwnd, DwmwaCloak, ref value, sizeof(int));
     }
 
+    private static IntPtr _flushMenuThemes;
+
+    /// <summary>
+    /// Lets native menus of the process (the tray menu) follow the dark app theme of Windows. Uses the undocumented
+    /// uxtheme exports #135 (<c>SetPreferredAppMode</c>; <c>AllowDarkModeForApp</c> on 1809) and #136
+    /// (<c>FlushMenuThemes</c>), as many desktop programs do; does nothing where they are missing.
+    /// </summary>
+    public static unsafe void AllowDarkMenus()
+    {
+        if (Environment.OSVersion.Version.Build < 17763 || !NativeLibrary.TryLoad("uxtheme.dll", out var uxtheme))
+            return;
+        var setPreferredAppMode = GetProcAddress(uxtheme, 135);
+        if (setPreferredAppMode == IntPtr.Zero)
+            return;
+        const int allowDark = 1;
+        _ = ((delegate* unmanaged[Stdcall]<int, int>)setPreferredAppMode)(allowDark);
+        _flushMenuThemes = GetProcAddress(uxtheme, 136);
+        FlushMenuThemes();
+    }
+
+    /// <summary>Makes the next menu pick up a theme switch made in Windows settings.</summary>
+    public static unsafe void FlushMenuThemes()
+    {
+        if (_flushMenuThemes != IntPtr.Zero)
+            ((delegate* unmanaged[Stdcall]<void>)_flushMenuThemes)();
+    }
+
+    [LibraryImport("kernel32.dll")]
+    private static partial IntPtr GetProcAddress(IntPtr module, nint ordinal);
+
     [LibraryImport("dwmapi.dll")]
     private static partial int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 

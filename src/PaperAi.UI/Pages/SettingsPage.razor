@@ -1,10 +1,6 @@
 @page "/settings"
 @inject ISettingsStore SettingsStore
 @inject TemplateCatalog Templates
-@inject IAppPaths Paths
-@inject IssueExporter Exporter
-@inject TimeProvider Time
-@inject IServiceProvider Services
 @inject NavigationManager Navigation
 @inject ILogger<SettingsPage> Logger
 
@@ -33,28 +29,6 @@
             <option value="ru">@L["Language_ru"]</option>
           </select>
         </Field>
-      </section>
-
-      <section class="card">
-        <h2 class="card-title">@L["SettingsPage_OutputTitle"]</h2>
-        <p class="card-help">@L["SettingsPage_OutputHelp"]</p>
-        <FolderOutput Id="pdf" Title="@L["SettingsPage_PdfEnabled"]" @bind-Enabled="_pdfEnabled" @bind-Enabled:after="MarkChanged"
-                      @bind-Folder="_pdfFolder" @bind-Folder:after="MarkChanged" Disabled="_saving" OnOpen="OpenFolder" />
-        @if (!_canSavePdf)
-        {
-          <p class="field-help">@L["SettingsPage_PdfUnavailable"]</p>
-        }
-        <FolderOutput Id="markdown" Title="@L["SettingsPage_MarkdownEnabled"]" @bind-Enabled="_markdownEnabled" @bind-Enabled:after="MarkChanged"
-                      @bind-Folder="_markdownFolder" @bind-Folder:after="MarkChanged" Disabled="_saving" OnOpen="OpenFolder" />
-        <Field Label="@L["SettingsPage_FileName"]" For="file-name">
-          <input id="file-name" type="text" spellcheck="false" disabled="@_saving" @bind="_fileName" @bind:event="oninput" @bind:after="MarkChanged" />
-          <div class="field-help">@L["SettingsPage_FileNameHelp"]</div>
-          <div class="field-help">@L["SettingsPage_FileNameExample", FileNameExample]</div>
-        </Field>
-        @if (_folderMessage is not null)
-        {
-          <Notice Kind="_folderMessage.Kind" Text="@_folderMessage.Text" Detail="@_folderMessage.Detail" OnClose="() => _folderMessage = null" />
-        }
       </section>
 
       <section class="card">
@@ -104,14 +78,8 @@
     private static readonly int[] FontScales = [90, 100, 115, 130];
 
     private IReadOnlyList<TemplateInfo> _templates = [];
-    private bool _canSavePdf;
     private string _uiLanguage = "";
     private string _appliedUiLanguage = "";
-    private bool _pdfEnabled;
-    private string _pdfFolder = "";
-    private bool _markdownEnabled;
-    private string _markdownFolder = "";
-    private string _fileName = "";
     private string _template = "";
     private string _paperSize = "A4";
     private int _fontScale = 100;
@@ -121,36 +89,14 @@
     private bool _saving;
     private UiMessage? _loadError;
     private UiMessage? _saveMessage;
-    private UiMessage? _folderMessage;
 
     private bool IsDirty => _loaded && Snapshot() != _savedSnapshot;
-
-    private string FileNameExample
-    {
-        get
-        {
-            var now = Time.GetUtcNow();
-            var sample = new IssueData
-            {
-                PublicationName = TextLines.Split(_publicationNames).FirstOrDefault() ?? "Paper AI",
-                Language = "en",
-                CreatedAt = now,
-                PeriodFrom = now.AddDays(-1),
-                PeriodTo = now,
-                Sections = [],
-                Stats = new IssueStats(),
-            };
-            var template = string.IsNullOrWhiteSpace(_fileName) ? new OutputSettings().FileNameTemplate : _fileName;
-            return OutputFiles.BuildName(template, sample, 1, Time) + ".pdf";
-        }
-    }
 
     /// <inheritdoc />
     protected override void OnInitialized()
     {
         try
         {
-            _canSavePdf = Exporter.CanSavePdf;
             _templates = Templates.List().Where(t => t.Format == TemplateFormat.Html).ToList();
             Load();
         }
@@ -169,11 +115,6 @@
     {
         var s = SettingsStore.Get();
         _uiLanguage = _appliedUiLanguage = s.General.UiLanguage;
-        _pdfEnabled = s.Output.PdfEnabled;
-        _pdfFolder = s.Output.PdfFolder;
-        _markdownEnabled = s.Output.MarkdownEnabled;
-        _markdownFolder = s.Output.MarkdownFolder;
-        _fileName = s.Output.FileNameTemplate;
         _template = s.Issue.Template;
         _paperSize = s.Issue.PaperSize;
         _fontScale = s.Issue.FontScalePercent;
@@ -183,21 +124,6 @@
 
     private void MarkChanged() => _saveMessage = null;
 
-    private void OpenFolder(string folder)
-    {
-        _folderMessage = null;
-        try
-        {
-            var path = OutputFiles.ResolveFolder(folder, Paths);
-            Services.GetService<IShellLauncher>()?.OpenFolder(path);
-        }
-        catch (Exception e)
-        {
-            Logger.LogWarning(e, "Could not open the folder {Folder}", folder);
-            _folderMessage = UiMessage.FromException(L["SettingsPage_FolderFailed"], e);
-        }
-    }
-
     private async Task SaveAsync()
     {
         _saveMessage = null;
@@ -206,11 +132,6 @@
         {
             var s = SettingsStore.Get();
             s.General.UiLanguage = _uiLanguage;
-            s.Output.PdfEnabled = _pdfEnabled;
-            s.Output.PdfFolder = _pdfFolder.Trim();
-            s.Output.MarkdownEnabled = _markdownEnabled;
-            s.Output.MarkdownFolder = _markdownFolder.Trim();
-            s.Output.FileNameTemplate = _fileName.Trim();
             s.Issue.Template = _template;
             s.Issue.PaperSize = _paperSize;
             s.Issue.FontScalePercent = _fontScale;
@@ -240,6 +161,6 @@
     }
 
     private string Snapshot() => string.Join('\u001e',
-        _uiLanguage, _pdfEnabled, _pdfFolder.Trim(), _markdownEnabled, _markdownFolder.Trim(), _fileName.Trim(), _template, _paperSize, _fontScale,
+        _uiLanguage, _template, _paperSize, _fontScale,
         TextLines.Join(TextLines.Split(_publicationNames)));
 }

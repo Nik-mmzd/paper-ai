@@ -67,6 +67,23 @@ public partial class MainWindow : Window
         });
     }
 
+    /// <summary>
+    /// WPF does not dispose controls of a closed window. The interface must go with it: otherwise its components
+    /// stay subscribed to application services and its WebView2 keeps the memory the tray mode should free.
+    /// </summary>
+    protected override async void OnClosed(EventArgs e)
+    {
+        base.OnClosed(e);
+        try
+        {
+            await WebView.DisposeAsync();
+        }
+        catch (Exception ex)
+        {
+            _services.GetRequiredService<ILogger<MainWindow>>().LogWarning(ex, "Could not dispose the interface WebView2");
+        }
+    }
+
     private void ApplySplashTheme(bool dark)
     {
         Background = new System.Windows.Media.SolidColorBrush(dark ? WindowTheme.DarkBackground : WindowTheme.LightBackground);

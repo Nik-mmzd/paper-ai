@@ -152,7 +152,7 @@ public sealed class RunCoordinator : IDisposable
     }
 
     /// <summary>Waits for the current run, if any; for tests and shutdown.</summary>
-    internal Task WhenIdleAsync()
+    public Task WhenIdleAsync()
     {
         lock (_lock)
             return _task ?? Task.CompletedTask;

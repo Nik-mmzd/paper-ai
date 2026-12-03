@@ -35,6 +35,12 @@
         }
       </button>
     }
+    @if (Exporter.CanPrint)
+    {
+      <button type="button" class="btn" disabled="@(_busy is not null)" @onclick="() => _printing = true">
+        <Icon Name="print" />@L["Preview_Print"]
+      </button>
+    }
     <button type="button" class="btn" disabled="@(_busy is not null)" @onclick="SaveMarkdownAsync">
       @if (_busy == Busy.Markdown)
       {
@@ -46,6 +52,8 @@
       }
     </button>
   </div>
+
+  <PrintDialog Visible="_printing" IssueId="Issue.Id" TemplateId="@_templateId" OnClose="OnPrintClosed" />
 
   @if (_actionMessage is not null)
   {
@@ -88,6 +96,7 @@
     private UiMessage? _renderError;
     private UiMessage? _actionMessage;
     private CancellationTokenSource? _renderCts;
+    private bool _printing;
 
     /// <summary>The issue to show.</summary>
     [Parameter, EditorRequired] public IssueSummary Issue { get; set; } = null!;
@@ -187,6 +196,13 @@
         {
             _busy = null;
         }
+    }
+
+    private void OnPrintClosed(UiMessage? message)
+    {
+        _printing = false;
+        if (message is not null)
+            _actionMessage = message;
     }
 
     private async Task SaveMarkdownAsync()

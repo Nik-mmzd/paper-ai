@@ -29,6 +29,9 @@ public sealed class AppSettings
     /// <summary>Where finished issues go.</summary>
     public OutputSettings Output { get; set; } = new();
 
+    /// <summary>When runs start by themselves.</summary>
+    public ScheduleSettings Schedule { get; set; } = new();
+
     /// <summary>Non-secret plugin settings by plugin id. Secret fields live in the secret store.</summary>
     public Dictionary<string, Dictionary<string, string?>> PluginSettings { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
@@ -203,4 +206,45 @@ public sealed class OutputSettings
     /// File name without extension. Placeholders: <c>{publication}</c>, <c>{date}</c>, <c>{date:format}</c>, <c>{id}</c>.
     /// </summary>
     public string FileNameTemplate { get; set; } = "{publication} {date:yyyy-MM-dd HH-mm}";
+
+    /// <summary>Print issues of scheduled runs (and of <c>--run</c>, which external schedulers use).</summary>
+    public bool PrintEnabled { get; set; }
+
+    /// <summary>Printer name as Windows knows it; empty means the default printer.</summary>
+    public string PrinterName { get; set; } = "";
+
+    /// <summary>Number of copies.</summary>
+    public int PrintCopies { get; set; } = 1;
+
+    /// <summary>Print on both sides of the sheet (long edge).</summary>
+    public bool PrintTwoSided { get; set; }
+
+    /// <summary>
+    /// Safety limit: an issue with more pages is not sent to the printer, a notification is shown instead.
+    /// Does not apply to PDF files.
+    /// </summary>
+    public int PrintMaxPages { get; set; } = 8;
+}
+
+/// <summary>Runs on a timetable.</summary>
+public sealed class ScheduleSettings
+{
+    /// <summary>Run by the rules below while the application is running.</summary>
+    public bool Enabled { get; set; }
+
+    /// <summary>Days of the week and times.</summary>
+    public List<ScheduleRule> Rules { get; set; } = [];
+
+    /// <summary>If a run was missed because the computer was off or asleep, run once at the next start.</summary>
+    public bool RunMissedOnStartup { get; set; } = true;
+}
+
+/// <summary>A time of day on some days of the week, in local time.</summary>
+public sealed class ScheduleRule
+{
+    /// <summary>Days the rule applies to.</summary>
+    public List<DayOfWeek> Days { get; set; } = [.. Enum.GetValues<DayOfWeek>()];
+
+    /// <summary>Local time, <c>HH:mm</c>.</summary>
+    public string Time { get; set; } = "07:00";
 }
