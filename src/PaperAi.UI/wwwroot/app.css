@@ -707,3 +707,23 @@ input[type="checkbox"], input[type="radio"] { width: 16px; height: 16px; margin:
 .wizard-step.done .wizard-step-number { border-color: var(--accent); color: var(--accent); }
 .wizard-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 18px; }
 .wizard-spacer { flex: 1; }
+
+/* Updates */
+
+.update-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 4px 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--success-border);
+  border-radius: 8px;
+  background: var(--success-soft);
+  color: var(--success);
+  font-weight: 600;
+  text-decoration: none;
+}
+.update-link:hover { text-decoration: underline; }
+.update-link .icon { width: 16px; height: 16px; flex: none; }
+.badge-update { border-color: var(--success-border); color: var(--success); text-decoration: none; }
+.about-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin: 0 0 12px; }

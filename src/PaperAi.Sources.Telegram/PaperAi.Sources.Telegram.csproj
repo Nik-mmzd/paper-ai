@@ -24,7 +24,21 @@
     <InternalsVisibleTo Include="PaperAi.Sources.Telegram.Tests" />
   </ItemGroup>
 
-  <!-- Files the application copies into pluginsTelegram (see PaperAi.App.csproj). -->
+  <!--
+    Optional default keys for builds that should work out of the box: pass -p:TelegramApiId=... -p:TelegramApiHash=...
+    or set PAPERAI_TELEGRAM_API_ID and PAPERAI_TELEGRAM_API_HASH. Never commit them: anyone can read them from the
+    built plugin. Keys the user enters always take precedence.
+  -->
+  <PropertyGroup>
+    <TelegramApiId Condition="'$(TelegramApiId)' == ''">$(PAPERAI_TELEGRAM_API_ID)</TelegramApiId>
+    <TelegramApiHash Condition="'$(TelegramApiHash)' == ''">$(PAPERAI_TELEGRAM_API_HASH)</TelegramApiHash>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(TelegramApiId)' != '' and '$(TelegramApiHash)' != ''">
+    <AssemblyMetadata Include="PaperAi.Telegram.ApiId" Value="$(TelegramApiId)" />
+    <AssemblyMetadata Include="PaperAi.Telegram.ApiHash" Value="$(TelegramApiHash)" />
+  </ItemGroup>
+
+  <!-- Files the application copies into plugins\Telegram (see PaperAi.App.csproj). -->
   <Target Name="GetPluginFiles" DependsOnTargets="ResolveReferences" Returns="@(PluginFile)">
     <ItemGroup>
       <PluginFile Include="$(TargetPath);$(TargetDir)$(TargetName).deps.json;$(TargetDir)plugin.json" DestinationSubDirectory="" />

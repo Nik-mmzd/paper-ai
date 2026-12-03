@@ -51,6 +51,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<RunService>();
         services.AddSingleton<AppStateRepository>();
         services.AddSingleton<RunScheduler>();
+        services.AddSingleton<Updates.IReleaseSource>(sp => new Updates.GitHubReleaseSource(sp.GetRequiredService<HttpClient>()));
+        services.AddSingleton<Updates.UpdateChecker>();
         services.AddSingleton(sp => new IssueExporter(
             sp.GetRequiredService<IssueRepository>(), sp.GetRequiredService<IIssueRenderer>(), sp.GetRequiredService<ISettingsStore>(),
             paths, sp.GetRequiredService<TimeProvider>(), sp.GetService<IIssuePrinter>()));

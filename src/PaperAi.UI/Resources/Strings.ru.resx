@@ -1299,4 +1299,43 @@
   <data name="Filtered_BelowTheCut" xml:space="preserve">
     <value>Менее важно, чем вошедшее</value>
   </data>
+  <data name="Update_Available" xml:space="preserve">
+    <value>Доступна версия {0}</value>
+  </data>
+  <data name="Update_Hint" xml:space="preserve">
+    <value>Откроет страницу загрузки в браузере</value>
+  </data>
+  <data name="SettingsPage_AboutTitle" xml:space="preserve">
+    <value>О программе</value>
+  </data>
+  <data name="SettingsPage_ProjectPage" xml:space="preserve">
+    <value>Страница проекта</value>
+  </data>
+  <data name="SettingsPage_CheckUpdates" xml:space="preserve">
+    <value>Проверять обновления раз в день</value>
+  </data>
+  <data name="SettingsPage_CheckUpdatesHelp" xml:space="preserve">
+    <value>Paper AI спрашивает у GitHub номер последней версии программы и плагинов, которые это поддерживают. Ничего о вас и ваших новостях не отправляется, и ничего не устанавливается само.</value>
+  </data>
+  <data name="SettingsPage_CheckNow" xml:space="preserve">
+    <value>Проверить сейчас</value>
+  </data>
+  <data name="SettingsPage_Checking" xml:space="preserve">
+    <value>Проверяю…</value>
+  </data>
+  <data name="SettingsPage_UpToDate" xml:space="preserve">
+    <value>Проверено {0}: это последняя версия.</value>
+  </data>
+  <data name="SettingsPage_UpdateFound" xml:space="preserve">
+    <value>Проверено {0}: доступна версия {1}.</value>
+  </data>
+  <data name="SettingsPage_CheckFailed" xml:space="preserve">
+    <value>Не удалось проверить обновления. Попробуйте позже.</value>
+  </data>
+  <data name="SettingsPage_Download" xml:space="preserve">
+    <value>Скачать</value>
+  </data>
+  <data name="SettingsPage_UpdateHowTo" xml:space="preserve">
+    <value>Чтобы обновиться, закройте Paper AI («Выход» в меню значка в трее), распакуйте новый архив поверх старой папки и запустите снова. Настройки, источники и выпуски сохранятся.</value>
+  </data>
 </root>

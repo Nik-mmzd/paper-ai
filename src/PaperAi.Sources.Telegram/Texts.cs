@@ -17,6 +17,10 @@ internal static class Texts
         "Your own keys from my.telegram.org → API development tools. Step by step: docs/telegram-keys.en.md next to the program.",
         "Ваши собственные ключи с my.telegram.org → API development tools. По шагам — в docs/telegram-keys.ru.md рядом с программой.");
 
+    public static readonly LocalizedText ApiIdHelpBuiltIn = LocalizedText.EnRu(
+        "This build has default keys, so both fields may stay empty. Your own keys from my.telegram.org take precedence: docs/telegram-keys.en.md next to the program.",
+        "В этой сборке есть ключи по умолчанию, поэтому оба поля можно оставить пустыми. Ваши собственные ключи с my.telegram.org важнее: docs/telegram-keys.ru.md рядом с программой.");
+
     public static readonly LocalizedText ApiHash = LocalizedText.EnRu("api_hash", "api_hash");
 
     public static readonly LocalizedText Channel = LocalizedText.EnRu("Channel", "Канал");

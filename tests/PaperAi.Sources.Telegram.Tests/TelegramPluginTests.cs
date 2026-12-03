@@ -32,6 +32,34 @@ public sealed class TelegramPluginTests
         _plugin.FetchAsync(new SourceConfig(1, "news", new SettingsValues([new("channel", "@newsday")])),
             new FetchRequest(cursor, Now.AddHours(-hours), max, depth), CancellationToken.None);
 
+    [Fact]
+    public async Task Default_keys_of_the_build_are_used_until_the_user_enters_own_ones()
+    {
+        var used = new List<(int, string)>();
+        var host = new FakeHost();
+        host.Settings.Remove("api_id");
+        host.SecretValues.Values["session"] = Convert.ToBase64String([1, 2, 3]);
+        var plugin = new TelegramSourcePlugin((id, hash, _, _, _) =>
+        {
+            used.Add((id, hash));
+            return Task.FromResult<ITelegramGateway>(_gateway);
+        }, (777, "built-in"));
+        await plugin.InitializeAsync(host, CancellationToken.None);
+
+        Assert.All(plugin.PluginSettings.Fields, f => Assert.False(f.Required));
+        Assert.Equal(AuthStatus.Authorized, (await plugin.GetAuthStateAsync(CancellationToken.None)).Status);
+
+        host.Settings["api_id"] = "12345";
+        host.SecretValues.Values["api_hash"] = "own";
+        await plugin.GetAuthStateAsync(CancellationToken.None);
+
+        Assert.Equal([(777, "built-in"), (12345, "own")], used);
+    }
+
+    [Fact]
+    public void Without_default_keys_both_fields_are_required() =>
+        Assert.All(_plugin.PluginSettings.Fields, f => Assert.True(f.Required));
+
     [Theory]
     [InlineData("@durov", "durov", null)]
     [InlineData("durov", "durov", null)]

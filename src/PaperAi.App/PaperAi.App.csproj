@@ -31,11 +31,20 @@
     <ProjectReference Include="..\PaperAi.Sources.Telegram\PaperAi.Sources.Telegram.csproj" ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>
 
-  <Target Name="CopyTelegramPlugin" AfterTargets="Build">
-    <MSBuild Projects="..\PaperAi.Sources.Telegram\PaperAi.Sources.Telegram.csproj" Targets="GetPluginFiles" Properties="Configuration=$(Configuration)">
+  <!-- The plugin is runtime-independent: it is built without the application's runtime identifier. -->
+  <Target Name="GetTelegramPluginFiles">
+    <MSBuild Projects="..\PaperAi.Sources.Telegram\PaperAi.Sources.Telegram.csproj" Targets="GetPluginFiles" Properties="Configuration=$(Configuration)"
+             RemoveProperties="RuntimeIdentifier;SelfContained;PublishReadyToRun;PublishTrimmed;PublishDir">
       <Output TaskParameter="TargetOutputs" ItemName="TelegramPluginFile" />
     </MSBuild>
+  </Target>
+
+  <Target Name="CopyTelegramPlugin" AfterTargets="Build" DependsOnTargets="GetTelegramPluginFiles">
     <Copy SourceFiles="@(TelegramPluginFile)" DestinationFiles="@(TelegramPluginFile->'$(OutDir)plugins\Telegram\%(DestinationSubDirectory)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="PublishTelegramPlugin" AfterTargets="Publish" DependsOnTargets="GetTelegramPluginFiles">
+    <Copy SourceFiles="@(TelegramPluginFile)" DestinationFiles="@(TelegramPluginFile->'$(PublishDir)plugins\Telegram\%(DestinationSubDirectory)%(Filename)%(Extension)')" />
   </Target>
 
   <ItemGroup>

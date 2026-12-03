@@ -4,6 +4,8 @@
 @inject NavigationManager Navigation
 @inject IAppPaths Paths
 @inject IServiceProvider Services
+@inject UpdateChecker Updates
+@implements IDisposable
 @inject ILogger<SettingsPage> Logger
 
 <div class="page page-narrow">
@@ -102,6 +104,45 @@
         }
       </section>
 
+      <section class="card">
+        <h2 class="card-title">@L["SettingsPage_AboutTitle"]</h2>
+        <p class="about-line">
+          <strong>Paper AI @VersionText.Application</strong>
+          <a href="@ProjectLinks.HomePage" target="_blank" rel="noopener">@L["SettingsPage_ProjectPage"]</a>
+        </p>
+        <div class="field">
+          <label class="check">
+            <input type="checkbox" @bind="_checkUpdates" @bind:after="MarkChanged" disabled="@_saving" />
+            <span>@L["SettingsPage_CheckUpdates"]</span>
+          </label>
+          <div class="field-help check-help">@L["SettingsPage_CheckUpdatesHelp"]</div>
+        </div>
+        <div class="check-row">
+          <button type="button" class="btn" disabled="@(_checking || _saving)" @onclick="CheckNowAsync">
+            @if (_checking)
+            {
+              <span class="spinner" aria-hidden="true"></span>@L["SettingsPage_Checking"]
+            }
+            else
+            {
+              <Icon Name="refresh" />@L["SettingsPage_CheckNow"]
+            }
+          </button>
+          @if (UpdateStatus() is { } status)
+          {
+            <span class="@(Updates.Last?.Application is null ? "muted" : "")">@status</span>
+          }
+          @if (Updates.Last?.Application is { } update)
+          {
+            <a class="btn btn-small btn-primary" href="@update.Url" target="_blank" rel="noopener"><Icon Name="download" />@L["SettingsPage_Download"]</a>
+          }
+        </div>
+        @if (Updates.Last?.Application is not null)
+        {
+          <p class="field-help">@L["SettingsPage_UpdateHowTo"]</p>
+        }
+      </section>
+
       <SaveBar Saving="_saving" Dirty="IsDirty" Message="_saveMessage" OnDismiss="() => _saveMessage = null" />
     </form>
   }
@@ -119,6 +160,9 @@
     private int _fontScale = 100;
     private string _publicationNames = "";
     private int _cacheDays = 30;
+    private bool _checkUpdates = true;
+    private bool _checking;
+    private bool _checkFailed;
     private IShellLauncher? _shell;
     private UiMessage? _folderError;
     private string _savedSnapshot = "";
@@ -133,6 +177,7 @@
     protected override void OnInitialized()
     {
         _shell = Services.GetService<IShellLauncher>();
+        Updates.Changed += OnUpdatesChanged;
         try
         {
             _templates = Templates.List().Where(t => t.Format == TemplateFormat.Html).ToList();
@@ -158,6 +203,7 @@
         _fontScale = s.Issue.FontScalePercent;
         _publicationNames = TextLines.Join(s.Issue.PublicationNames);
         _cacheDays = s.General.CacheTtlDays;
+        _checkUpdates = s.General.CheckForUpdates;
         _savedSnapshot = Snapshot();
     }
 
@@ -176,6 +222,7 @@
             s.Issue.FontScalePercent = _fontScale;
             s.Issue.PublicationNames = TextLines.Split(_publicationNames);
             s.General.CacheTtlDays = _cacheDays;
+            s.General.CheckForUpdates = _checkUpdates;
             await SettingsStore.SaveAsync(s, CancellationToken.None);
 
             if (_uiLanguage != _appliedUiLanguage)
@@ -200,6 +247,42 @@
         }
     }
 
+    private async Task CheckNowAsync()
+    {
+        _checking = true;
+        _checkFailed = false;
+        try
+        {
+            _checkFailed = (await Updates.CheckNowAsync(CancellationToken.None)).Failed;
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Update check failed");
+            _checkFailed = true;
+        }
+        finally
+        {
+            _checking = false;
+        }
+    }
+
+    private string? UpdateStatus()
+    {
+        if (_checkFailed)
+            return L["SettingsPage_CheckFailed"];
+        if (Updates.Last is not { } last)
+            return null;
+        var when = Fmt.DateTime(last.CheckedAt);
+        return last.Application is { } update
+            ? L["SettingsPage_UpdateFound", when, update.LatestVersion]
+            : last.Failed ? L["SettingsPage_CheckFailed"] : L["SettingsPage_UpToDate", when];
+    }
+
+    private void OnUpdatesChanged() => _ = InvokeAsync(StateHasChanged);
+
+    /// <inheritdoc />
+    public void Dispose() => Updates.Changed -= OnUpdatesChanged;
+
     private void Open(string folder)
     {
         _folderError = null;
@@ -216,6 +299,6 @@
     }
 
     private string Snapshot() => string.Join('\u001e',
-        _uiLanguage, _template, _paperSize, _fontScale, _cacheDays,
+        _uiLanguage, _template, _paperSize, _fontScale, _cacheDays, _checkUpdates,
         TextLines.Join(TextLines.Split(_publicationNames)));
 }

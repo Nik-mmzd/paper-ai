@@ -2,12 +2,17 @@
 @inject ISettingsStore SettingsStore
 @inject ISecretStore Secrets
 @inject ILogger<PluginCard> Logger
+@inject UpdateChecker Updates
 
 <section class="card plugin-card">
   <div class="plugin-head">
     <h2 class="card-title">@Entry.Plugin.Info.Name.Get(Lang.Culture)</h2>
     <span class="badge@(Entry.Origin == PluginOrigin.User ? " badge-warning" : "")">@L[$"PluginsPage_Origin{Entry.Origin}"]</span>
     <span class="muted small">@L["PluginsPage_Version", Entry.Plugin.Info.Version]</span>
+    @if (Updates.Last?.ForPlugin(Entry.Plugin.Info.Id) is { } update)
+    {
+      <a class="badge badge-update" href="@update.Url" target="_blank" rel="noopener">@L["Update_Available", update.LatestVersion]</a>
+    }
   </div>
   @if (Entry.Plugin.Info.Description is { } description)
   {

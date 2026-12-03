@@ -70,6 +70,9 @@ public sealed class GeneralSettings
     /// window quits the program.
     /// </summary>
     public bool CloseToTray { get; set; } = true;
+
+    /// <summary>Once a day ask GitHub whether a newer version of the application or of a plugin is out.</summary>
+    public bool CheckForUpdates { get; set; } = true;
 }
 
 /// <summary>Collection window and limits.</summary>

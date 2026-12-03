@@ -9,6 +9,13 @@ public sealed record PluginInfo(string Id, LocalizedText Name, string Version, L
 {
     /// <summary>What to type into the source search, shown under it; the core has a general hint for plugins without one.</summary>
     public LocalizedText? SearchHint { get; init; }
+
+    /// <summary>
+    /// GitHub repository with the plugin's releases, <c>owner/name</c>. When set, the core compares the latest
+    /// release tag (<c>v1.2.3</c> or <c>1.2.3</c>) with <see cref="Version"/> and tells the user about a newer one.
+    /// Plugins shipped with the application leave it empty: they are updated together with it.
+    /// </summary>
+    public string? UpdateRepository { get; init; }
 }
 
 /// <summary>A configured source as the core passes it to the plugin.</summary>

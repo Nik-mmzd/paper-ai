@@ -1,0 +1,20 @@
+@* A link to a newer version of the application, shown in the sidebar after the daily check found one. *@
+@implements IDisposable
+@inject UpdateChecker Updates
+
+@if (Updates.Last?.Application is { } update)
+{
+  <a class="update-link" href="@update.Url" target="_blank" rel="noopener" title="@L["Update_Hint"]">
+    <Icon Name="download" />@L["Update_Available", update.LatestVersion]
+  </a>
+}
+
+@code {
+    /// <inheritdoc />
+    protected override void OnInitialized() => Updates.Changed += OnChanged;
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    /// <inheritdoc />
+    public void Dispose() => Updates.Changed -= OnChanged;
+}

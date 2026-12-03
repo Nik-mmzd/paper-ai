@@ -1299,4 +1299,43 @@
   <data name="Filtered_BelowTheCut" xml:space="preserve">
     <value>Less important than what went in</value>
   </data>
+  <data name="Update_Available" xml:space="preserve">
+    <value>Version {0} is available</value>
+  </data>
+  <data name="Update_Hint" xml:space="preserve">
+    <value>Opens the download page in the browser</value>
+  </data>
+  <data name="SettingsPage_AboutTitle" xml:space="preserve">
+    <value>About</value>
+  </data>
+  <data name="SettingsPage_ProjectPage" xml:space="preserve">
+    <value>Project page</value>
+  </data>
+  <data name="SettingsPage_CheckUpdates" xml:space="preserve">
+    <value>Check for updates once a day</value>
+  </data>
+  <data name="SettingsPage_CheckUpdatesHelp" xml:space="preserve">
+    <value>Paper AI asks GitHub for the number of the latest version of the program and of plugins that support it. Nothing about you or your news is sent, and nothing is installed by itself.</value>
+  </data>
+  <data name="SettingsPage_CheckNow" xml:space="preserve">
+    <value>Check now</value>
+  </data>
+  <data name="SettingsPage_Checking" xml:space="preserve">
+    <value>Checking…</value>
+  </data>
+  <data name="SettingsPage_UpToDate" xml:space="preserve">
+    <value>Checked {0}: this is the latest version.</value>
+  </data>
+  <data name="SettingsPage_UpdateFound" xml:space="preserve">
+    <value>Checked {0}: version {1} is available.</value>
+  </data>
+  <data name="SettingsPage_CheckFailed" xml:space="preserve">
+    <value>Could not check for updates. Try again later.</value>
+  </data>
+  <data name="SettingsPage_Download" xml:space="preserve">
+    <value>Download</value>
+  </data>
+  <data name="SettingsPage_UpdateHowTo" xml:space="preserve">
+    <value>To update, quit Paper AI (“Exit” in the tray icon’s menu), unpack the new archive over the old folder and start it again. Settings, sources and issues stay.</value>
+  </data>
 </root>

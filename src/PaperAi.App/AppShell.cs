@@ -7,6 +7,7 @@ using PaperAi.App.Platform;
 using PaperAi.Core.Platform;
 using PaperAi.Core.Settings;
 using PaperAi.Core.Storage;
+using PaperAi.Core.Updates;
 using PaperAi.UI;
 using PaperAi.UI.Resources;
 using PaperAi.UI.Runs;
@@ -56,6 +57,7 @@ internal sealed class AppShell(Application app, Dispatcher dispatcher, string tr
         }
 
         services.GetRequiredService<BackgroundRuns>().Start();
+        services.GetRequiredService<UpdateChecker>().Start();
     }
 
     /// <summary>Shows the window, creating it when needed, and brings it to the front.</summary>
@@ -147,7 +149,11 @@ internal sealed class AppShell(Application app, Dispatcher dispatcher, string tr
 
     /// <summary>Stores the schedule state; safe to call more than once and from <c>OnExit</c>.</summary>
     public Task StopBackgroundAsync() =>
-        _services is null ? Task.CompletedTask : Task.Run(() => _services.GetRequiredService<BackgroundRuns>().StopAsync());
+        _services is null
+            ? Task.CompletedTask
+            : Task.Run(() => Task.WhenAll(
+                _services.GetRequiredService<BackgroundRuns>().StopAsync(),
+                _services.GetRequiredService<UpdateChecker>().StopAsync()));
 
     /// <inheritdoc />
     public void Dispose()

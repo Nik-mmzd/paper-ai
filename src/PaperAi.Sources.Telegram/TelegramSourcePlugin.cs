@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using PaperAi.Plugins;
 
@@ -25,6 +26,7 @@ public sealed class TelegramSourcePlugin : ISourcePlugin, IAsyncDisposable
     private static readonly TimeSpan ChannelListLifetime = TimeSpan.FromMinutes(10);
 
     private readonly GatewayFactory _factory;
+    private readonly (int ApiId, string ApiHash)? _builtInKeys;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly Dictionary<string, TgChannel> _resolved = new(StringComparer.OrdinalIgnoreCase);
     private IPluginHost? _host;
@@ -37,13 +39,27 @@ public sealed class TelegramSourcePlugin : ISourcePlugin, IAsyncDisposable
     /// <summary>Creates the gateway for the keys; the session comes from and goes to <see cref="SessionStorage"/>.</summary>
     internal delegate Task<ITelegramGateway> GatewayFactory(int apiId, string apiHash, SessionStorage session, IPluginLogger logger, CancellationToken ct);
 
-    /// <summary>Creates the plugin over WTelegramClient.</summary>
+    /// <summary>Creates the plugin over WTelegramClient, with the default keys of this build if it has any.</summary>
     public TelegramSourcePlugin()
-        : this(WTelegramGateway.CreateAsync)
+        : this(WTelegramGateway.CreateAsync, ReadBuiltInKeys())
     {
     }
 
-    internal TelegramSourcePlugin(GatewayFactory factory) => _factory = factory;
+    internal TelegramSourcePlugin(GatewayFactory factory, (int ApiId, string ApiHash)? builtInKeys = null)
+    {
+        _factory = factory;
+        _builtInKeys = builtInKeys;
+        // With default keys the user may leave the fields empty; own keys still take precedence.
+        PluginSettings = new SettingsSchema(
+        [
+            new SettingField(ApiIdKey, SettingKind.Integer, Texts.ApiId)
+            {
+                Required = builtInKeys is null,
+                Help = builtInKeys is null ? Texts.ApiIdHelp : Texts.ApiIdHelpBuiltIn,
+            },
+            new SettingField(ApiHashKey, SettingKind.Secret, Texts.ApiHash) { Required = builtInKeys is null },
+        ]);
+    }
 
     /// <inheritdoc />
     public PluginInfo Info { get; } = new(PluginId, Texts.Name,
@@ -53,11 +69,7 @@ public sealed class TelegramSourcePlugin : ISourcePlugin, IAsyncDisposable
     };
 
     /// <inheritdoc />
-    public SettingsSchema PluginSettings { get; } = new(
-    [
-        new SettingField(ApiIdKey, SettingKind.Integer, Texts.ApiId) { Required = true, Help = Texts.ApiIdHelp },
-        new SettingField(ApiHashKey, SettingKind.Secret, Texts.ApiHash) { Required = true },
-    ]);
+    public SettingsSchema PluginSettings { get; }
 
     /// <inheritdoc />
     public SettingsSchema SourceSettings { get; } = new(
@@ -260,11 +272,24 @@ public sealed class TelegramSourcePlugin : ISourcePlugin, IAsyncDisposable
         return AuthStep.Fail(message);
     }
 
+    /// <summary>The user's keys when both are entered, otherwise the default keys of this build, if any.</summary>
     private async Task<(int ApiId, string ApiHash)?> ReadKeysAsync(CancellationToken ct)
     {
         var apiId = Host.GetPluginSettings().GetInt(ApiIdKey, 0);
         var apiHash = (await Host.Secrets.GetAsync(ApiHashKey, ct))?.Trim();
-        return apiId > 0 && !string.IsNullOrEmpty(apiHash) ? (apiId, apiHash) : null;
+        return apiId > 0 && !string.IsNullOrEmpty(apiHash) ? (apiId, apiHash) : _builtInKeys;
+    }
+
+    /// <summary>Default keys compiled into this build (see the project file), or <c>null</c>.</summary>
+    internal static (int ApiId, string ApiHash)? ReadBuiltInKeys()
+    {
+        var metadata = typeof(TelegramSourcePlugin).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+            .ToDictionary(a => a.Key, a => a.Value, StringComparer.Ordinal);
+        return metadata.GetValueOrDefault("PaperAi.Telegram.ApiId") is { } id
+               && int.TryParse(id, NumberStyles.None, CultureInfo.InvariantCulture, out var apiId) && apiId > 0
+               && metadata.GetValueOrDefault("PaperAi.Telegram.ApiHash") is { Length: > 0 } hash
+            ? (apiId, hash.Trim())
+            : null;
     }
 
     /// <summary>The gateway for the current keys, recreated when they change; <c>null</c> without keys.</summary>
