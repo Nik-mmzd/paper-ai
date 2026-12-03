@@ -168,7 +168,7 @@ public sealed class ItemRepository(Database db, TimeProvider time)
             JOIN sources s ON s.id = i.source_id
             WHERE i.published_at >= @since AND i.context_only = 0
               AND (i.rule_verdict = 'ad' OR i.analysis_verdict IN ('ad', 'skip')
-                   OR EXISTS (SELECT 1 FROM issue_items ii WHERE ii.item_id = i.id AND ii.role IN ('duplicate', 'dropped')))
+                   OR EXISTS (SELECT 1 FROM issue_items ii WHERE ii.item_id = i.id AND ii.role IN ('duplicate', 'dropped', 'cut')))
             ORDER BY i.published_at DESC, i.id DESC
             LIMIT @limit
             """,

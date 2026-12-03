@@ -127,6 +127,8 @@ public sealed class JsonSettingsStore : ISettingsStore
         c.ThreadDepth = Math.Clamp(c.ThreadDepth, 0, 20);
         c.MaxItemsPerSource = Math.Clamp(c.MaxItemsPerSource, 1, 10_000);
         c.MaxItemsPerRun = Math.Clamp(c.MaxItemsPerRun, 1, 100_000);
+        c.IssueMaxPerSource = Math.Clamp(c.IssueMaxPerSource, 0, 10_000);
+        c.IssueMaxNews = Math.Clamp(c.IssueMaxNews, 0, 100_000);
         c.MaxTextChars = Math.Clamp(c.MaxTextChars, 200, 200_000);
         c.DedupMemoryDays = Math.Clamp(c.DedupMemoryDays, 0, 365);
 

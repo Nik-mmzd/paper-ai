@@ -202,16 +202,16 @@
     <value>Сколько новостей модель читает одновременно. Для бесплатных моделей со строгими лимитами ставьте 1.</value>
   </data>
   <data name="Limit_PerRun" xml:space="preserve">
-    <value>Новостей за один сбор</value>
+    <value>Читать за один сбор</value>
   </data>
   <data name="Limit_PerRunHelp" xml:space="preserve">
-    <value>Общий предел за один сбор; остаются самые свежие. В выпуске будет сказано, сколько не вошло.</value>
+    <value>Общий предел за сбор, до модели; остаются самые свежие. Сдерживает расходы.</value>
   </data>
   <data name="Limit_PerSource" xml:space="preserve">
-    <value>Новостей из одного источника</value>
+    <value>Читать из одного источника</value>
   </data>
   <data name="Limit_PerSourceHelp" xml:space="preserve">
-    <value>Сколько самых свежих постов брать из каждого источника за один сбор.</value>
+    <value>Сколько самых свежих постов модель читает из каждого источника за один сбор.</value>
   </data>
   <data name="Limit_TextChars" xml:space="preserve">
     <value>Длина текста для модели, знаков</value>
@@ -1280,5 +1280,23 @@
   </data>
   <data name="SchedulePage_CloseToTrayOff" xml:space="preserve">
     <value>Закрытие окна завершает Paper AI. Пока программа не запущена снова, сбор по расписанию не идёт.</value>
+  </data>
+  <data name="Limit_IssuePerSource" xml:space="preserve">
+    <value>В выпуск из одного источника</value>
+  </data>
+  <data name="Limit_IssuePerSourceHelp" xml:space="preserve">
+    <value>Когда модель оценит новости, в выпуск идут самые важные из каждого источника. 0 — без ограничения.</value>
+  </data>
+  <data name="Limit_IssueNews" xml:space="preserve">
+    <value>Новостей в выпуске</value>
+  </data>
+  <data name="Limit_IssueNewsHelp" xml:space="preserve">
+    <value>В выпуск идут самые важные; повторы одной новости считаются за одну. Что не вошло, в следующий выпуск не переносится. 0 — без ограничения.</value>
+  </data>
+  <data name="FiltersPage_GroupBelowTheCut" xml:space="preserve">
+    <value>Не вошло</value>
+  </data>
+  <data name="Filtered_BelowTheCut" xml:space="preserve">
+    <value>Менее важно, чем вошедшее</value>
   </data>
 </root>

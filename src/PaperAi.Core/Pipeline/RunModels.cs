@@ -70,6 +70,7 @@ public sealed class RunCounters
     public int Failed { get; set; }
     public int Duplicates { get; set; }
     public int Dropped { get; set; }
+    public int CutByImportance { get; set; }
     public int Notes { get; set; }
     public int RubricsFailed { get; set; }
     public int Purged { get; set; }

@@ -77,6 +77,10 @@
                        @bind-Value="_perSource" @bind-Value:after="MarkChanged" Disabled="_saving" />
           <NumberField Id="limit-per-run" Label="@L["Limit_PerRun"]" Help="@L["Limit_PerRunHelp"]" Min="1" Max="100000"
                        @bind-Value="_perRun" @bind-Value:after="MarkChanged" Disabled="_saving" />
+          <NumberField Id="limit-issue-per-source" Label="@L["Limit_IssuePerSource"]" Help="@L["Limit_IssuePerSourceHelp"]" Min="0" Max="10000"
+                       @bind-Value="_issuePerSource" @bind-Value:after="MarkChanged" Disabled="_saving" />
+          <NumberField Id="limit-issue-news" Label="@L["Limit_IssueNews"]" Help="@L["Limit_IssueNewsHelp"]" Min="0" Max="100000"
+                       @bind-Value="_issueNews" @bind-Value:after="MarkChanged" Disabled="_saving" />
           <NumberField Id="limit-text" Label="@L["Limit_TextChars"]" Help="@L["Limit_TextCharsHelp"]" Min="200" Max="200000"
                        @bind-Value="_textChars" @bind-Value:after="MarkChanged" Disabled="_saving" />
           <NumberField Id="limit-parallel" Label="@L["Limit_Parallel"]" Help="@L["Limit_ParallelHelp"]" Min="1" Max="64"
@@ -116,6 +120,8 @@
     private string _instructions = "";
     private int _perSource;
     private int _perRun;
+    private int _issuePerSource;
+    private int _issueNews;
     private int _textChars;
     private int _parallel;
     private int _lookback;
@@ -160,6 +166,8 @@
         var c = s.Collection;
         _perSource = c.MaxItemsPerSource;
         _perRun = c.MaxItemsPerRun;
+        _issuePerSource = c.IssueMaxPerSource;
+        _issueNews = c.IssueMaxNews;
         _textChars = c.MaxTextChars;
         _lookback = c.LookbackHours;
         _threadDepth = c.ThreadDepth;
@@ -223,6 +231,8 @@
             var c = s.Collection;
             c.MaxItemsPerSource = _perSource;
             c.MaxItemsPerRun = _perRun;
+            c.IssueMaxPerSource = _issuePerSource;
+            c.IssueMaxNews = _issueNews;
             c.MaxTextChars = _textChars;
             c.LookbackHours = _lookback;
             c.ThreadDepth = _threadDepth;
@@ -251,5 +261,5 @@
 
     private string Snapshot() => string.Join('\u001e',
         _cheap?.Snapshot(), _strong?.Snapshot(), _strongSame, _issueLanguage, TextLines.Join(TextLines.Split(_rubrics)), _instructions.Trim(),
-        _perSource, _perRun, _textChars, _parallel, _lookback, _threadDepth, _memoryDays, _maxPerRun, _maxPer30);
+        _perSource, _perRun, _issuePerSource, _issueNews, _textChars, _parallel, _lookback, _threadDepth, _memoryDays, _maxPerRun, _maxPer30);
 }

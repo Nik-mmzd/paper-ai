@@ -64,6 +64,9 @@ public static class IssueItemRoles
     public const string AdByModel = "ad_model";
     public const string Skip = "skip";
     public const string Context = "context";
+
+    /// <summary>Over the issue limits after the model step: less important than what went in.</summary>
+    public const string Cut = "cut";
 }
 
 /// <summary>How a run was started.</summary>
@@ -143,6 +146,8 @@ public enum FilterOutcome
     Duplicate,
     /// <summary>The news was already published in a recent issue.</summary>
     AlreadyPublished,
+    /// <summary>Over the issue limits: less important than the news that went in.</summary>
+    BelowTheCut,
 }
 
 /// <summary>A post that did not become a note, for the "Filtered" screen.</summary>
@@ -179,6 +184,7 @@ public sealed record FilteredItem(
             case IssueItemRoles.Skip: return FilterOutcome.SkippedByModel;
             case IssueItemRoles.Duplicate: return FilterOutcome.Duplicate;
             case IssueItemRoles.Dropped: return FilterOutcome.AlreadyPublished;
+            case IssueItemRoles.Cut: return FilterOutcome.BelowTheCut;
             case IssueItemRoles.Note or IssueItemRoles.Context: return null;
         }
 

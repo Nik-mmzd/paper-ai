@@ -131,6 +131,7 @@
         AdsByModel,
         Skipped,
         Repeats,
+        BelowTheCut,
     }
 
     private static readonly Group[] Groups = Enum.GetValues<Group>();
@@ -258,6 +259,7 @@
         Group.AdsByModel => outcome == FilterOutcome.AdByModel,
         Group.Skipped => outcome == FilterOutcome.SkippedByModel,
         Group.Repeats => outcome is FilterOutcome.Duplicate or FilterOutcome.AlreadyPublished,
+        Group.BelowTheCut => outcome == FilterOutcome.BelowTheCut,
         _ => true,
     };
 
@@ -277,6 +279,7 @@
         Group.AdsByModel => L["FiltersPage_GroupModelAds"],
         Group.Skipped => L["FiltersPage_GroupSkipped"],
         Group.Repeats => L["FiltersPage_GroupRepeats"],
+        Group.BelowTheCut => L["FiltersPage_GroupBelowTheCut"],
         _ => L["FiltersPage_GroupAll"],
     };
 
@@ -286,6 +289,7 @@
         FilterOutcome.AdByModel => L["Filtered_AdByModel"],
         FilterOutcome.SkippedByModel => L["Filtered_Skipped"],
         FilterOutcome.Duplicate => L["Filtered_Duplicate"],
+        FilterOutcome.BelowTheCut => L["Filtered_BelowTheCut"],
         _ => L["Filtered_AlreadyPublished"],
     };
 

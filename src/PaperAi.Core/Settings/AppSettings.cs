@@ -87,6 +87,18 @@ public sealed class CollectionSettings
     /// <summary>Maximum posts per run; the freshest are kept.</summary>
     public int MaxItemsPerRun { get; set; } = 500;
 
+    /// <summary>
+    /// After the model has rated the news: at most this many news of one source go into the issue, the most
+    /// important first. The rest is not carried over to the next issue. 0 means no limit.
+    /// </summary>
+    public int IssueMaxPerSource { get; set; }
+
+    /// <summary>
+    /// After the model has rated the news: at most this many news go into the issue, the most important first;
+    /// repeats of one news count once. The rest is not carried over to the next issue. 0 means no limit.
+    /// </summary>
+    public int IssueMaxNews { get; set; }
+
     /// <summary>Post or article text is cut to this many characters before it is sent to the model.</summary>
     public int MaxTextChars { get; set; } = 6000;
 

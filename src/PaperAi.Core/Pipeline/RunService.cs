@@ -166,8 +166,35 @@ public sealed class RunService(
             settings.Model.Rubrics, settings.Collection.MaxTextChars, usage, logger);
         var (kept, llmError) = await AnalyzeAsync(passing, analyzer, sourceNames, counters, roles, progress, ct);
 
-        // 7. Obvious repeats.
+        // 7. Issue limits by importance and obvious repeats. When the model step stopped early nothing is cut:
+        // everything stays queued for the next run.
+        void Cut(AnalyzedStory story)
+        {
+            SetRole(story.Story, IssueItemRoles.Cut);
+            counters.CutByImportance += story.Story.NewsItems.Count();
+        }
+
+        if (llmError is null)
+        {
+            var (perSource, cutBySource) = ImportanceSelector.PerSource(kept, settings.Collection.IssueMaxPerSource);
+            cutBySource.ForEach(Cut);
+            kept = perSource;
+        }
+
         var groups = DuplicateDetector.Group(kept);
+        if (llmError is null)
+        {
+            var (inIssue, cutByIssue) = ImportanceSelector.PerIssue(groups, settings.Collection.IssueMaxNews);
+            foreach (var g in cutByIssue)
+            {
+                Cut(g.Main);
+                foreach (var repeat in g.Repeats)
+                    Cut(repeat);
+            }
+
+            groups = inIssue;
+        }
+
         foreach (var g in groups)
         {
             foreach (var repeat in g.Repeats)
@@ -601,7 +628,7 @@ public sealed class RunService(
                 AdsByModel = counters.AdsByModel,
                 SkippedByModel = counters.SkippedByModel,
                 Duplicates = counters.Duplicates + counters.Dropped,
-                SkippedByLimits = counters.SkippedByLimits,
+                SkippedByLimits = counters.SkippedByLimits + counters.CutByImportance,
                 Failed = counters.Failed,
                 Notes = counters.Notes,
                 FailedSources = counters.FailedSources,

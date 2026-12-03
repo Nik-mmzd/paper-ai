@@ -202,16 +202,16 @@
     <value>How many news items the model reads at once. Use 1 for free models with strict limits.</value>
   </data>
   <data name="Limit_PerRun" xml:space="preserve">
-    <value>News per collection</value>
+    <value>Read per collection</value>
   </data>
   <data name="Limit_PerRunHelp" xml:space="preserve">
-    <value>The limit for one collection; the newest are kept. The issue says how many were left out.</value>
+    <value>The total for one collection, before the model; the newest are kept. It caps the spending.</value>
   </data>
   <data name="Limit_PerSource" xml:space="preserve">
-    <value>News per source</value>
+    <value>Read from one source</value>
   </data>
   <data name="Limit_PerSourceHelp" xml:space="preserve">
-    <value>How many of the newest posts are taken from each source in one collection.</value>
+    <value>How many of the newest posts the model reads from each source in one collection.</value>
   </data>
   <data name="Limit_TextChars" xml:space="preserve">
     <value>Text length for the model, characters</value>
@@ -1280,5 +1280,23 @@
   </data>
   <data name="SchedulePage_CloseToTrayOff" xml:space="preserve">
     <value>Closing the window quits Paper AI. Scheduled collections do not run until you start it again.</value>
+  </data>
+  <data name="Limit_IssuePerSource" xml:space="preserve">
+    <value>Into the issue from one source</value>
+  </data>
+  <data name="Limit_IssuePerSourceHelp" xml:space="preserve">
+    <value>After the model has rated the news, the most important ones of each source go into the issue. 0 means no limit.</value>
+  </data>
+  <data name="Limit_IssueNews" xml:space="preserve">
+    <value>News in the issue</value>
+  </data>
+  <data name="Limit_IssueNewsHelp" xml:space="preserve">
+    <value>The most important news go in; repeats of one news count once. What does not fit is not carried over to the next issue. 0 means no limit.</value>
+  </data>
+  <data name="FiltersPage_GroupBelowTheCut" xml:space="preserve">
+    <value>Below the cut</value>
+  </data>
+  <data name="Filtered_BelowTheCut" xml:space="preserve">
+    <value>Less important than what went in</value>
   </data>
 </root>
