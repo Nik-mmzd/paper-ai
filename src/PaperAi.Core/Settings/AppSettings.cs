@@ -1,0 +1,186 @@
+using System.Globalization;
+
+namespace PaperAi.Core.Settings;
+
+/// <summary>All user settings. Stored as JSON in the data folder. Secrets are not stored here.</summary>
+public sealed class AppSettings
+{
+    /// <summary>Current settings format version.</summary>
+    public const int CurrentSchemaVersion = 1;
+
+    /// <summary>Settings format version.</summary>
+    public int SchemaVersion { get; set; } = CurrentSchemaVersion;
+
+    /// <summary>Interface language and housekeeping.</summary>
+    public GeneralSettings General { get; set; } = new();
+
+    /// <summary>Collection window and volume limits.</summary>
+    public CollectionSettings Collection { get; set; } = new();
+
+    /// <summary>Free ad filters applied before the model.</summary>
+    public FilterSettings Filters { get; set; } = new();
+
+    /// <summary>Model profiles and editorial settings.</summary>
+    public ModelSettings Model { get; set; } = new();
+
+    /// <summary>Look of the issue.</summary>
+    public IssueSettings Issue { get; set; } = new();
+
+    /// <summary>Where finished issues go.</summary>
+    public OutputSettings Output { get; set; } = new();
+
+    /// <summary>Creates defaults for a user whose system language is <paramref name="culture"/>.</summary>
+    public static AppSettings CreateDefault(CultureInfo culture)
+    {
+        var language = culture.TwoLetterISOLanguageName == "ru" ? "ru" : "en";
+        var settings = new AppSettings();
+        settings.Model.IssueLanguage = language;
+        settings.Model.Rubrics = DefaultContent.Rubrics(language).ToList();
+        settings.Model.EditorialInstructions = DefaultContent.EditorialInstructions(language);
+        settings.Filters.TextPatterns = DefaultContent.AdTextPatterns.ToList();
+        return settings;
+    }
+}
+
+/// <summary>General settings.</summary>
+public sealed class GeneralSettings
+{
+    /// <summary>Interface language code (<c>en</c>, <c>ru</c>); empty means the system language.</summary>
+    public string UiLanguage { get; set; } = "";
+
+    /// <summary>Posts older than this are deleted from the cache. Issues are kept.</summary>
+    public int CacheTtlDays { get; set; } = 30;
+}
+
+/// <summary>Collection window and limits.</summary>
+public sealed class CollectionSettings
+{
+    /// <summary>In "since last run" mode posts older than now minus this are ignored.</summary>
+    public int LookbackHours { get; set; } = 24;
+
+    /// <summary>How deep replies are glued to the original post; 0 disables threads.</summary>
+    public int ThreadDepth { get; set; } = 3;
+
+    /// <summary>Maximum posts taken from one source per run; the freshest are kept.</summary>
+    public int MaxItemsPerSource { get; set; } = 100;
+
+    /// <summary>Maximum posts per run; the freshest are kept.</summary>
+    public int MaxItemsPerRun { get; set; } = 500;
+
+    /// <summary>Post or article text is cut to this many characters before it is sent to the model.</summary>
+    public int MaxTextChars { get; set; } = 6000;
+
+    /// <summary>How many days of published headlines are used to suppress repeats.</summary>
+    public int DedupMemoryDays { get; set; } = 3;
+}
+
+/// <summary>Free ad filters.</summary>
+public sealed class FilterSettings
+{
+    /// <summary>Treat posts with an ad marking token (erid) in the text or in any link as ads.</summary>
+    public bool EridEnabled { get; set; } = true;
+
+    /// <summary>
+    /// Phrases that mark a post as an ad. Matching ignores case. An entry wrapped in slashes,
+    /// like <c>/promo\s*code/</c>, is a regular expression.
+    /// </summary>
+    public List<string> TextPatterns { get; set; } = [];
+
+    /// <summary>Address fragments that mark a post as an ad when any of its links contains them.</summary>
+    public List<string> LinkPatterns { get; set; } = [];
+}
+
+/// <summary>Model profiles and editorial settings.</summary>
+public sealed class ModelSettings
+{
+    /// <summary>Profile name of the cheap model; also the secret name prefix.</summary>
+    public const string CheapProfileName = "cheap";
+
+    /// <summary>Profile name of the strong model; also the secret name prefix.</summary>
+    public const string StrongProfileName = "strong";
+
+    /// <summary>Cheap model: triage and per-post summaries.</summary>
+    public ModelProfile Cheap { get; set; } = new();
+
+    /// <summary>Strong model: per-rubric composition.</summary>
+    public ModelProfile Strong { get; set; } = new();
+
+    /// <summary>Use the cheap profile for composition too.</summary>
+    public bool StrongSameAsCheap { get; set; } = true;
+
+    /// <summary>Language of the issue, a two-letter code.</summary>
+    public string IssueLanguage { get; set; } = "en";
+
+    /// <summary>Rubrics the model must choose from. The last one is the catch-all.</summary>
+    public List<string> Rubrics { get; set; } = [];
+
+    /// <summary>What is interesting, what to drop, tone and length. Edited by the user.</summary>
+    public string EditorialInstructions { get; set; } = "";
+
+    /// <summary>Maximum parallel requests to the model.</summary>
+    public int MaxParallelRequests { get; set; } = 4;
+
+    /// <summary>
+    /// Characters of post summaries sent in one composition request; larger rubrics are split.
+    /// </summary>
+    public int CompositionBudgetChars { get; set; } = 24000;
+
+    /// <summary>Returns the profile used for composition.</summary>
+    public ModelProfile GetStrong() => StrongSameAsCheap ? Cheap : Strong;
+
+    /// <summary>Returns the secret name holding the API key of a profile.</summary>
+    public static string ApiKeySecretName(string profileName) => $"model.{profileName}.apiKey";
+
+    /// <summary>Returns the profile name used for composition.</summary>
+    public string GetStrongProfileName() => StrongSameAsCheap ? CheapProfileName : StrongProfileName;
+}
+
+/// <summary>Connection to a model provider with an OpenAI-compatible API.</summary>
+public sealed class ModelProfile
+{
+    /// <summary>Preset identifier (see <c>ProviderPresets</c>) or <c>custom</c>.</summary>
+    public string Provider { get; set; } = "openrouter";
+
+    /// <summary>API base address, for example <c>https://openrouter.ai/api/v1</c>.</summary>
+    public string BaseUrl { get; set; } = "https://openrouter.ai/api/v1";
+
+    /// <summary>Model identifier as the provider names it.</summary>
+    public string Model { get; set; } = "";
+}
+
+/// <summary>Look of the issue.</summary>
+public sealed class IssueSettings
+{
+    /// <summary>Template for the printable issue: <c>newspaper</c> or <c>digest</c>, or a user template.</summary>
+    public string Template { get; set; } = "newspaper";
+
+    /// <summary>Paper size: <c>A4</c>, <c>A5</c> or <c>Letter</c>.</summary>
+    public string PaperSize { get; set; } = "A4";
+
+    /// <summary>Font size relative to the template default, in percent.</summary>
+    public int FontScalePercent { get; set; } = 100;
+
+    /// <summary>Publication name in the masthead.</summary>
+    public string PublicationName { get; set; } = "Paper AI";
+}
+
+/// <summary>Output after a run.</summary>
+public sealed class OutputSettings
+{
+    /// <summary>Save a PDF to <see cref="PdfFolder"/>.</summary>
+    public bool PdfEnabled { get; set; } = true;
+
+    /// <summary>Folder for PDF files; empty means the default output folder.</summary>
+    public string PdfFolder { get; set; } = "";
+
+    /// <summary>Save Markdown to <see cref="MarkdownFolder"/>.</summary>
+    public bool MarkdownEnabled { get; set; }
+
+    /// <summary>Folder for Markdown files; empty means the default output folder.</summary>
+    public string MarkdownFolder { get; set; } = "";
+
+    /// <summary>
+    /// File name without extension. Placeholders: <c>{publication}</c>, <c>{date}</c>, <c>{date:format}</c>, <c>{id}</c>.
+    /// </summary>
+    public string FileNameTemplate { get; set; } = "{publication} {date:yyyy-MM-dd HH-mm}";
+}

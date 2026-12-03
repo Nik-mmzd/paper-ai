@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The plugin contract is MIT-licensed so that plugins may use any license (see LICENSE in this folder). -->
+  <PropertyGroup>
+    <RootNamespace>PaperAi.Plugins</RootNamespace>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+</Project>

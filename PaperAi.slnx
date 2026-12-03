@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PaperAi.App/PaperAi.App.csproj" />
+    <Project Path="src/PaperAi.Cli/PaperAi.Cli.csproj" />
+    <Project Path="src/PaperAi.Core/PaperAi.Core.csproj" />
+    <Project Path="src/PaperAi.Plugin.Abstractions/PaperAi.Plugin.Abstractions.csproj" />
+    <Project Path="src/PaperAi.Sources.Rss/PaperAi.Sources.Rss.csproj" />
+    <Project Path="src/PaperAi.UI/PaperAi.UI.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PaperAi.Core.Tests/PaperAi.Core.Tests.csproj" />
+  </Folder>
+</Solution>

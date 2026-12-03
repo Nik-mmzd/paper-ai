@@ -1,0 +1,165 @@
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.Extensions.Logging;
+
+namespace PaperAi.Core.Settings;
+
+/// <summary>Reads and writes <see cref="AppSettings"/>.</summary>
+public interface ISettingsStore
+{
+    /// <summary>Returns a copy of the current settings; changing it has no effect until <see cref="SaveAsync"/>.</summary>
+    AppSettings Get();
+
+    /// <summary>Validates, stores and publishes new settings.</summary>
+    Task SaveAsync(AppSettings settings, CancellationToken ct);
+
+    /// <summary>Raised after settings are saved.</summary>
+    event EventHandler? Changed;
+}
+
+/// <summary>Settings in a JSON file. Writes are atomic; a broken file is kept aside and replaced by defaults.</summary>
+public sealed class JsonSettingsStore : ISettingsStore
+{
+    internal static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        WriteIndented = true,
+        ReadCommentHandling = JsonCommentHandling.Skip,
+        AllowTrailingCommas = true,
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
+    };
+
+    private readonly string _path;
+    private readonly ILogger<JsonSettingsStore> _logger;
+    private readonly Lock _lock = new();
+    private AppSettings _current;
+
+    /// <summary>Loads settings from <paramref name="path"/>, creating defaults when the file is missing.</summary>
+    public JsonSettingsStore(string path, ILogger<JsonSettingsStore> logger, CultureInfo? systemCulture = null)
+    {
+        _path = path;
+        _logger = logger;
+        _current = Load(systemCulture ?? CultureInfo.CurrentUICulture);
+    }
+
+    /// <inheritdoc />
+    public event EventHandler? Changed;
+
+    /// <inheritdoc />
+    public AppSettings Get()
+    {
+        lock (_lock)
+            return Clone(_current);
+    }
+
+    /// <inheritdoc />
+    public async Task SaveAsync(AppSettings settings, CancellationToken ct)
+    {
+        var copy = Clone(settings);
+        Normalize(copy);
+        var json = JsonSerializer.Serialize(copy, JsonOptions);
+
+        Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
+        var temp = _path + ".tmp";
+        await File.WriteAllTextAsync(temp, json, ct);
+        File.Move(temp, _path, overwrite: true);
+
+        lock (_lock)
+            _current = copy;
+
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    private AppSettings Load(CultureInfo systemCulture)
+    {
+        if (!File.Exists(_path))
+        {
+            var defaults = AppSettings.CreateDefault(systemCulture);
+            WriteSync(defaults);
+            return defaults;
+        }
+
+        try
+        {
+            var settings = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(_path), JsonOptions)
+                           ?? AppSettings.CreateDefault(systemCulture);
+            Normalize(settings);
+            return settings;
+        }
+        catch (JsonException e)
+        {
+            var backup = _path + $".broken-{DateTime.Now:yyyyMMdd-HHmmss}";
+            _logger.LogError(e, "Settings file is not valid JSON; it was moved to {Backup} and defaults were restored", backup);
+            File.Move(_path, backup, overwrite: true);
+            var defaults = AppSettings.CreateDefault(systemCulture);
+            WriteSync(defaults);
+            return defaults;
+        }
+    }
+
+    private void WriteSync(AppSettings settings)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
+        File.WriteAllText(_path, JsonSerializer.Serialize(settings, JsonOptions));
+    }
+
+    /// <summary>Repairs missing sections and out-of-range numbers so the rest of the code can trust the values.</summary>
+    internal static void Normalize(AppSettings s)
+    {
+        s.SchemaVersion = AppSettings.CurrentSchemaVersion;
+        s.General ??= new GeneralSettings();
+        s.Collection ??= new CollectionSettings();
+        s.Filters ??= new FilterSettings();
+        s.Model ??= new ModelSettings();
+        s.Model.Cheap ??= new ModelProfile();
+        s.Model.Strong ??= new ModelProfile();
+        s.Issue ??= new IssueSettings();
+        s.Output ??= new OutputSettings();
+
+        s.General.UiLanguage ??= "";
+        s.General.CacheTtlDays = Math.Clamp(s.General.CacheTtlDays, 1, 3650);
+
+        var c = s.Collection;
+        c.LookbackHours = Math.Clamp(c.LookbackHours, 1, 24 * 365);
+        c.ThreadDepth = Math.Clamp(c.ThreadDepth, 0, 20);
+        c.MaxItemsPerSource = Math.Clamp(c.MaxItemsPerSource, 1, 10_000);
+        c.MaxItemsPerRun = Math.Clamp(c.MaxItemsPerRun, 1, 100_000);
+        c.MaxTextChars = Math.Clamp(c.MaxTextChars, 200, 200_000);
+        c.DedupMemoryDays = Math.Clamp(c.DedupMemoryDays, 0, 365);
+
+        s.Filters.TextPatterns = Clean(s.Filters.TextPatterns);
+        s.Filters.LinkPatterns = Clean(s.Filters.LinkPatterns);
+
+        var m = s.Model;
+        m.IssueLanguage = string.IsNullOrWhiteSpace(m.IssueLanguage) ? "en" : m.IssueLanguage.Trim();
+        m.Rubrics = Clean(m.Rubrics);
+        if (m.Rubrics.Count == 0)
+            m.Rubrics = DefaultContent.Rubrics(m.IssueLanguage).ToList();
+        m.EditorialInstructions ??= "";
+        m.MaxParallelRequests = Math.Clamp(m.MaxParallelRequests, 1, 64);
+        m.CompositionBudgetChars = Math.Clamp(m.CompositionBudgetChars, 2000, 1_000_000);
+        foreach (var profile in new[] { m.Cheap, m.Strong })
+        {
+            profile.Provider = string.IsNullOrWhiteSpace(profile.Provider) ? "custom" : profile.Provider.Trim();
+            profile.BaseUrl = (profile.BaseUrl ?? "").Trim();
+            profile.Model = (profile.Model ?? "").Trim();
+        }
+
+        s.Issue.Template = string.IsNullOrWhiteSpace(s.Issue.Template) ? "newspaper" : s.Issue.Template.Trim();
+        s.Issue.PaperSize = string.IsNullOrWhiteSpace(s.Issue.PaperSize) ? "A4" : s.Issue.PaperSize.Trim();
+        s.Issue.FontScalePercent = Math.Clamp(s.Issue.FontScalePercent, 50, 200);
+        s.Issue.PublicationName ??= "Paper AI";
+
+        s.Output.PdfFolder ??= "";
+        s.Output.MarkdownFolder ??= "";
+        if (string.IsNullOrWhiteSpace(s.Output.FileNameTemplate))
+            s.Output.FileNameTemplate = new OutputSettings().FileNameTemplate;
+    }
+
+    private static List<string> Clean(List<string>? list) =>
+        (list ?? []).Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).Distinct().ToList();
+
+    private static AppSettings Clone(AppSettings s) =>
+        JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(s, JsonOptions), JsonOptions)!;
+}

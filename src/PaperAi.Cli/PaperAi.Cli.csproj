@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>paperai-cli</AssemblyName>
+    <RootNamespace>PaperAi.Cli</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PaperAi.Core\PaperAi.Core.csproj" />
+    <ProjectReference Include="..\PaperAi.Sources.Rss\PaperAi.Sources.Rss.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Serilog.Sinks.Console" />
+  </ItemGroup>
+
+</Project>
