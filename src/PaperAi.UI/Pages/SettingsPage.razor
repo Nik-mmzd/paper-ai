@@ -68,8 +68,25 @@
           </Field>
         </div>
         <Field Label="@L["SettingsPage_PublicationNames"]" For="publication-names" Help="@L["SettingsPage_PublicationNamesHelp"]">
-          <textarea id="publication-names" rows="3" disabled="@_saving" @bind="_publicationNames" @bind:event="oninput" @bind:after="MarkChanged"></textarea>
+          <textarea id="publication-names" rows="5" disabled="@_saving" @bind="_publicationNames" @bind:event="oninput" @bind:after="OnNamesChanged"></textarea>
         </Field>
+        <div class="field" role="radiogroup" aria-label="@L["SettingsPage_NameMode"]">
+          <label class="radio">
+            <input type="radio" name="name-mode" checked="@(!_fixedName)" disabled="@_saving" @onchange="() => SetNameMode(false)" />
+            <span>@L["SettingsPage_NameEachIssue"]</span>
+          </label>
+          <label class="radio">
+            <input type="radio" name="name-mode" checked="@_fixedName" disabled="@_saving" @onchange="() => SetNameMode(true)" />
+            <span>@L["SettingsPage_NameFixed"]</span>
+          </label>
+          @if (_fixedName && _fixedPublication.Length > 0)
+          {
+            <div class="field-help check-help">
+              @L["SettingsPage_NameCurrent", _fixedPublication]
+              <button type="button" class="link-button" disabled="@_saving" @onclick="PickAnotherName">@L["SettingsPage_NamePickAnother"]</button>
+            </div>
+          }
+        </div>
       </section>
 
       <section class="card">
@@ -167,6 +184,8 @@
     private string _paperSize = "A4";
     private int _fontScale = 100;
     private string _publicationNames = "";
+    private bool _fixedName;
+    private string _fixedPublication = "";
     private int _cacheDays = 30;
     private bool _checkUpdates = true;
     private string _userAgent = "";
@@ -211,6 +230,8 @@
         _paperSize = s.Issue.PaperSize;
         _fontScale = s.Issue.FontScalePercent;
         _publicationNames = TextLines.Join(s.Issue.PublicationNames);
+        _fixedName = s.Issue.PublicationNameMode == PublicationNameMode.Fixed;
+        _fixedPublication = s.Issue.FixedPublicationName;
         _cacheDays = s.General.CacheTtlDays;
         _checkUpdates = s.General.CheckForUpdates;
         _userAgent = s.General.UserAgent;
@@ -231,6 +252,8 @@
             s.Issue.PaperSize = _paperSize;
             s.Issue.FontScalePercent = _fontScale;
             s.Issue.PublicationNames = TextLines.Split(_publicationNames);
+            s.Issue.PublicationNameMode = _fixedName ? PublicationNameMode.Fixed : PublicationNameMode.EachIssue;
+            s.Issue.FixedPublicationName = _fixedPublication;
             s.General.CacheTtlDays = _cacheDays;
             s.General.CheckForUpdates = _checkUpdates;
             s.General.UserAgent = _userAgent.Trim();
@@ -294,6 +317,37 @@
     /// <inheritdoc />
     public void Dispose() => Updates.Changed -= OnUpdatesChanged;
 
+    private void OnNamesChanged()
+    {
+        EnsureFixedName(force: false);
+        MarkChanged();
+    }
+
+    private void SetNameMode(bool fixedName)
+    {
+        _fixedName = fixedName;
+        EnsureFixedName(force: false);
+        MarkChanged();
+    }
+
+    private void PickAnotherName()
+    {
+        EnsureFixedName(force: true);
+        MarkChanged();
+    }
+
+    /// <summary>Keeps the name chosen once in the list; <paramref name="force"/> picks a different one.</summary>
+    private void EnsureFixedName(bool force)
+    {
+        var names = TextLines.Split(_publicationNames);
+        if (!_fixedName || names.Count == 0)
+            return;
+        if (!force && names.Contains(_fixedPublication))
+            return;
+        var others = names.Where(n => n != _fixedPublication).ToList();
+        _fixedPublication = others.Count > 0 ? others[Random.Shared.Next(others.Count)] : names[0];
+    }
+
     private void Open(string folder)
     {
         _folderError = null;
@@ -311,5 +365,5 @@
 
     private string Snapshot() => string.Join('\u001e',
         _uiLanguage, _template, _paperSize, _fontScale, _cacheDays, _checkUpdates, _userAgent.Trim(),
-        TextLines.Join(TextLines.Split(_publicationNames)));
+        TextLines.Join(TextLines.Split(_publicationNames)), _fixedName, _fixedPublication);
 }

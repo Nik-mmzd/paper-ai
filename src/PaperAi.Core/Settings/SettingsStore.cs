@@ -84,7 +84,11 @@ public sealed class JsonSettingsStore : ISettingsStore
         {
             var settings = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(_path), JsonOptions)
                            ?? AppSettings.CreateDefault(systemCulture);
+            var fixedName = settings.Issue?.FixedPublicationName;
             Normalize(settings);
+            // A name chosen once must stay the same after the next start.
+            if (fixedName != settings.Issue!.FixedPublicationName)
+                WriteSync(settings);
             return settings;
         }
         catch (JsonException e)
@@ -167,6 +171,10 @@ public sealed class JsonSettingsStore : ISettingsStore
         s.Issue.PublicationNames = Clean(s.Issue.PublicationNames);
         if (s.Issue.PublicationNames.Count == 0)
             s.Issue.PublicationNames = DefaultContent.PublicationNames(m.IssueLanguage).ToList();
+        s.Issue.FixedPublicationName = (s.Issue.FixedPublicationName ?? "").Trim();
+        if (!Enum.IsDefined(s.Issue.PublicationNameMode))
+            s.Issue.PublicationNameMode = PublicationNameMode.EachIssue;
+        s.Issue.EnsureFixedPublicationName(Random.Shared);
 
         s.Output.PdfFolder ??= "";
         s.Output.MarkdownFolder ??= "";

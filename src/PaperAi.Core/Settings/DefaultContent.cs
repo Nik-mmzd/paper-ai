@@ -31,9 +31,16 @@ public static class DefaultContent
              """,
     };
 
-    /// <summary>Default publication names for the masthead.</summary>
-    public static IReadOnlyList<string> PublicationNames(string language) =>
-        BaseLanguage(language) == "ru" ? ["Первый кAIнал", "AI Times"] : ["AI Times"];
+    /// <summary>
+    /// Default publication names for the masthead: plays on well-known newspapers of the language (English for
+    /// languages without a list of their own).
+    /// </summary>
+    public static IReadOnlyList<string> PublicationNames(string language) => BaseLanguage(language) switch
+    {
+        "ru" => ["Первый кAIнал", "Алгоритмы и факты", "ВедомостИИ", "ИИзвестия", "ПрAIвда", "Московский кодсомолец", "Советский софт"],
+        "uk" => ["Нейродзеркало тижня", "День ШІ", "Вечірній датасет", "УкрШІнформ", "Факти і промпти", "Нейрон.НЕТ", "Генеративна Україна"],
+        _ => ["AI Times", "The Neural York Times", "The Washington Prompt", "The Tokenomist", "Inference Times", "The Wall Street Neural"],
+    };
 
     /// <summary>Conservative default ad phrases.</summary>
     public static IReadOnlyList<string> AdTextPatterns { get; } =

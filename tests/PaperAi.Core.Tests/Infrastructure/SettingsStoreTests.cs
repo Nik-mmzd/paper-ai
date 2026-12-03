@@ -30,7 +30,9 @@ public class SettingsStoreTests
         Assert.Equal("ru", s.Model.IssueLanguage);
         Assert.Contains("Технологии", s.Model.Rubrics);
         Assert.True(s.Filters.EridEnabled);
-        Assert.Equal(["Первый кAIнал", "AI Times"], s.Issue.PublicationNames);
+        Assert.Equal(DefaultContent.PublicationNames("ru"), s.Issue.PublicationNames);
+        Assert.Contains("Алгоритмы и факты", s.Issue.PublicationNames);
+        Assert.Equal(PublicationNameMode.EachIssue, s.Issue.PublicationNameMode);
     }
 
     [Fact]
@@ -71,7 +73,38 @@ public class SettingsStoreTests
         Assert.Equal("en", s.Model.IssueLanguage);
         Assert.Equal(["Своя рубрика", "Разное"], s.Model.Rubrics);
         Assert.Equal(DefaultContent.EditorialInstructions("en"), s.Model.EditorialInstructions);
-        Assert.Equal(["AI Times"], s.Issue.PublicationNames);
+        Assert.Equal(DefaultContent.PublicationNames("en"), s.Issue.PublicationNames);
+    }
+
+    [Fact]
+    public async Task A_name_picked_once_stays_and_is_replaced_only_when_removed_from_the_list()
+    {
+        using var temp = new TempDirectory();
+        var path = temp.Combine("settings.json");
+        var store = new JsonSettingsStore(path, NullLogger<JsonSettingsStore>.Instance, new CultureInfo("ru-RU"));
+        var s = store.Get();
+        s.Issue.PublicationNameMode = PublicationNameMode.Fixed;
+        await store.SaveAsync(s, TestContext.Current.CancellationToken);
+
+        var chosen = store.Get().Issue.FixedPublicationName;
+        Assert.Contains(chosen, s.Issue.PublicationNames);
+        Assert.Equal(chosen, new JsonSettingsStore(path, NullLogger<JsonSettingsStore>.Instance).Get().Issue.FixedPublicationName);
+        Assert.All(Enumerable.Range(0, 20), _ => Assert.Equal(chosen, store.Get().Issue.PickPublicationName(Random.Shared)));
+
+        s = store.Get();
+        s.Issue.PublicationNames = ["Только это"];
+        await store.SaveAsync(s, TestContext.Current.CancellationToken);
+        Assert.Equal("Только это", store.Get().Issue.FixedPublicationName);
+    }
+
+    [Fact]
+    public void Each_issue_mode_picks_from_the_whole_list()
+    {
+        var issue = new IssueSettings { PublicationNames = ["A", "B", "C"], FixedPublicationName = "A" };
+
+        var picked = Enumerable.Range(0, 200).Select(i => issue.PickPublicationName(new Random(i))).ToHashSet();
+
+        Assert.Equal(["A", "B", "C"], picked.Order());
     }
 
     [Fact]

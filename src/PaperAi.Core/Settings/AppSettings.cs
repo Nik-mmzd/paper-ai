@@ -213,9 +213,42 @@ public sealed class IssueSettings
     /// <summary>Publication names for the masthead; each issue gets one of them at random.</summary>
     public List<string> PublicationNames { get; set; } = [];
 
+    /// <summary>How the name of a new issue is chosen.</summary>
+    public PublicationNameMode PublicationNameMode { get; set; } = PublicationNameMode.EachIssue;
+
+    /// <summary>The name chosen once, for <see cref="PublicationNameMode.Fixed"/>; kept valid by the settings store.</summary>
+    public string FixedPublicationName { get; set; } = "";
+
     /// <summary>Picks the name for a new issue.</summary>
-    public string PickPublicationName(Random random) =>
-        PublicationNames.Count == 0 ? "Paper AI" : PublicationNames[random.Next(PublicationNames.Count)];
+    public string PickPublicationName(Random random)
+    {
+        if (PublicationNames.Count == 0)
+            return "Paper AI";
+        if (PublicationNameMode == PublicationNameMode.Fixed && PublicationNames.Contains(FixedPublicationName))
+            return FixedPublicationName;
+        return PublicationNames[random.Next(PublicationNames.Count)];
+    }
+
+    /// <summary>
+    /// For <see cref="PublicationNameMode.Fixed"/>: picks a name at random when none is chosen or the chosen one is no
+    /// longer in the list. Returns whether the choice changed.
+    /// </summary>
+    public bool EnsureFixedPublicationName(Random random)
+    {
+        if (PublicationNameMode != PublicationNameMode.Fixed || PublicationNames.Count == 0 || PublicationNames.Contains(FixedPublicationName))
+            return false;
+        FixedPublicationName = PublicationNames[random.Next(PublicationNames.Count)];
+        return true;
+    }
+}
+
+/// <summary>How issues get their publication name.</summary>
+public enum PublicationNameMode
+{
+    /// <summary>Every issue gets a name picked at random from the list.</summary>
+    EachIssue,
+    /// <summary>One name is picked at random once and used for every issue.</summary>
+    Fixed,
 }
 
 /// <summary>Output after a run.</summary>

@@ -580,7 +580,7 @@
     <value>Названия издания</value>
   </data>
   <data name="SettingsPage_PublicationNamesHelp" xml:space="preserve">
-    <value>По одному в строке. Каждому выпуску достаётся случайное из них.</value>
+    <value>По одному в строке.</value>
   </data>
   <data name="SettingsPage_Template" xml:space="preserve">
     <value>Оформление</value>
@@ -1382,5 +1382,20 @@
   </data>
   <data name="Output_formats" xml:space="preserve">
     <value>другие форматы</value>
+  </data>
+  <data name="SettingsPage_NameMode" xml:space="preserve">
+    <value>Как выпуск получает название</value>
+  </data>
+  <data name="SettingsPage_NameEachIssue" xml:space="preserve">
+    <value>Новое случайное название для каждого выпуска</value>
+  </data>
+  <data name="SettingsPage_NameFixed" xml:space="preserve">
+    <value>Одно название, выбранное случайно один раз</value>
+  </data>
+  <data name="SettingsPage_NameCurrent" xml:space="preserve">
+    <value>Сейчас: «{0}».</value>
+  </data>
+  <data name="SettingsPage_NamePickAnother" xml:space="preserve">
+    <value>Выбрать другое</value>
   </data>
 </root>

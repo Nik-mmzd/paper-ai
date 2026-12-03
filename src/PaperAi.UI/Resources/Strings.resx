@@ -580,7 +580,7 @@
     <value>Publication names</value>
   </data>
   <data name="SettingsPage_PublicationNamesHelp" xml:space="preserve">
-    <value>One per line. Each issue gets one of them at random.</value>
+    <value>One per line.</value>
   </data>
   <data name="SettingsPage_Template" xml:space="preserve">
     <value>Layout</value>
@@ -1382,5 +1382,20 @@
   </data>
   <data name="Output_formats" xml:space="preserve">
     <value>other formats</value>
+  </data>
+  <data name="SettingsPage_NameMode" xml:space="preserve">
+    <value>How issues get their name</value>
+  </data>
+  <data name="SettingsPage_NameEachIssue" xml:space="preserve">
+    <value>A new random name for every issue</value>
+  </data>
+  <data name="SettingsPage_NameFixed" xml:space="preserve">
+    <value>One name picked at random once</value>
+  </data>
+  <data name="SettingsPage_NameCurrent" xml:space="preserve">
+    <value>Now: “{0}”.</value>
+  </data>
+  <data name="SettingsPage_NamePickAnother" xml:space="preserve">
+    <value>Pick another</value>
   </data>
 </root>
