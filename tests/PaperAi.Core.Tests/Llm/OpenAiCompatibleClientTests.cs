@@ -177,8 +177,10 @@ public class OpenAiCompatibleClientTests
     {
         var time = new FakeTimeProvider();
         var calls = 0;
+        var callTimes = new System.Collections.Concurrent.ConcurrentQueue<DateTimeOffset>();
         var handler = new Handler((_, _) =>
         {
+            callTimes.Enqueue(time.GetUtcNow());
             Interlocked.Increment(ref calls);
             var r = Json(HttpStatusCode.TooManyRequests, """{"error":{"message":"upstream busy"}}""");
             r.Headers.TryAddWithoutValidation("Retry-After", "20");
@@ -197,8 +199,18 @@ public class OpenAiCompatibleClientTests
         await Task.Delay(100, ct);
         Assert.Equal(1, Volatile.Read(ref calls));
 
-        time.Advance(TimeSpan.FromSeconds(21));
-        await WaitUntilAsync(() => Volatile.Read(ref calls) == 2, ct);
+        // Move the clock a second at a time: under load a waiting request may set its timer only after a step, and a
+        // single jump would leave that timer waiting forever.
+        var deadline = DateTime.UtcNow.AddSeconds(15);
+        while (Volatile.Read(ref calls) < 2)
+        {
+            Assert.True(DateTime.UtcNow < deadline, "The second request was not sent.");
+            time.Advance(TimeSpan.FromSeconds(1));
+            await Task.Delay(10, ct);
+        }
+
+        var times = callTimes.ToArray();
+        Assert.True(times[1] - times[0] >= TimeSpan.FromSeconds(20), $"The second request came after {times[1] - times[0]}.");
         await Task.Delay(100, ct);
         Assert.Equal(2, Volatile.Read(ref calls));
         Assert.All(requests, r => Assert.False(r.IsCompleted));

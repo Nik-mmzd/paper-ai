@@ -86,18 +86,30 @@ public sealed class OpenAiCompatibleClient : ILlmClient
             try
             {
                 using (await _limiter.AcquireAsync(ct))
-                    return await SendAsync(request, mode, ct);
+                {
+                    try
+                    {
+                        return await SendAsync(request, mode, ct);
+                    }
+                    catch (ClientResultException e) when (e.Status == 429)
+                    {
+                        // Pause everyone before this request gives its slot back: otherwise a queued request would
+                        // take the slot and reach the provider before the pause is set.
+                        _limiter.PauseFor(Capped(RateLimitWait(e, rateLimitRetries)));
+                        throw;
+                    }
+                }
             }
             catch (ClientResultException e) when (e.Status == 429)
             {
-                var wait = GetRetryAfter(e) ?? TimeSpan.FromTicks(_options.DefaultRateLimitWait.Ticks * (1L << Math.Min(rateLimitRetries, 4)));
+                var wait = RateLimitWait(e, rateLimitRetries);
                 if (_limiter.Reduce())
                     _logger.LogWarning("Rate limited by the provider; parallel requests lowered to {Limit}", _limiter.Limit);
 
                 if (rateLimitRetries >= _options.MaxRateLimitRetries || wait > _options.MaxRateLimitWait)
                 {
                     // Keep queued requests from trying before the run notices and stops.
-                    _limiter.PauseFor(wait < _options.MaxRateLimitWait ? wait : _options.MaxRateLimitWait);
+                    _limiter.PauseFor(Capped(wait));
                     throw new LlmRateLimitException(Describe(e), wait);
                 }
 
@@ -186,6 +198,13 @@ public sealed class OpenAiCompatibleClient : ILlmClient
         var cost = ReportedCost(result.GetRawResponse()) ?? Price?.Cost(promptTokens, completionTokens);
         return new LlmResponse(text, promptTokens, completionTokens, cost);
     }
+
+    /// <summary>How long to wait after a 429: the provider's hint, otherwise the default doubled per retry.</summary>
+    private TimeSpan RateLimitWait(ClientResultException e, int retries) =>
+        GetRetryAfter(e) ?? TimeSpan.FromTicks(_options.DefaultRateLimitWait.Ticks * (1L << Math.Min(retries, 4)));
+
+    /// <summary>A pause never longer than the longest wait the client accepts.</summary>
+    private TimeSpan Capped(TimeSpan wait) => wait < _options.MaxRateLimitWait ? wait : _options.MaxRateLimitWait;
 
     private TimeSpan? GetRetryAfter(ClientResultException e)
     {
