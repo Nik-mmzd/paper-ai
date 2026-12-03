@@ -135,7 +135,8 @@ public sealed class RssSourcePlugin : ISourcePlugin
         var overlapStart = cursor.Newest - CursorOverlap;
         var items = mapped
             .Select(m => m.Item)
-            .Where(i => i.PublishedAt >= request.NotBefore && (overlapStart is null || i.PublishedAt > overlapStart))
+            .Where(i => i.PublishedAt >= request.NotBefore && (request.NotAfter is not { } notAfter || i.PublishedAt <= notAfter)
+                && (overlapStart is null || i.PublishedAt > overlapStart))
             .OrderByDescending(i => i.PublishedAt)
             .DistinctBy(i => i.ExternalId, StringComparer.Ordinal)
             .Take(Math.Max(0, request.MaxItems))

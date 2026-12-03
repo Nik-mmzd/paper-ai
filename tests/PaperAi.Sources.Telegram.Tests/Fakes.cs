@@ -74,10 +74,15 @@ internal sealed class FakeGateway : ITelegramGateway
         return Task.FromResult(Public.Concat(Mine).FirstOrDefault(c => string.Equals(c.Username, username, StringComparison.OrdinalIgnoreCase)));
     }
 
-    public Task<IReadOnlyList<TgMessage>> GetHistoryAsync(TgChannel channel, int offsetId, int minId, int limit, CancellationToken ct) =>
-        Result<TgMessage>(History.GetValueOrDefault(channel.Id, [])
-            .Where(m => m.Id > minId && (offsetId == 0 || m.Id < offsetId))
+    public int HistoryCalls { get; private set; }
+
+    public Task<IReadOnlyList<TgMessage>> GetHistoryAsync(TgChannel channel, int offsetId, DateTimeOffset? offsetDate, int minId, int limit, CancellationToken ct)
+    {
+        HistoryCalls++;
+        return Result<TgMessage>(History.GetValueOrDefault(channel.Id, [])
+            .Where(m => m.Id > minId && (offsetId == 0 || m.Id < offsetId) && (offsetDate is null || m.Date < offsetDate))
             .OrderByDescending(m => m.Id).Take(limit).ToList());
+    }
 
     public Task<IReadOnlyList<TgMessage>> GetMessagesAsync(TgChannel channel, IReadOnlyList<int> ids, CancellationToken ct) =>
         Result<TgMessage>(History.GetValueOrDefault(channel.Id, []).Where(m => ids.Contains(m.Id)).ToList());

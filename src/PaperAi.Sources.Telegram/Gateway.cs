@@ -60,8 +60,11 @@ internal interface ITelegramGateway : IAsyncDisposable
     /// <summary>A public channel by username, or <c>null</c>.</summary>
     Task<TgChannel?> ResolveAsync(string username, CancellationToken ct);
 
-    /// <summary>Messages newer than <paramref name="minId"/>, older than <paramref name="offsetId"/> (0: the newest), newest first.</summary>
-    Task<IReadOnlyList<TgMessage>> GetHistoryAsync(TgChannel channel, int offsetId, int minId, int limit, CancellationToken ct);
+    /// <summary>
+    /// Messages newer than <paramref name="minId"/>, older than <paramref name="offsetId"/> (0: the newest) and sent
+    /// before <paramref name="offsetDate"/> (<c>null</c>: any time), newest first.
+    /// </summary>
+    Task<IReadOnlyList<TgMessage>> GetHistoryAsync(TgChannel channel, int offsetId, DateTimeOffset? offsetDate, int minId, int limit, CancellationToken ct);
 
     /// <summary>Messages by id; missing ones are left out.</summary>
     Task<IReadOnlyList<TgMessage>> GetMessagesAsync(TgChannel channel, IReadOnlyList<int> ids, CancellationToken ct);

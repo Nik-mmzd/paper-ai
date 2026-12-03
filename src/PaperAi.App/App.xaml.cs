@@ -21,8 +21,9 @@ namespace PaperAi.App;
 
 /// <summary>
 /// Application entry. Without arguments it opens the window and puts its icon into the tray; closing the window
-/// keeps the program (and its schedule) running in the tray. <c>--autostart</c> (a start with Windows) only puts the
-/// icon into the tray. <c>--run</c> performs one pass with the current settings, hands the issue to the outputs and
+/// keeps the program (and its schedule) running in the tray. With the tray turned off there is no icon and closing the
+/// window quits. <c>--autostart</c> (a start with Windows) only puts the icon into the tray, or opens the window
+/// minimized when the tray is off. <c>--run</c> performs one pass with the current settings, hands the issue to the outputs and
 /// exits (no window, no console; see the log). One copy runs per data folder; starting another one shows the window
 /// of the running copy.
 /// </summary>
@@ -103,6 +104,8 @@ public partial class App : Application
             });
             if (!autostart)
                 _shell.ShowWindow();
+            else if (!_shell.HasTray)
+                _shell.ShowWindowMinimized();
         }
         catch (Exception ex)
         {

@@ -237,6 +237,21 @@ public class FetchTests
     }
 
     [Fact]
+    public async Task Items_after_the_end_of_a_period_are_left_out()
+    {
+        var (plugin, host) = await CreateAsync(Serving(Samples.Bytes("rss20-content.xml")));
+        using var _ = host;
+
+        var request = Request(notBefore: new DateTimeOffset(2026, 12, 2, 0, 0, 0, TimeSpan.Zero)) with
+        {
+            NotAfter = new DateTimeOffset(2026, 12, 3, 7, 0, 0, TimeSpan.Zero),
+        };
+        var result = await plugin.FetchAsync(Source(), request, Ct);
+
+        Assert.Equal(["Linkless note", "Tom & Jerry’s comeback", "Dublin Core dated"], result.Items.Select(i => i.Title));
+    }
+
+    [Fact]
     public async Task Cursor_records_newest_dated_item_and_validators()
     {
         var handler = Serving(Samples.Bytes("rss20-content.xml"), "application/rss+xml", ("ETag", "W/\"abc\""), ("Last-Modified", "Thu, 03 Dec 2026 09:30:00 GMT"));

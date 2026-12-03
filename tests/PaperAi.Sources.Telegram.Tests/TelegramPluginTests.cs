@@ -137,6 +137,21 @@ public sealed class TelegramPluginTests
     }
 
     [Fact]
+    public async Task A_period_in_the_past_starts_at_its_end()
+    {
+        // A post every 10 minutes for 17 days; the period is a day that ended a day ago.
+        _gateway.History[News.Id] = Enumerable.Range(1, 2500).Select(i => Msg(i, $"Пост {i}", minutesAgo: (2500 - i) * 10)).ToList();
+        var end = Now.AddDays(-1);
+
+        var result = await _plugin.FetchAsync(new SourceConfig(1, "news", new SettingsValues([new("channel", "@newsday")])),
+            new FetchRequest(null, end.AddDays(-1), 5, 0) { NotAfter = end }, CancellationToken.None);
+
+        // Message 2355 is the last one sent before the end of the period; the newer ones are not even read.
+        Assert.Equal(["2355", "2354", "2353", "2352", "2351"], result.Items.Select(i => i.ExternalId));
+        Assert.Equal(1, _gateway.HistoryCalls);
+    }
+
+    [Fact]
     public async Task Replies_bring_their_older_posts_as_context_up_to_the_depth()
     {
         _gateway.History[News.Id] =

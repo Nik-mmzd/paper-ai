@@ -42,18 +42,46 @@ public partial class MainWindow : Window
         };
     }
 
+    /// <summary>
+    /// Opens minimized (a start with Windows without the tray icon); set before <see cref="Window.Show"/>. Clearing it
+    /// before the first frame keeps the window open.
+    /// </summary>
+    public bool StartMinimized { get; set; }
+
     /// <inheritdoc />
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
 
-        // Stay invisible until the first frame (the splash) is drawn; the timer is a safety net.
+        // Stay invisible until the first frame (the splash) is drawn; the timer is a safety net. A window that should
+        // start minimized minimizes only now: the WebView2 composition control creates its Direct3D device when it is
+        // loaded, which fails for a window that is minimized already (and the failure later takes the process down).
         WindowTheme.SetCloaked(this, true);
         var reveal = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        var revealed = false;
         void Reveal()
         {
             reveal.Stop();
-            WindowTheme.SetCloaked(this, false);
+            if (revealed)
+                return;
+            revealed = true;
+            if (!StartMinimized)
+            {
+                WindowTheme.SetCloaked(this, false);
+                return;
+            }
+
+            void Minimize()
+            {
+                if (StartMinimized)
+                    WindowState = WindowState.Minimized;
+                WindowTheme.SetCloaked(this, false);
+            }
+
+            if (WebView.IsLoaded)
+                Minimize();
+            else
+                WebView.Loaded += (_, _) => Dispatcher.BeginInvoke(Minimize);
         }
 
         reveal.Tick += (_, _) => Reveal();

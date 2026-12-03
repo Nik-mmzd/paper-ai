@@ -17,7 +17,9 @@ namespace PaperAi.App;
 /// <summary>
 /// The application in the background: the tray icon and its menu, the main window that is created on demand and
 /// destroyed when closed (the program keeps running in the tray, which frees the interface's memory), system
-/// notifications and the way out. Lives on the interface thread; its public members may be called from any thread.
+/// notifications and the way out. The icon exists only while "stay in the tray" is on; without it closing the window
+/// quits, and notifications become a flashing taskbar button. Lives on the interface thread; its public members may
+/// be called from any thread.
 /// </summary>
 internal sealed class AppShell(Application app, Dispatcher dispatcher, string trayIdentity) : IAppWindow, INotifier, IDisposable
 {
@@ -27,6 +29,7 @@ internal sealed class AppShell(Application app, Dispatcher dispatcher, string tr
     private ILogger<AppShell>? _logger;
     private IStringLocalizer<Strings>? _l;
     private AppTrayIcon? _tray;
+    private bool _trayFailed;
     private MainWindow? _window;
     private volatile bool _windowVisible;
     private bool _exiting;
@@ -34,7 +37,10 @@ internal sealed class AppShell(Application app, Dispatcher dispatcher, string tr
     /// <inheritdoc />
     public bool IsVisible => _windowVisible;
 
-    /// <summary>Creates the tray icon and starts the schedule. Call once on the interface thread.</summary>
+    /// <summary>Whether the tray icon is shown; without it the program lives in its window.</summary>
+    public bool HasTray => _tray is not null;
+
+    /// <summary>Creates the tray icon (when it is on) and starts the schedule. Call once on the interface thread.</summary>
     public void Start(IServiceProvider services)
     {
         _services = services;
@@ -43,18 +49,15 @@ internal sealed class AppShell(Application app, Dispatcher dispatcher, string tr
         try
         {
             WindowTheme.AllowDarkMenus();
-            _tray = new AppTrayIcon(trayIdentity, () => ShowWindow(), CollectNow, ShowLatestIssue, () => _ = ExitAsync());
-            UpdateTray();
-            services.GetRequiredService<ISettingsStore>().Changed += (_, _) => dispatcher.BeginInvoke(UpdateTray);
-            services.GetRequiredService<RunCoordinator>().Changed += () => dispatcher.BeginInvoke(UpdateTray);
-            _logger.LogInformation("Tray icon created");
         }
         catch (Exception e)
         {
-            // Without the icon the program could not be reached after closing the window, so closing it will exit.
-            _logger.LogError(e, "Could not create the tray icon");
-            _tray = null;
+            _logger.LogWarning(e, "Could not let menus follow the dark theme");
         }
+
+        SyncTray();
+        services.GetRequiredService<ISettingsStore>().Changed += (_, _) => dispatcher.BeginInvoke(SyncTray);
+        services.GetRequiredService<RunCoordinator>().Changed += () => dispatcher.BeginInvoke(UpdateTray);
 
         services.GetRequiredService<BackgroundRuns>().Start();
         services.GetRequiredService<UpdateChecker>().Start();
@@ -72,23 +75,26 @@ internal sealed class AppShell(Application app, Dispatcher dispatcher, string tr
         if (_services is null || _exiting)
             return;
         if (_window is null)
-        {
-            _logger?.LogInformation("Opening the main window");
-            var window = new MainWindow(_services);
-            window.IsVisibleChanged += (_, _) => TrackVisibility(window);
-            window.StateChanged += (_, _) => TrackVisibility(window);
-            window.Closing += (_, e) => OnWindowClosing(e);
-            window.Closed += (_, _) => OnWindowClosed(window);
-            _window = window;
-            window.Show();
-        }
+            OpenWindow(minimized: false);
         else
         {
+            // Asked for while it is still opening minimized: it should not minimize after all.
+            _window.StartMinimized = false;
             if (_window.WindowState == WindowState.Minimized)
                 _window.WindowState = WindowState.Normal;
             _window.Show();
             _window.Activate();
         }
+    }
+
+    /// <summary>
+    /// Opens the window minimized, unless it is open already: a start with Windows without the tray icon must leave
+    /// the program reachable. Call on the interface thread.
+    /// </summary>
+    public void ShowWindowMinimized()
+    {
+        if (_services is not null && !_exiting && _window is null)
+            OpenWindow(minimized: true);
     }
 
     /// <inheritdoc />
@@ -106,7 +112,16 @@ internal sealed class AppShell(Application app, Dispatcher dispatcher, string tr
         dispatcher.BeginInvoke(() =>
         {
             if (_tray is null)
+            {
+                if (_window is { IsActive: false } window)
+                {
+                    _logger?.LogInformation("No tray icon; flashing the taskbar button instead of the notification \"{Title}\"", title);
+                    WindowFlash.Flash(window);
+                }
+
                 return;
+            }
+
             try
             {
                 _tray.Notify(title, message, kind, onClick is null ? null : () =>
@@ -165,18 +180,18 @@ internal sealed class AppShell(Application app, Dispatcher dispatcher, string tr
     private void TrackVisibility(Window window) =>
         _windowVisible = window.IsVisible && window.WindowState != WindowState.Minimized;
 
-    /// <summary>With "close to tray" off, closing the window quits the program; a running collection asks first.</summary>
+    /// <summary>Without the tray icon closing the window quits the program; a running collection asks first.</summary>
     private void OnWindowClosing(System.ComponentModel.CancelEventArgs e)
     {
-        if (_exiting || _services is null || _tray is null)
+        if (_exiting || _services is null)
             return;
-        if (_services.GetRequiredService<ISettingsStore>().Get().General.CloseToTray)
+        if (_tray is not null && _services.GetRequiredService<ISettingsStore>().Get().General.CloseToTray)
             return;
 
         // Quitting closes the window itself, and a window cannot be closed again while it is closing. If the user
         // keeps a running collection, the window stays open.
         e.Cancel = true;
-        _logger?.LogInformation("Main window closed with closing to the tray turned off; quitting");
+        _logger?.LogInformation("Main window closed without the tray icon; quitting");
         dispatcher.BeginInvoke(() => _ = ExitAsync());
     }
 
@@ -238,6 +253,49 @@ internal sealed class AppShell(Application app, Dispatcher dispatcher, string tr
             _logger?.LogError(e, "Could not open the latest issue");
             ShowWindow();
         }
+    }
+
+    private void OpenWindow(bool minimized)
+    {
+        _logger?.LogInformation(minimized ? "Opening the main window minimized" : "Opening the main window");
+        var window = new MainWindow(_services!) { StartMinimized = minimized, ShowActivated = !minimized };
+
+        window.IsVisibleChanged += (_, _) => TrackVisibility(window);
+        window.StateChanged += (_, _) => TrackVisibility(window);
+        window.Closing += (_, e) => OnWindowClosing(e);
+        window.Closed += (_, _) => OnWindowClosed(window);
+        _window = window;
+        window.Show();
+    }
+
+    /// <summary>Creates or removes the tray icon to follow "stay in the tray"; a failed icon is not retried.</summary>
+    private void SyncTray()
+    {
+        if (_services is null || _exiting)
+            return;
+        var wanted = _services.GetRequiredService<ISettingsStore>().Get().General.CloseToTray;
+        if (wanted && _tray is null && !_trayFailed)
+        {
+            try
+            {
+                _tray = new AppTrayIcon(trayIdentity, () => ShowWindow(), CollectNow, ShowLatestIssue, () => _ = ExitAsync());
+                _logger?.LogInformation("Tray icon created");
+            }
+            catch (Exception e)
+            {
+                // Without the icon the program could not be reached after closing the window, so closing it will exit.
+                _logger?.LogError(e, "Could not create the tray icon");
+                _trayFailed = true;
+            }
+        }
+        else if (!wanted && _tray is not null)
+        {
+            _tray.Dispose();
+            _tray = null;
+            _logger?.LogInformation("Tray icon removed: staying in the tray is off");
+        }
+
+        UpdateTray();
     }
 
     private void UpdateTray()

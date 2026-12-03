@@ -108,10 +108,11 @@ internal sealed class WTelegramGateway : ITelegramGateway
         }
     }
 
-    public async Task<IReadOnlyList<TgMessage>> GetHistoryAsync(TgChannel channel, int offsetId, int minId, int limit, CancellationToken ct)
+    public async Task<IReadOnlyList<TgMessage>> GetHistoryAsync(
+        TgChannel channel, int offsetId, DateTimeOffset? offsetDate, int minId, int limit, CancellationToken ct)
     {
         var result = await Call(_client.Messages_GetHistory(new InputPeerChannel(channel.Id, channel.AccessHash),
-            offset_id: offsetId, limit: limit, min_id: minId), ct);
+            offset_id: offsetId, offset_date: offsetDate?.UtcDateTime ?? default, limit: limit, min_id: minId), ct);
         return result.Messages.Select(Map).OfType<TgMessage>().ToList();
     }
 

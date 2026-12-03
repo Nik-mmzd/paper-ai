@@ -237,6 +237,9 @@ input[type="checkbox"], input[type="radio"] { width: 16px; height: 16px; margin:
 .field-required { margin-left: 2px; color: var(--danger); }
 .field-help { margin-top: 4px; color: var(--muted); font-size: 13px; }
 .field-error { margin-top: 4px; color: var(--danger); font-size: 13px; }
+.field-actions { margin-top: 6px; font-size: 13px; }
+.collect-hints { margin: -4px 0 12px; }
+.collect-hints .field-help { margin: 0 0 4px; }
 .has-error input, .has-error select, .has-error textarea { border-color: var(--danger); }
 
 .check, .radio { display: inline-flex; align-items: flex-start; gap: 8px; cursor: pointer; }

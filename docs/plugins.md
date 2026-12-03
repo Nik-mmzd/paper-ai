@@ -110,8 +110,13 @@ public async Task<AuthStep> ContinueAuthAsync(string? input, CancellationToken c
 - `SourceSettings`: fields of one source, for example a feed address.
 - `SearchSourcesAsync(query)`: candidates for the "Find" box; return nothing if the plugin cannot search.
 - `FetchAsync(source, request)`: items newer than `request.Cursor` and not older than `request.NotBefore`, at most
-  `request.MaxItems`, plus a new cursor (any string; `null` keeps the old one). Returning items Paper AI already has
-  is harmless.
+  `request.MaxItems` (the freshest ones), plus a new cursor (any string; `null` keeps the old one). Returning items
+  Paper AI already has is harmless.
+- `request.NotAfter` is set when the user collects the news of a period in the past: items published later are not
+  needed. A source that can read its history from a given moment should start there, so that the freshest items of the
+  period, not of today, fill `MaxItems`. The cursor is `null` then, and the returned one is not kept. A collection by
+  day may ask for a large `MaxItems` (10 000): everything of the period, within the plugin's own limits. Plugins that
+  ignore `NotAfter` still work, the core drops later items, but a period far in the past may then come out empty.
 - `NewsItem`: `ExternalId` must be stable; `Links` lists every address in the post, hidden links and buttons included
   (ad filters look at them); set `NeedsFullText` when the text is only a preview and the core should download the
   article at `Url`.
@@ -161,7 +166,7 @@ public sealed class JsonNewsSource : ISourcePlugin
         var endpoint = source.Settings.Get("endpoint") ?? throw new InvalidOperationException("No API address.");
         var items = await _host.HttpClient.GetFromJsonAsync<List<ApiItem>>(endpoint, ct) ?? [];
         var fresh = items
-            .Where(i => i.Published >= request.NotBefore)
+            .Where(i => i.Published >= request.NotBefore && (request.NotAfter is not { } end || i.Published <= end))
             .OrderByDescending(i => i.Published)
             .Take(request.MaxItems)
             .Select(i => new NewsItem(i.Id, i.Published, i.Url, i.Title, i.Lead, [i.Url],

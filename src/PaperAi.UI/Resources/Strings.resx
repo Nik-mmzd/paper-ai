@@ -15,8 +15,29 @@
   <data name="Collect_AlreadyRunning" xml:space="preserve">
     <value>News is already being collected. Please wait until it finishes.</value>
   </data>
+  <data name="Collect_EvenByDay" xml:space="preserve">
+    <value>Evenly by day</value>
+  </data>
+  <data name="Collect_EvenByDayHelp" xml:space="preserve">
+    <value>Every day of the period gets its share of the limits: the model reads the freshest posts of the day, and the issue takes the most important news of the day.</value>
+  </data>
   <data name="Collect_From" xml:space="preserve">
     <value>From</value>
+  </data>
+  <data name="Collect_IssueLimits" xml:space="preserve">
+    <value>Issue limits with the multiplier: {0} from one source, {1} in all.</value>
+  </data>
+  <data name="Collect_MostImportant" xml:space="preserve">
+    <value>Most important of the period</value>
+  </data>
+  <data name="Collect_MostImportantHelp" xml:space="preserve">
+    <value>The model reads the freshest posts of the period as far as the read limit goes, and the issue takes the most important news of the whole period. If the first days are left out, raise the multiplier.</value>
+  </data>
+  <data name="Collect_Multiplier" xml:space="preserve">
+    <value>Limit multiplier</value>
+  </data>
+  <data name="Collect_NoLimit" xml:space="preserve">
+    <value>no limit</value>
   </data>
   <data name="Collect_NoModel" xml:space="preserve">
     <value>The model is not set up yet.</value>
@@ -38,6 +59,15 @@
   </data>
   <data name="Collect_PeriodMissing" xml:space="preserve">
     <value>Fill in the start and the end of the period.</value>
+  </data>
+  <data name="Collect_ReadLimits" xml:space="preserve">
+    <value>Read limits with the multiplier: {0} from one source, {1} per collection.</value>
+  </data>
+  <data name="Collect_RssHint" xml:space="preserve">
+    <value>RSS feeds give only their latest entries. Older posts come from the database if they were collected before and are still kept (Settings → “Keep posts, days”: {0}).</value>
+  </data>
+  <data name="Collect_Selection" xml:space="preserve">
+    <value>Selection</value>
   </data>
   <data name="Collect_SinceLast" xml:space="preserve">
     <value>What is new since the last collection</value>
@@ -75,6 +105,9 @@
   <data name="Common_Loading" xml:space="preserve">
     <value>Loading…</value>
   </data>
+  <data name="Common_Quoted" xml:space="preserve">
+    <value>“{0}”</value>
+  </data>
   <data name="Common_Save" xml:space="preserve">
     <value>Save</value>
   </data>
@@ -86,6 +119,12 @@
   </data>
   <data name="Common_Unsaved" xml:space="preserve">
     <value>You have unsaved changes.</value>
+  </data>
+  <data name="Common_UseDefaultsFor" xml:space="preserve">
+    <value>Use the defaults for the issue language ({0})</value>
+  </data>
+  <data name="Common_UseEnglishDefaults" xml:space="preserve">
+    <value>Use the defaults (in English)</value>
   </data>
   <data name="Error_Page" xml:space="preserve">
     <value>This screen ran into a problem. Your data is safe.</value>
@@ -252,11 +291,17 @@
   <data name="ModelPage_IssueLanguageHelp" xml:space="preserve">
     <value>The issue is written in this language, whatever the language of the sources. Pick one or type any language: a code (uk) or a name. Headings of the printed issue are built in for English, Russian and Ukrainian; other languages get English headings.</value>
   </data>
+  <data name="ModelPage_LanguageNotDefault" xml:space="preserve">
+    <value>These fields are not the defaults of the new issue language: {0}.</value>
+  </data>
   <data name="ModelPage_LimitsHelp" xml:space="preserve">
     <value>They keep the work fast and the cost low. The defaults suit most people.</value>
   </data>
   <data name="ModelPage_LimitsTitle" xml:space="preserve">
     <value>Limits</value>
+  </data>
+  <data name="ModelPage_ReplaceWithDefaults" xml:space="preserve">
+    <value>Replace with the defaults</value>
   </data>
   <data name="ModelPage_Rubrics" xml:space="preserve">
     <value>Sections</value>
@@ -527,6 +572,12 @@
   </data>
   <data name="Run_SucceededPartly" xml:space="preserve">
     <value>Issue No. {0} is ready, but some news could not be processed. They will go into the next issue.</value>
+  </data>
+  <data name="SchedulePage_AutostartHelpNoTray" xml:space="preserve">
+    <value>When started this way, the window opens minimized: the tray icon is turned off.</value>
+  </data>
+  <data name="SchedulePage_IntroWindow" xml:space="preserve">
+    <value>Paper AI can collect issues by itself at set times, save them and print them. The schedule works while Paper AI is running.</value>
   </data>
   <data name="SettingsPage_FileName" xml:space="preserve">
     <value>File name</value>
@@ -1030,7 +1081,7 @@
     <value>Open plugin folder</value>
   </data>
   <data name="PluginsPage_RestartHint" xml:space="preserve">
-    <value>Put each plugin into its own folder here, then restart Paper AI: choose “Exit” in the tray icon’s menu and start it again.</value>
+    <value>Put each plugin into its own folder here, then restart Paper AI: choose “Exit” in the tray icon’s menu (or close the window if there is no icon) and start it again.</value>
   </data>
   <data name="PluginsPage_LoadFailed" xml:space="preserve">
     <value>Could not load plugins.</value>
@@ -1279,7 +1330,7 @@
     <value>A closed window does not stop Paper AI: the icon stays in the tray and the schedule keeps working. To quit, choose “Exit” in the icon’s menu.</value>
   </data>
   <data name="SchedulePage_CloseToTrayOff" xml:space="preserve">
-    <value>Closing the window quits Paper AI. Scheduled collections do not run until you start it again.</value>
+    <value>There is no tray icon, and closing the window quits Paper AI. Scheduled collections do not run until you start it again. When a scheduled collection ends while the window is in the background, its taskbar button flashes.</value>
   </data>
   <data name="Limit_IssuePerSource" xml:space="preserve">
     <value>Into the issue from one source</value>
@@ -1336,7 +1387,7 @@
     <value>Download</value>
   </data>
   <data name="SettingsPage_UpdateHowTo" xml:space="preserve">
-    <value>To update, quit Paper AI (“Exit” in the tray icon’s menu), unpack the new archive over the old folder and start it again. Settings, sources and issues stay.</value>
+    <value>To update, quit Paper AI (“Exit” in the tray icon’s menu, or close the window if there is no icon), unpack the new archive over the old folder and start it again. Settings, sources and issues stay.</value>
   </data>
   <data name="Sources_FullTextBlocked" xml:space="preserve">
     <value>The site lets only browsers in, so its articles are not downloaded; the model reads the text from the feed.</value>

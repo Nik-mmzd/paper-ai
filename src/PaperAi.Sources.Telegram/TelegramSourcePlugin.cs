@@ -190,17 +190,27 @@ public sealed class TelegramSourcePlugin : ISourcePlugin, IAsyncDisposable
             var channel = await ResolveChannelAsync(gateway, source.Settings.Get(ChannelKey), ct);
             var last = TelegramCursor.Read(request.Cursor, channel.Id);
 
-            // Newest first, page by page, until the cursor, the start of the window or the limit.
+            // Newest first, page by page, until the cursor, the start of the window or the limit. A period in the past
+            // starts at its end (Telegram dates have whole seconds; the offset date itself is excluded).
+            var notAfter = request.NotAfter;
             var window = new List<TgMessage>();
             var offsetId = 0;
-            for (var page = 0; page < MaxPages; page++)
+            var complete = false;
+            for (var page = 0; page < MaxPages && !complete; page++)
             {
-                var messages = await CallAsync(() => gateway.GetHistoryAsync(channel, offsetId, last, PageSize, ct), ct);
-                window.AddRange(messages.Where(m => m.Id > last && m.Date >= request.NotBefore));
-                if (messages.Count < PageSize || messages.Min(m => m.Date) < request.NotBefore
-                    || Posts.Build(channel, window).Count >= request.MaxItems)
-                    break;
-                offsetId = messages.Min(m => m.Id);
+                var offsetDate = offsetId == 0 ? notAfter?.AddSeconds(1) : null;
+                var messages = await CallAsync(() => gateway.GetHistoryAsync(channel, offsetId, offsetDate, last, PageSize, ct), ct);
+                window.AddRange(messages.Where(m => m.Id > last && m.Date >= request.NotBefore && (notAfter is null || m.Date <= notAfter)));
+                complete = messages.Count < PageSize || messages.Min(m => m.Date) < request.NotBefore
+                    || Posts.Build(channel, window).Count >= request.MaxItems;
+                if (!complete)
+                    offsetId = messages.Min(m => m.Id);
+            }
+
+            if (!complete)
+            {
+                Host.Logger.Log(PluginLogLevel.Warning,
+                    $"Channel {channel.Id}: stopped after {MaxPages * PageSize} messages before reaching the start of the window; older posts are left out");
             }
 
             var items = Posts.Build(channel, window).OrderByDescending(i => i.PublishedAt).Take(Math.Max(1, request.MaxItems)).ToList();

@@ -20,6 +20,31 @@ public sealed record RunOptions(RunTrigger Trigger, RunMode Mode = RunMode.Since
 
     /// <summary>Send the issue to the configured outputs (PDF, Markdown). Developer tools render it themselves.</summary>
     public bool WriteOutputs { get; init; } = true;
+
+    /// <summary>Period mode: how the limits share out the period.</summary>
+    public PeriodSelection Selection { get; init; } = PeriodSelection.EvenByDay;
+
+    /// <summary>
+    /// Period mode: multiplies the read and issue limits of the settings (0, "no limit", stays 0); <c>null</c> takes
+    /// <see cref="PeriodDays.DefaultMultiplier"/>.
+    /// </summary>
+    public double? LimitMultiplier { get; init; }
+}
+
+/// <summary>How the limits share out a period.</summary>
+public enum PeriodSelection
+{
+    /// <summary>
+    /// Every day of the period gets its share of each limit: the freshest posts of the day are read, the most
+    /// important ones of the day go into the issue.
+    /// </summary>
+    EvenByDay,
+
+    /// <summary>
+    /// One ranking for the whole period: the freshest posts are read (the read limit only caps the spending), the most
+    /// important ones go into the issue.
+    /// </summary>
+    MostImportant,
 }
 
 /// <summary>Steps of a run, for progress display.</summary>

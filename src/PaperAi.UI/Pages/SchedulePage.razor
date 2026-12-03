@@ -11,7 +11,7 @@
   <header class="page-header">
     <h1>@L["SchedulePage_Title"]</h1>
   </header>
-  <p class="page-intro">@(_hasWindow ? L["SchedulePage_Intro"] : L["SchedulePage_IntroNoTray"])</p>
+  <p class="page-intro">@(!_hasWindow ? L["SchedulePage_IntroNoTray"] : _closeToTray ? L["SchedulePage_Intro"] : L["SchedulePage_IntroWindow"])</p>
 
   @if (_loadError is not null)
   {
@@ -99,7 +99,7 @@
               <input type="checkbox" @bind="_autostartOn" @bind:after="MarkChanged" disabled="@_saving" />
               <span>@L["SchedulePage_Autostart"]</span>
             </label>
-            <div class="field-help check-help">@L["SchedulePage_AutostartHelp"]</div>
+            <div class="field-help check-help">@(_closeToTray ? L["SchedulePage_AutostartHelp"] : L["SchedulePage_AutostartHelpNoTray"])</div>
           </div>
         }
         @if (_hasWindow)

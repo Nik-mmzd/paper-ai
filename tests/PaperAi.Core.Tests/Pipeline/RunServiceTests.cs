@@ -131,6 +131,38 @@ public class RunServiceTests
     }
 
     [Fact]
+    public async Task A_period_in_the_past_tells_the_sources_its_end_and_leaves_later_posts_out()
+    {
+        using var h = new PipelineHarness();
+        await h.AddSourceAsync("https://a.example/rss", "A",
+            Make.News("old", Now.AddDays(-5), "Старая [imp=3]", title: "Старая"),
+            Make.News("in", Now.AddDays(-3), "В периоде [imp=3]", title: "В периоде"),
+            Make.News("new", Now.AddHours(-1), "Сегодняшняя [imp=3]", title: "Сегодняшняя"));
+
+        var outcome = await h.RunAsync(new RunOptions(RunTrigger.Cli, RunMode.Period, Now.AddDays(-4), Now.AddDays(-2)));
+
+        var request = Assert.Single(h.Plugin.Requests);
+        Assert.Equal(Now.AddDays(-2), request.NotAfter);
+        Assert.Null(request.Cursor);
+        Assert.Equal(RunLimits.PeriodFetchLimit, request.MaxItems);
+        Assert.Equal(1, outcome.Counters.Candidates);
+        Assert.Equal("В периоде", outcome.Issue!.Lead!.Title);
+    }
+
+    [Fact]
+    public async Task A_run_since_the_last_one_has_no_end_and_asks_for_the_read_limit()
+    {
+        using var h = new PipelineHarness();
+        await h.AddSourceAsync("https://a.example/rss", "A", Make.News("a1", Now.AddHours(-1), "Новость", title: "Новость"));
+
+        await h.RunAsync();
+
+        var request = Assert.Single(h.Plugin.Requests);
+        Assert.Null(request.NotAfter);
+        Assert.Equal(h.Settings.Get().Collection.MaxItemsPerSource, request.MaxItems);
+    }
+
+    [Fact]
     public async Task Recent_headlines_are_passed_to_composition()
     {
         using var h = new PipelineHarness();

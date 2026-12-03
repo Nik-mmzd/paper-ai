@@ -53,11 +53,39 @@
            value, so only its default format with seconds round-trips. Nullable, so that a half-erased date stays empty
            instead of turning into 01.01.0001. *@
         <Field Label="@L["Collect_From"]" For="collect-from">
-          <input id="collect-from" type="datetime-local" @bind="_from" />
+          <input id="collect-from" type="datetime-local" @bind="_from" @bind:after="OnPeriodChanged" />
         </Field>
         <Field Label="@L["Collect_To"]" For="collect-to">
-          <input id="collect-to" type="datetime-local" @bind="_to" />
+          <input id="collect-to" type="datetime-local" @bind="_to" @bind:after="OnPeriodChanged" />
         </Field>
+        <Field Label="@L["Collect_Multiplier"]" For="collect-multiplier">
+          <input id="collect-multiplier" type="number" class="input-short" min="1" max="100" step="0.5"
+                 @bind:get="_multiplier" @bind:set="SetMultiplier" />
+        </Field>
+      </div>
+      <div class="collect-options" role="radiogroup" aria-label="@L["Collect_Selection"]">
+        <label class="radio">
+          <input type="radio" name="collect-selection" checked="@(_selection == PeriodSelection.EvenByDay)"
+                 @onchange="() => _selection = PeriodSelection.EvenByDay" />
+          <span>@L["Collect_EvenByDay"]</span>
+        </label>
+        <label class="radio">
+          <input type="radio" name="collect-selection" checked="@(_selection == PeriodSelection.MostImportant)"
+                 @onchange="() => _selection = PeriodSelection.MostImportant" />
+          <span>@L["Collect_MostImportant"]</span>
+        </label>
+      </div>
+      <div class="collect-hints">
+        <p class="field-help">@(_selection == PeriodSelection.EvenByDay ? L["Collect_EvenByDayHelp"] : L["Collect_MostImportantHelp"])</p>
+        @if (PeriodLimits() is { } limits)
+        {
+          <p class="field-help">@L["Collect_ReadLimits", limits.ReadPerSource, limits.ReadPerRun]</p>
+          @if (limits.IssuePerSource > 0 || limits.IssueNews > 0)
+          {
+            <p class="field-help">@L["Collect_IssueLimits", LimitText(limits.IssuePerSource), LimitText(limits.IssueNews)]</p>
+          }
+        }
+        <p class="field-help">@L["Collect_RssHint", SettingsStore.Get().General.CacheTtlDays]</p>
       </div>
     }
     <div class="collect-actions">
@@ -112,6 +140,9 @@
     private RunMode _mode = RunMode.SinceLastRun;
     private DateTime? _from;
     private DateTime? _to;
+    private PeriodSelection _selection = PeriodSelection.EvenByDay;
+    private double _multiplier = 1;
+    private bool _multiplierEdited;
     private bool _starting;
     private bool _wasRunning;
     private Problem _problem;
@@ -138,6 +169,33 @@
         _mode = mode;
         _message = null;
     }
+
+    /// <summary>The multiplier follows the length of the period until the user sets it.</summary>
+    private void OnPeriodChanged()
+    {
+        if (!_multiplierEdited && _from is { } from && _to is { } to && from < to)
+            _multiplier = PeriodDays.DefaultMultiplier(ToOffset(from), ToOffset(to));
+    }
+
+    private void SetMultiplier(double value)
+    {
+        _multiplier = double.IsFinite(value) ? Math.Clamp(Math.Round(value, 1), 1, 100) : 1;
+        _multiplierEdited = true;
+    }
+
+    /// <summary>The limits a period run would use, for the hint under the fields; <c>null</c> without a valid period.</summary>
+    private RunLimits? PeriodLimits()
+    {
+        if (_from is not { } from || _to is not { } to || from >= to)
+            return null;
+        var start = ToOffset(from);
+        var end = ToOffset(to);
+        var options = new RunOptions(RunTrigger.Manual, RunMode.Period, start, end) { Selection = _selection, LimitMultiplier = _multiplier };
+        return RunLimits.For(options, SettingsStore.Get().Collection, start, end);
+    }
+
+    private string LimitText(int limit) =>
+        limit > 0 ? limit.ToString(System.Globalization.CultureInfo.CurrentCulture) : L["Collect_NoLimit"];
 
     private void ClearProblem()
     {
@@ -182,7 +240,11 @@
                     return;
                 }
 
-                options = new RunOptions(RunTrigger.Manual, RunMode.Period, from, to);
+                options = new RunOptions(RunTrigger.Manual, RunMode.Period, from, to)
+                {
+                    Selection = _selection,
+                    LimitMultiplier = _multiplier,
+                };
             }
 
             Runs.ClearOutcome();

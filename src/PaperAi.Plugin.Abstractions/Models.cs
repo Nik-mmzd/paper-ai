@@ -33,9 +33,21 @@ public sealed record SourceCandidate(string Title, string? Description, Settings
 /// <summary>What to fetch.</summary>
 /// <param name="Cursor">Opaque value from the previous <see cref="FetchResult.NewCursor"/>; <c>null</c> on the first fetch.</param>
 /// <param name="NotBefore">Items published earlier are not needed.</param>
-/// <param name="MaxItems">Upper bound on returned items; the freshest ones are preferred.</param>
+/// <param name="MaxItems">
+/// Upper bound on returned items; the freshest ones are preferred. A collection for a period may ask for a large
+/// number (10 000) to get everything of the period, within the plugin's own limits.
+/// </param>
 /// <param name="MaxThreadDepth">How many ancestors of a reply may be pulled in as context; 0 disables threads.</param>
-public sealed record FetchRequest(string? Cursor, DateTimeOffset NotBefore, int MaxItems, int MaxThreadDepth);
+public sealed record FetchRequest(string? Cursor, DateTimeOffset NotBefore, int MaxItems, int MaxThreadDepth)
+{
+    /// <summary>
+    /// Items published later are not needed: set when the user collects news of a period in the past, <c>null</c>
+    /// otherwise. A source that can read its history from a given moment should start there, so that the freshest
+    /// items of the period, not of today, fill <see cref="MaxItems"/>. The cursor is <c>null</c> in that case, and
+    /// the core does not keep the returned one. Plugins that ignore it still work: the core drops later items.
+    /// </summary>
+    public DateTimeOffset? NotAfter { get; init; }
+}
 
 /// <summary>Fetched items and the cursor to pass next time.</summary>
 /// <param name="Items">Fetched items in any order.</param>

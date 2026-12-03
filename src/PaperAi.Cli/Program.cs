@@ -30,7 +30,7 @@ internal static class Program
           model show
           model set [--provider ID] [--base-url URL] [--model ID] [--language ru|en]
           models [--filter TEXT]                list models of the cheap profile's provider
-          run [--period FROM TO] [--max-items N] [--parallel N]
+          run [--period FROM TO [--selection even|important] [--multiplier X]] [--max-items N] [--parallel N]
                                                 one pass; renders the issue into <data>/out
           render <issue-id>                     re-render an issue with every template (no model calls)
           issues | runs                         recent issues / run log
@@ -220,6 +220,8 @@ internal static class Program
             MaxItemsPerRun = a.IntOption("--max-items"),
             MaxParallelRequests = a.IntOption("--parallel"),
             WriteOutputs = false,
+            Selection = a.Option("--selection") is "important" ? PeriodSelection.MostImportant : PeriodSelection.EvenByDay,
+            LimitMultiplier = a.Option("--multiplier") is { } m ? double.Parse(m, CultureInfo.InvariantCulture) : null,
         };
 
         var progress = new Progress<RunProgress>(p =>

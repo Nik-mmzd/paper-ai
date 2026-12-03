@@ -15,8 +15,29 @@
   <data name="Collect_AlreadyRunning" xml:space="preserve">
     <value>Сбор уже идёт. Дождитесь его окончания.</value>
   </data>
+  <data name="Collect_EvenByDay" xml:space="preserve">
+    <value>Равномерно по дням</value>
+  </data>
+  <data name="Collect_EvenByDayHelp" xml:space="preserve">
+    <value>Каждому дню периода — своя доля лимитов: модель читает самые свежие посты дня, а в выпуск идут самые важные новости дня.</value>
+  </data>
   <data name="Collect_From" xml:space="preserve">
     <value>С</value>
+  </data>
+  <data name="Collect_IssueLimits" xml:space="preserve">
+    <value>Лимиты выпуска с множителем: {0} из одного источника, {1} всего.</value>
+  </data>
+  <data name="Collect_MostImportant" xml:space="preserve">
+    <value>Самые важные за период</value>
+  </data>
+  <data name="Collect_MostImportantHelp" xml:space="preserve">
+    <value>Модель читает самые свежие посты периода, пока хватает лимита чтения, а в выпуск идут самые важные новости всего периода. Если первые дни не попадают в выпуск, увеличьте множитель.</value>
+  </data>
+  <data name="Collect_Multiplier" xml:space="preserve">
+    <value>Множитель лимитов</value>
+  </data>
+  <data name="Collect_NoLimit" xml:space="preserve">
+    <value>без ограничения</value>
   </data>
   <data name="Collect_NoModel" xml:space="preserve">
     <value>Модель ещё не настроена.</value>
@@ -38,6 +59,15 @@
   </data>
   <data name="Collect_PeriodMissing" xml:space="preserve">
     <value>Укажите начало и конец периода полностью.</value>
+  </data>
+  <data name="Collect_ReadLimits" xml:space="preserve">
+    <value>Лимиты чтения с множителем: {0} из одного источника, {1} за сбор.</value>
+  </data>
+  <data name="Collect_RssHint" xml:space="preserve">
+    <value>Ленты RSS отдают только последние записи. Более старые посты берутся из базы, если они были собраны раньше и ещё хранятся (Настройки → «Хранить посты, дней»: {0}).</value>
+  </data>
+  <data name="Collect_Selection" xml:space="preserve">
+    <value>Отбор</value>
   </data>
   <data name="Collect_SinceLast" xml:space="preserve">
     <value>Новое с прошлого сбора</value>
@@ -75,6 +105,9 @@
   <data name="Common_Loading" xml:space="preserve">
     <value>Загрузка…</value>
   </data>
+  <data name="Common_Quoted" xml:space="preserve">
+    <value>«{0}»</value>
+  </data>
   <data name="Common_Save" xml:space="preserve">
     <value>Сохранить</value>
   </data>
@@ -86,6 +119,12 @@
   </data>
   <data name="Common_Unsaved" xml:space="preserve">
     <value>Есть несохранённые изменения.</value>
+  </data>
+  <data name="Common_UseDefaultsFor" xml:space="preserve">
+    <value>Взять стандартные для языка выпуска ({0})</value>
+  </data>
+  <data name="Common_UseEnglishDefaults" xml:space="preserve">
+    <value>Взять стандартные (на английском)</value>
   </data>
   <data name="Error_Page" xml:space="preserve">
     <value>На этом экране произошла ошибка. Ваши данные в порядке.</value>
@@ -252,11 +291,17 @@
   <data name="ModelPage_IssueLanguageHelp" xml:space="preserve">
     <value>Выпуск пишется на этом языке, на каком бы языке ни были источники. Выберите из списка или введите любой язык: код (uk) или название. Служебные подписи выпуска есть для русского, украинского и английского, для остальных языков — английские.</value>
   </data>
+  <data name="ModelPage_LanguageNotDefault" xml:space="preserve">
+    <value>Эти поля заполнены не стандартными значениями для нового языка выпуска: {0}.</value>
+  </data>
   <data name="ModelPage_LimitsHelp" xml:space="preserve">
     <value>Помогают работать быстрее и тратить меньше. Значения по умолчанию подходят большинству.</value>
   </data>
   <data name="ModelPage_LimitsTitle" xml:space="preserve">
     <value>Ограничения</value>
+  </data>
+  <data name="ModelPage_ReplaceWithDefaults" xml:space="preserve">
+    <value>Заменить стандартными</value>
   </data>
   <data name="ModelPage_Rubrics" xml:space="preserve">
     <value>Рубрики</value>
@@ -527,6 +572,12 @@
   </data>
   <data name="Run_SucceededPartly" xml:space="preserve">
     <value>Выпуск № {0} готов, но часть новостей обработать не удалось. Они войдут в следующий выпуск.</value>
+  </data>
+  <data name="SchedulePage_AutostartHelpNoTray" xml:space="preserve">
+    <value>При таком запуске окно открывается свёрнутым: значок в трее выключен.</value>
+  </data>
+  <data name="SchedulePage_IntroWindow" xml:space="preserve">
+    <value>Paper AI может сам собирать выпуски в заданное время, сохранять и печатать их. Расписание работает, пока Paper AI запущен.</value>
   </data>
   <data name="SettingsPage_FileName" xml:space="preserve">
     <value>Имя файла</value>
@@ -1030,7 +1081,7 @@
     <value>Открыть папку плагинов</value>
   </data>
   <data name="PluginsPage_RestartHint" xml:space="preserve">
-    <value>Положите каждый плагин в отдельную папку внутри этой, затем перезапустите Paper AI: выберите «Выход» в меню значка в трее и запустите программу снова.</value>
+    <value>Положите каждый плагин в отдельную папку внутри этой, затем перезапустите Paper AI: выберите «Выход» в меню значка в трее (если значка нет — закройте окно) и запустите программу снова.</value>
   </data>
   <data name="PluginsPage_LoadFailed" xml:space="preserve">
     <value>Не удалось загрузить плагины.</value>
@@ -1279,7 +1330,7 @@
     <value>Закрытое окно не останавливает Paper AI: значок остаётся в трее, расписание работает. Чтобы выйти, выберите «Выход» в меню значка.</value>
   </data>
   <data name="SchedulePage_CloseToTrayOff" xml:space="preserve">
-    <value>Закрытие окна завершает Paper AI. Пока программа не запущена снова, сбор по расписанию не идёт.</value>
+    <value>Значка в трее нет, а закрытие окна завершает Paper AI. Пока программа не запущена снова, сбор по расписанию не идёт. Когда сбор по расписанию заканчивается, а окно в фоне, мигает его кнопка на панели задач.</value>
   </data>
   <data name="Limit_IssuePerSource" xml:space="preserve">
     <value>В выпуск из одного источника</value>
@@ -1336,7 +1387,7 @@
     <value>Скачать</value>
   </data>
   <data name="SettingsPage_UpdateHowTo" xml:space="preserve">
-    <value>Чтобы обновиться, закройте Paper AI («Выход» в меню значка в трее), распакуйте новый архив поверх старой папки и запустите снова. Настройки, источники и выпуски сохранятся.</value>
+    <value>Чтобы обновиться, закройте Paper AI («Выход» в меню значка в трее, а если значка нет — закройте окно), распакуйте новый архив поверх старой папки и запустите снова. Настройки, источники и выпуски сохранятся.</value>
   </data>
   <data name="Sources_FullTextBlocked" xml:space="preserve">
     <value>Сайт пускает только браузеры, поэтому статьи не скачиваются; модель читает текст из ленты.</value>

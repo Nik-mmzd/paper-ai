@@ -69,6 +69,16 @@
         </div>
         <Field Label="@L["SettingsPage_PublicationNames"]" For="publication-names" Help="@L["SettingsPage_PublicationNamesHelp"]">
           <textarea id="publication-names" rows="5" disabled="@_saving" @bind="_publicationNames" @bind:event="oninput" @bind:after="OnNamesChanged"></textarea>
+          @if (!TextLines.SameLines(_publicationNames, DefaultContent.PublicationNames(_issueLanguage)))
+          {
+            <div class="field-actions">
+              <button type="button" class="link-button" disabled="@_saving" @onclick="UseDefaultNames">
+                @(DefaultContent.HasOwnDefaults(_issueLanguage)
+                    ? L["Common_UseDefaultsFor", IssueLanguages.DisplayName(_issueLanguage)]
+                    : L["Common_UseEnglishDefaults"])
+              </button>
+            </div>
+          }
         </Field>
         <div class="field" role="radiogroup" aria-label="@L["SettingsPage_NameMode"]">
           <label class="radio">
@@ -184,6 +194,7 @@
     private string _paperSize = "A4";
     private int _fontScale = 100;
     private string _publicationNames = "";
+    private string _issueLanguage = "en";
     private bool _fixedName;
     private string _fixedPublication = "";
     private int _cacheDays = 30;
@@ -230,6 +241,7 @@
         _paperSize = s.Issue.PaperSize;
         _fontScale = s.Issue.FontScalePercent;
         _publicationNames = TextLines.Join(s.Issue.PublicationNames);
+        _issueLanguage = s.Model.IssueLanguage;
         _fixedName = s.Issue.PublicationNameMode == PublicationNameMode.Fixed;
         _fixedPublication = s.Issue.FixedPublicationName;
         _cacheDays = s.General.CacheTtlDays;
@@ -321,6 +333,12 @@
     {
         EnsureFixedName(force: false);
         MarkChanged();
+    }
+
+    private void UseDefaultNames()
+    {
+        _publicationNames = TextLines.Join(DefaultContent.PublicationNames(_issueLanguage));
+        OnNamesChanged();
     }
 
     private void SetNameMode(bool fixedName)

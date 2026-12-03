@@ -61,11 +61,33 @@
             }
           </div>
         </Field>
+        @if (_languageNotice != LanguageParts.None)
+        {
+          <Notice Kind="NoticeKind.Info" OnClose="() => _languageNotice = LanguageParts.None">
+            <div class="notice-text">
+              @L["ModelPage_LanguageNotDefault", PartNames(_languageNotice)]
+              <button type="button" class="link-button" disabled="@_saving" @onclick="ReplaceNoticedParts">@L["ModelPage_ReplaceWithDefaults"]</button>
+            </div>
+          </Notice>
+        }
+        @{ var notDefault = Content().NotDefaultFor(_issueLanguage); }
         <Field Label="@L["ModelPage_Rubrics"]" For="rubrics" Help="@L["ModelPage_RubricsHelp"]" Error="@_rubricsError">
           <textarea id="rubrics" rows="10" disabled="@_saving" @bind="_rubrics" @bind:event="oninput" @bind:after="MarkChanged"></textarea>
+          @if (notDefault.HasFlag(LanguageParts.Rubrics))
+          {
+            <div class="field-actions">
+              <button type="button" class="link-button" disabled="@_saving" @onclick="() => ReplaceParts(LanguageParts.Rubrics)">@UseDefaultsText(_issueLanguage)</button>
+            </div>
+          }
         </Field>
         <Field Label="@L["ModelPage_Instructions"]" For="instructions" Help="@L["ModelPage_InstructionsHelp"]">
           <textarea id="instructions" rows="7" disabled="@_saving" @bind="_instructions" @bind:event="oninput" @bind:after="MarkChanged"></textarea>
+          @if (notDefault.HasFlag(LanguageParts.Instructions))
+          {
+            <div class="field-actions">
+              <button type="button" class="link-button" disabled="@_saving" @onclick="() => ReplaceParts(LanguageParts.Instructions)">@UseDefaultsText(_issueLanguage)</button>
+            </div>
+          }
         </Field>
       </section>
 
@@ -118,6 +140,9 @@
     private string _issueLanguage = "en";
     private string _rubrics = "";
     private string _instructions = "";
+    private List<string> _publicationNames = [];
+    private List<string> _loadedPublicationNames = [];
+    private LanguageParts _languageNotice;
     private int _perSource;
     private int _perRun;
     private int _issuePerSource;
@@ -162,6 +187,9 @@
         _issueLanguage = m.IssueLanguage;
         _rubrics = TextLines.Join(m.Rubrics);
         _instructions = m.EditorialInstructions;
+        _publicationNames = s.Issue.PublicationNames.ToList();
+        _loadedPublicationNames = _publicationNames.ToList();
+        _languageNotice = LanguageParts.None;
         _parallel = m.MaxParallelRequests;
         var c = s.Collection;
         _perSource = c.MaxItemsPerSource;
@@ -190,19 +218,50 @@
 
     private void MarkChanged() => _saveMessage = null;
 
-    /// <summary>Switching the issue language also switches untouched default rubrics and instructions.</summary>
+    /// <summary>
+    /// Switching the issue language also switches untouched default rubrics, instructions and publication names (the
+    /// names live on the settings screen but are saved here too); edited ones are offered for replacement.
+    /// </summary>
     private void SetIssueLanguage(string? value)
     {
         var previous = _issueLanguage;
         _issueLanguage = string.IsNullOrWhiteSpace(value) ? previous : IssueLanguages.Normalize(value);
         if (_issueLanguage == previous)
             return;
-        if (TextLines.SameLines(_rubrics, DefaultContent.Rubrics(previous)))
-            _rubrics = TextLines.Join(DefaultContent.Rubrics(_issueLanguage));
-        if (TextLines.SameText(_instructions, DefaultContent.EditorialInstructions(previous)))
-            _instructions = DefaultContent.EditorialInstructions(_issueLanguage);
+        ReplaceParts(Content().StillDefaultFor(previous));
+        _languageNotice = Content().NotDefaultFor(_issueLanguage);
         MarkChanged();
     }
+
+    private LanguageContent Content() => new(TextLines.Split(_rubrics), _instructions, _publicationNames);
+
+    /// <summary>Puts the defaults of the issue language into the given parts and leaves the others as they are.</summary>
+    private void ReplaceParts(LanguageParts parts)
+    {
+        if (parts.HasFlag(LanguageParts.Rubrics))
+            _rubrics = TextLines.Join(DefaultContent.Rubrics(_issueLanguage));
+        if (parts.HasFlag(LanguageParts.Instructions))
+            _instructions = DefaultContent.EditorialInstructions(_issueLanguage);
+        if (parts.HasFlag(LanguageParts.PublicationNames))
+            _publicationNames = DefaultContent.PublicationNames(_issueLanguage).ToList();
+        _languageNotice &= ~parts;
+        MarkChanged();
+    }
+
+    private void ReplaceNoticedParts() => ReplaceParts(_languageNotice);
+
+    private string PartNames(LanguageParts parts) => string.Join(", ", new[]
+        {
+            (LanguageParts.Rubrics, L["ModelPage_Rubrics"].Value),
+            (LanguageParts.Instructions, L["ModelPage_Instructions"].Value),
+            (LanguageParts.PublicationNames, L["SettingsPage_PublicationNames"].Value),
+        }
+        .Where(p => parts.HasFlag(p.Item1))
+        .Select(p => L["Common_Quoted", p.Item2].Value));
+
+    private string UseDefaultsText(string language) => DefaultContent.HasOwnDefaults(language)
+        ? L["Common_UseDefaultsFor", IssueLanguages.DisplayName(language)]
+        : L["Common_UseEnglishDefaults"];
 
     private async Task SaveAsync()
     {
@@ -227,6 +286,9 @@
             m.IssueLanguage = _issueLanguage;
             m.Rubrics = TextLines.Split(_rubrics);
             m.EditorialInstructions = _instructions.Trim();
+            // The names belong to the settings screen; written only when a change of language replaced them here.
+            if (!_publicationNames.SequenceEqual(_loadedPublicationNames))
+                s.Issue.PublicationNames = _publicationNames.ToList();
             m.MaxParallelRequests = _parallel;
             var c = s.Collection;
             c.MaxItemsPerSource = _perSource;
@@ -261,5 +323,6 @@
 
     private string Snapshot() => string.Join('\u001e',
         _cheap?.Snapshot(), _strong?.Snapshot(), _strongSame, _issueLanguage, TextLines.Join(TextLines.Split(_rubrics)), _instructions.Trim(),
+        TextLines.Join(_publicationNames),
         _perSource, _perRun, _issuePerSource, _issueNews, _textChars, _parallel, _lookback, _threadDepth, _memoryDays, _maxPerRun, _maxPer30);
 }

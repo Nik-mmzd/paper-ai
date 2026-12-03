@@ -60,7 +60,17 @@ stronger one.
 
 - **What is new since the last collection** is the usual choice.
 - **News for a chosen period** takes every post of the period (**From**, **To**), including posts that were already in
-  issues, and does not hide repeats of earlier issues.
+  issues, and does not hide repeats of earlier issues. The limits of the settings are meant for one collection, so for
+  a period they are multiplied by the **Limit multiplier**: by default half the days of the period, at least 1 (3.5 for
+  a week). The line under the fields shows how many posts the model reads with it. **Selection**:
+  - **Evenly by day**: every day of the period gets its share; the model reads the freshest posts of the day, and the
+    issue takes the most important news of the day;
+  - **Most important of the period**: the model reads the freshest posts of the period as far as the limit goes, and
+    the issue takes the most important news of the whole period. If the first days are left out, raise the multiplier.
+
+  RSS feeds give only their latest entries, so older posts come from the database if they were collected before and
+  are still kept (**Settings** → **Keep posts, days**). Telegram channels are read for any period, up to 2,000
+  messages of a channel per collection, counted from the end of the period.
 
 While a collection runs, its steps are shown here and at the bottom of the side panel on every screen; **Stop** ends it,
 and the posts not yet processed wait for the next collection.
@@ -128,7 +138,9 @@ the headline opens the original post.
   are built in for English, Russian and Ukrainian; other languages get English headings.
 - **Sections**, one per line. Each news item goes into one of them; the last one takes everything that fits nowhere
   else. When you change the language of the issue, sections, instructions and publication names you have not edited
-  change to that language.
+  change to that language. If you have edited some of them, Paper AI offers to replace them with the defaults of the
+  new language in one click. Under the sections, the instructions and the publication names there is a link **Use the
+  defaults for the issue language** whenever the field holds something else.
 - **Limits** keep the work fast and the cost low:
 
   | Limit | Default | What it does |
@@ -152,8 +164,8 @@ the headline opens the original post.
 - **Schedule**: lines of "days of the week and time"; the next collection is shown under them. **Run a missed
   collection later**: if the computer was off or asleep at the scheduled time, Paper AI collects once, a minute after it
   starts or wakes up. The schedule works only while Paper AI runs.
-- On Windows: **Start Paper AI with Windows** (then it opens no window, only the tray icon) and **Keep running in the tray
-  when the window is closed**.
+- On Windows: **Start Paper AI with Windows** (then it opens no window, only the tray icon; with the tray turned off the
+  window opens minimized) and **Keep running in the tray when the window is closed**.
 - **Files after each collection**: **Save PDF** (Windows), **Save Markdown** and formats of plugins, each into its folder
   (empty means `Documents/Paper AI`). **File name** may use `{publication}`, `{date}`, `{date:yyyy-MM-dd HH-mm}` (a date
   in your own format) and `{id}` (the issue number).
@@ -187,6 +199,10 @@ reason. A plugin is a program with full access to your computer: install only pl
 Closing the window keeps Paper AI running in the tray, so the schedule keeps working. The icon's menu has **Open Paper
 AI**, **Collect now**, **Latest issue** and **Exit**. After a scheduled collection, and after any collection that ends
 while the window is closed, a notification tells the result; clicking it opens the issue.
+
+With **Keep running in the tray when the window is closed** turned off (the **Schedule** screen) there is no tray icon
+at all, and closing the window quits Paper AI. Instead of a notification about a scheduled collection, the window's
+taskbar button flashes when the window is in the background.
 
 ## Your own layout
 

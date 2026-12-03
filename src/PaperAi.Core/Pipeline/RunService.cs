@@ -96,13 +96,17 @@ public sealed class RunService(
         await catalog.InitializeAsync(ct);
         var sourceList = await sources.ListAsync(ct);
         var sourceNames = sourceList.ToDictionary(s => s.Id, s => s.Name);
+        var limits = RunLimits.For(options, settings.Collection, from, to);
+        if (options.Mode == RunMode.Period)
+            logger.LogInformation("Period limits: {Selection}, ×{Multiplier}: read {ReadPerSource} per source and {ReadPerRun} per run, issue {IssuePerSource} per source and {IssueNews} news",
+                options.Selection, limits.Multiplier, limits.ReadPerSource, limits.ReadPerRun, limits.IssuePerSource, limits.IssueNews);
 
         // 1–2. Window and collection.
-        await CollectAsync(sourceList.Where(s => s.Enabled).ToList(), options.Mode, from, settings, counters, progress, ct);
+        await CollectAsync(sourceList.Where(s => s.Enabled).ToList(), options.Mode, from, to, limits.FetchPerSource, settings, counters, progress, ct);
 
         // Posts of the window not yet consumed by an issue (all posts in period mode), freshest first within limits.
         var window = await items.GetWindowAsync(from, to, includeIssued: options.Mode == RunMode.Period, ct);
-        var selected = ApplyLimits(window, settings.Collection.MaxItemsPerSource, options.MaxItemsPerRun ?? settings.Collection.MaxItemsPerRun);
+        var selected = ApplyLimits(window, limits.ReadPerSource, limits.ReadPerRun, limits.Days);
         counters.Candidates = window.Count;
         counters.SkippedByLimits = window.Count - selected.Count;
 
@@ -178,7 +182,7 @@ public sealed class RunService(
 
         if (llmError is null)
         {
-            var (perSource, cutBySource) = ImportanceSelector.PerSource(kept, settings.Collection.IssueMaxPerSource);
+            var (perSource, cutBySource) = ImportanceSelector.PerSource(kept, limits.IssuePerSource, limits.Days);
             cutBySource.ForEach(Cut);
             kept = perSource;
         }
@@ -186,7 +190,7 @@ public sealed class RunService(
         var groups = DuplicateDetector.Group(kept);
         if (llmError is null)
         {
-            var (inIssue, cutByIssue) = ImportanceSelector.PerIssue(groups, settings.Collection.IssueMaxNews);
+            var (inIssue, cutByIssue) = ImportanceSelector.PerIssue(groups, limits.IssueNews, limits.Days);
             foreach (var g in cutByIssue)
             {
                 Cut(g.Main);
@@ -254,8 +258,8 @@ public sealed class RunService(
     }
 
     private async Task CollectAsync(
-        IReadOnlyList<SourceRecord> enabled, RunMode mode, DateTimeOffset notBefore, AppSettings settings,
-        RunCounters counters, IProgress<RunProgress>? progress, CancellationToken ct)
+        IReadOnlyList<SourceRecord> enabled, RunMode mode, DateTimeOffset notBefore, DateTimeOffset notAfter, int maxItems,
+        AppSettings settings, RunCounters counters, IProgress<RunProgress>? progress, CancellationToken ct)
     {
         counters.Sources = enabled.Count;
         var done = 0;
@@ -272,8 +276,11 @@ public sealed class RunService(
                     var request = new FetchRequest(
                         mode == RunMode.SinceLastRun ? source.Cursor : null,
                         notBefore,
-                        settings.Collection.MaxItemsPerSource,
-                        settings.Collection.ThreadDepth);
+                        maxItems,
+                        settings.Collection.ThreadDepth)
+                    {
+                        NotAfter = mode == RunMode.Period ? notAfter : null,
+                    };
                     var result = await plugin.FetchAsync(source.ToConfig(), request, token);
                     var added = await items.UpsertAsync(source.Id, result.Items, token);
 
@@ -328,13 +335,20 @@ public sealed class RunService(
         return budget;
     }
 
-    internal static List<StoredItem> ApplyLimits(IReadOnlyList<StoredItem> window, int perSource, int perRun) =>
-        window
-            .GroupBy(i => i.SourceId)
-            .SelectMany(g => g.OrderByDescending(i => i.PublishedAt).ThenByDescending(i => i.Id).Take(perSource))
-            .OrderByDescending(i => i.PublishedAt).ThenByDescending(i => i.Id)
-            .Take(perRun)
-            .ToList();
+    /// <summary>
+    /// Read limits: the freshest posts of each source, then of the run; with the days of a period, the freshest of
+    /// every day in turns. The result is freshest first.
+    /// </summary>
+    internal static List<StoredItem> ApplyLimits(IReadOnlyList<StoredItem> window, int perSource, int perRun, PeriodDays? days = null)
+    {
+        static IEnumerable<StoredItem> Freshest(IEnumerable<StoredItem> items) =>
+            items.OrderByDescending(i => i.PublishedAt).ThenByDescending(i => i.Id);
+        IEnumerable<StoredItem> Pick(IEnumerable<StoredItem> items) =>
+            days is null ? Freshest(items) : days.Spread(items, i => i.PublishedAt, Freshest);
+
+        var perSourcePicked = window.GroupBy(i => i.SourceId).SelectMany(g => Pick(g).Take(perSource));
+        return Freshest(Pick(perSourcePicked).Take(perRun)).ToList();
+    }
 
     private async Task<List<StoredItem>> LoadAncestorsAsync(IReadOnlyList<StoredItem> selected, int depth, CancellationToken ct)
     {
