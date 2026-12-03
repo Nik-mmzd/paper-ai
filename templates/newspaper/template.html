@@ -1,0 +1,71 @@
+{{~ ## Newspaper: masthead, lead story across the page, rubrics in columns. Data is pre-escaped. ## ~}}
+{{~ func source_line(note) ~}}
+{{~ if note.source_count == 0; ret; end ~}}
+<p class="sources">
+{{- for s in note.sources -}}
+{{- if !for.first }}; {{ end -}}
+<span class="source">{{ s.name }} ({{ if s.url }}<a href="{{ s.url }}">{{ s.host }}</a>, {{ end }}<time datetime="{{ s.datetime_iso }}">{{ s.time }}</time>)</span>
+{{- end -}}
+</p>
+{{~ end ~}}
+<!doctype html>
+<html lang="{{ issue.language }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ issue.publication }} — {{ issue.date }}</title>
+<link rel="stylesheet" href="style.css">
+<style>
+@page { size: {{ layout.page_size }}; }
+{{~ if layout.paper_size == "A5" }}
+@page { margin: 9mm 8mm 10mm; }
+{{~ end }}
+:root { --font-scale: {{ layout.font_scale }}; --columns: {{ layout.columns }}; --page-width: {{ layout.page_width }}; }
+</style>
+</head>
+<body class="paper-{{ layout.paper_size | string.downcase }}">
+<div class="sheet">
+<header class="masthead">
+<div class="ears"><span>{{ issue.date_long }}</span><span>{{ issue.number_text }}</span></div>
+<h1 class="publication">{{ issue.publication }}</h1>
+<div class="dateline">{{ labels.period }}: <time datetime="{{ issue.period_from_iso }}/{{ issue.period_to_iso }}">{{ issue.period }}</time></div>
+</header>
+<main class="columns">
+{{~ if issue.lead ~}}
+<article class="note lead">
+<div class="kicker">{{ labels.lead }}<span class="kicker-rubric"> · {{ issue.lead.rubric }}</span></div>
+<h2 class="lead-title">{{ issue.lead.title }}</h2>
+{{~ for p in issue.lead.paragraphs ~}}
+<p>{{ p }}</p>
+{{~ end ~}}
+{{ source_line issue.lead }}
+</article>
+<hr class="lead-end">
+{{~ end ~}}
+{{~ for section in issue.sections ~}}
+<section class="rubric" id="{{ section.anchor }}">
+<h2 class="rubric-title">{{ section.rubric }}</h2>
+{{~ for note in section.notes ~}}
+<article class="note importance-{{ note.importance }}">
+<h3>{{ note.title }}</h3>
+{{~ for p in note.paragraphs ~}}
+<p>{{ p }}</p>
+{{~ end ~}}
+{{ source_line note }}
+</article>
+{{~ end ~}}
+</section>
+{{~ end ~}}
+{{~ if issue.is_empty ~}}
+<p class="empty">{{ labels.empty }}</p>
+{{~ end ~}}
+</main>
+<footer class="colophon">
+{{~ if issue.stats.line != "" ~}}
+<p class="stats">{{ issue.stats.line }}</p>
+{{~ end ~}}
+<p class="imprint">{{ if issue.editor_model }}{{ labels.editor }} — {{ issue.editor_model }}. {{ if issue.triage_model }}{{ labels.triage }} — {{ issue.triage_model }}. {{ end }}{{ end }}{{ labels.generated_by }}</p>
+</footer>
+</div>
+</body>
+</html>

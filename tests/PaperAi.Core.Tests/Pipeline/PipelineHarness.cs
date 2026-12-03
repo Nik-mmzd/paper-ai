@@ -1,0 +1,146 @@
+using System.Globalization;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
+using PaperAi.Core.Issues;
+using PaperAi.Core.Llm;
+using PaperAi.Core.Output;
+using PaperAi.Core.Paths;
+using PaperAi.Core.Pipeline;
+using PaperAi.Core.Secrets;
+using PaperAi.Core.Settings;
+using PaperAi.Core.Sources;
+using PaperAi.Core.Storage;
+using PaperAi.Plugins;
+
+namespace PaperAi.Core.Tests.Pipeline;
+
+/// <summary>
+/// A complete pipeline on a temporary database with a fake source and a fake model.
+/// The fake model reads markers from post texts: [ad], [skip], [fail], [rubric=X], [imp=N].
+/// </summary>
+public sealed partial class PipelineHarness : IDisposable
+{
+    private readonly TempDirectory _temp = new();
+
+    public PipelineHarness()
+    {
+        Time = new FakeTimeProvider(Make.Now);
+        Time.SetLocalTimeZone(TimeZoneInfo.Utc);
+        Paths = new PortableAppPaths(_temp.Path, _temp.Combine("data"), _temp.Combine("out"));
+        Paths.EnsureCreated();
+        Settings = new JsonSettingsStore(Paths.SettingsFile, NullLogger<JsonSettingsStore>.Instance, new CultureInfo("ru-RU"));
+        Db = new Database(Paths.DatabaseFile, NullLogger<Database>.Instance);
+        Db.MigrateAsync(CancellationToken.None).GetAwaiter().GetResult();
+        Sources = new SourceRepository(Db, Time);
+        Items = new ItemRepository(Db, Time);
+        Issues = new IssueRepository(Db);
+        Runs = new RunRepository(Db, Time);
+        Llm = new FakeLlmClient(Respond);
+        var catalog = new SourceCatalog([Plugin], Paths, new MemorySecretStore(), Settings, new HttpClient(), Time, NullLoggerFactory.Instance);
+        Service = new RunService(Settings, Sources, Items, Issues, Runs, catalog, FullText, new FakeLlmFactory(Llm), [Output], Time,
+            NullLogger<RunService>.Instance);
+    }
+
+    public FakeTimeProvider Time { get; }
+    public PortableAppPaths Paths { get; }
+    public JsonSettingsStore Settings { get; }
+    public Database Db { get; }
+    public SourceRepository Sources { get; }
+    public ItemRepository Items { get; }
+    public IssueRepository Issues { get; }
+    public RunRepository Runs { get; }
+    public FakeSourcePlugin Plugin { get; } = new();
+    public FakeFullText FullText { get; } = new();
+    public FakeOutput Output { get; } = new();
+    public FakeLlmClient Llm { get; }
+    public RunService Service { get; }
+
+    public async Task<long> AddSourceAsync(string url, string name, params NewsItem[] items)
+    {
+        Plugin.Items[url] = items.ToList();
+        return await Sources.AddAsync("fake", name, new SettingsValues(new Dictionary<string, string?> { ["url"] = url }), CancellationToken.None);
+    }
+
+    public Task<RunOutcome> RunAsync(RunOptions? options = null) =>
+        Service.RunAsync(options ?? new RunOptions(RunTrigger.Cli), null, CancellationToken.None);
+
+    private static string Respond(LlmRequest request)
+    {
+        if (request.SchemaName == "post_analysis")
+        {
+            var text = request.User;
+            if (text.Contains("[fail]", StringComparison.Ordinal))
+                return "I refuse to answer in JSON.";
+            var verdict = text.Contains("[ad]", StringComparison.Ordinal) ? "ad" : text.Contains("[skip]", StringComparison.Ordinal) ? "skip" : "keep";
+            var rubric = Marker().Match(text) is { Success: true } m ? m.Groups[1].Value : "Разное";
+            var imp = Importance().Match(text) is { Success: true } i ? int.Parse(i.Groups[1].Value, CultureInfo.InvariantCulture) : 3;
+            var title = TitleLine().Match(text) is { Success: true } t ? t.Groups[1].Value.Trim() : "Без заголовка";
+            return JsonSerializer.Serialize(new { verdict, rubric, title, summary = "Пересказ: " + title, importance = imp });
+        }
+
+        // Composition: one note per post, keeping its title.
+        var notes = new List<object>();
+        foreach (Match post in ComposedPost().Matches(request.User))
+        {
+            notes.Add(new
+            {
+                ids = new[] { int.Parse(post.Groups[1].Value, CultureInfo.InvariantCulture) },
+                title = post.Groups[3].Value.Trim(),
+                text = "Заметка о событии.",
+                importance = int.Parse(post.Groups[2].Value, CultureInfo.InvariantCulture),
+            });
+        }
+
+        return JsonSerializer.Serialize(new { notes });
+    }
+
+    public void Dispose() => _temp.Dispose();
+
+    [GeneratedRegex(@"\[rubric=([^\]]+)\]")]
+    private static partial Regex Marker();
+
+    [GeneratedRegex(@"\[imp=(\d)\]")]
+    private static partial Regex Importance();
+
+    [GeneratedRegex(@"^Title: (.+)$", RegexOptions.Multiline)]
+    private static partial Regex TitleLine();
+
+    [GeneratedRegex(@"^\[(\d+)\] importance (\d)[^\n]*\nTitle: ([^\n]+)", RegexOptions.Multiline)]
+    private static partial Regex ComposedPost();
+}
+
+public sealed class FakeFullText : IFullTextFetcher
+{
+    public Dictionary<string, string?> Pages { get; } = new();
+    public List<string> Requests { get; } = [];
+
+    public Task<string?> FetchAsync(string url, CancellationToken ct)
+    {
+        lock (Requests)
+            Requests.Add(url);
+        return Pages.TryGetValue(url, out var text) ? Task.FromResult(text) : throw new HttpRequestException("offline");
+    }
+}
+
+public sealed class FakeOutput : IIssueOutput
+{
+    public List<(long Id, IssueData Issue)> Written { get; } = [];
+
+    public string Id => "fake";
+
+    public bool IsEnabled(AppSettings settings, RunTrigger trigger) => true;
+
+    public Task<string> WriteAsync(long issueId, IssueData issue, AppSettings settings, CancellationToken ct)
+    {
+        Written.Add((issueId, issue));
+        return Task.FromResult($"fake://{issueId}");
+    }
+}
+
+internal static class StringExtensions
+{
+    public static string Repeat(this string s, int n) => new StringBuilder().Insert(0, s, n).ToString();
+}

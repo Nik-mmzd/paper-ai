@@ -25,3 +25,6 @@ data/
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# Agent worktrees
+.claude/worktrees/

@@ -1,0 +1,5 @@
+{
+  "name": { "en": "Digest", "ru": "Дайджест" },
+  "format": "html",
+  "entry": "template.html"
+}

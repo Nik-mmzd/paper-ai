@@ -29,6 +29,9 @@ public sealed class AppSettings
     /// <summary>Where finished issues go.</summary>
     public OutputSettings Output { get; set; } = new();
 
+    /// <summary>Non-secret plugin settings by plugin id. Secret fields live in the secret store.</summary>
+    public Dictionary<string, Dictionary<string, string?>> PluginSettings { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Creates defaults for a user whose system language is <paramref name="culture"/>.</summary>
     public static AppSettings CreateDefault(CultureInfo culture)
     {
@@ -38,6 +41,7 @@ public sealed class AppSettings
         settings.Model.Rubrics = DefaultContent.Rubrics(language).ToList();
         settings.Model.EditorialInstructions = DefaultContent.EditorialInstructions(language);
         settings.Filters.TextPatterns = DefaultContent.AdTextPatterns.ToList();
+        settings.Issue.PublicationNames = DefaultContent.PublicationNames(language).ToList();
         return settings;
     }
 }
@@ -160,8 +164,12 @@ public sealed class IssueSettings
     /// <summary>Font size relative to the template default, in percent.</summary>
     public int FontScalePercent { get; set; } = 100;
 
-    /// <summary>Publication name in the masthead.</summary>
-    public string PublicationName { get; set; } = "Paper AI";
+    /// <summary>Publication names for the masthead; each issue gets one of them at random.</summary>
+    public List<string> PublicationNames { get; set; } = [];
+
+    /// <summary>Picks the name for a new issue.</summary>
+    public string PickPublicationName(Random random) =>
+        PublicationNames.Count == 0 ? "Paper AI" : PublicationNames[random.Next(PublicationNames.Count)];
 }
 
 /// <summary>Output after a run.</summary>

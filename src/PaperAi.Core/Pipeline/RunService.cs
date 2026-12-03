@@ -1,0 +1,602 @@
+using System.Collections.Concurrent;
+using Microsoft.Extensions.Logging;
+using PaperAi.Core.Issues;
+using PaperAi.Core.Llm;
+using PaperAi.Core.Output;
+using PaperAi.Core.Rules;
+using PaperAi.Core.Settings;
+using PaperAi.Core.Sources;
+using PaperAi.Core.Storage;
+using PaperAi.Plugins;
+
+namespace PaperAi.Core.Pipeline;
+
+/// <summary>Runs the whole pipeline: collect, filter, summarize, compose, publish (PLAN.md §5).</summary>
+public sealed class RunService(
+    ISettingsStore settingsStore,
+    SourceRepository sources,
+    ItemRepository items,
+    IssueRepository issues,
+    RunRepository runs,
+    ISourceCatalog catalog,
+    IFullTextFetcher fullText,
+    ILlmClientFactory llmFactory,
+    IEnumerable<IIssueOutput> outputs,
+    TimeProvider time,
+    ILogger<RunService> logger)
+{
+    private const int SourceParallelism = 4;
+    private const int FullTextParallelism = 4;
+    private const int ConsecutiveFailuresToStop = 3;
+    private readonly SemaphoreSlim _gate = new(1, 1);
+
+    /// <summary>Whether a run is in progress.</summary>
+    public bool IsRunning => _gate.CurrentCount == 0;
+
+    /// <summary>Runs once. Only one run may be active; a second call throws <see cref="InvalidOperationException"/>.</summary>
+    public async Task<RunOutcome> RunAsync(RunOptions options, IProgress<RunProgress>? progress, CancellationToken ct)
+    {
+        if (!await _gate.WaitAsync(0, ct))
+            throw new InvalidOperationException("A run is already in progress.");
+        try
+        {
+            return await RunCoreAsync(options, progress, ct);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private async Task<RunOutcome> RunCoreAsync(RunOptions options, IProgress<RunProgress>? progress, CancellationToken ct)
+    {
+        var settings = settingsStore.Get();
+        var now = time.GetUtcNow();
+        var (from, to) = options.Mode == RunMode.Period
+            ? (options.From ?? throw new ArgumentException("Period mode needs a start.", nameof(options)), options.To ?? now)
+            : (now.AddHours(-settings.Collection.LookbackHours), now);
+
+        var counters = new RunCounters();
+        var usage = new UsageMeter();
+        var runId = await runs.StartAsync(options.Trigger, options.Mode, from, to, ct);
+        logger.LogInformation("Run {RunId} started: {Mode} {From:o} – {To:o}", runId, options.Mode, from, to);
+
+        try
+        {
+            var result = await ExecuteAsync(runId, options, settings, from, to, counters, usage, progress, ct);
+            await runs.FinishAsync(runId, result.Status, result.Error, counters.ToJson(), usage.PromptTokens, usage.CompletionTokens, result.IssueId);
+            logger.LogInformation("Run {RunId} finished: {Status}, issue {IssueId}, counters {Counters}, tokens {Prompt}/{Completion}",
+                runId, result.Status, result.IssueId, counters.ToJson(), usage.PromptTokens, usage.CompletionTokens);
+            return result;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            await runs.FinishAsync(runId, RunStatus.Cancelled, null, counters.ToJson(), usage.PromptTokens, usage.CompletionTokens, null);
+            logger.LogInformation("Run {RunId} cancelled", runId);
+            return new RunOutcome(runId, RunStatus.Cancelled, null, null, counters, null, []);
+        }
+        catch (Exception e)
+        {
+            logger.LogError(e, "Run {RunId} failed", runId);
+            await runs.FinishAsync(runId, RunStatus.Failed, e.Message, counters.ToJson(), usage.PromptTokens, usage.CompletionTokens, null);
+            return new RunOutcome(runId, RunStatus.Failed, null, null, counters, e.Message, []);
+        }
+    }
+
+    private async Task<RunOutcome> ExecuteAsync(
+        long runId, RunOptions options, AppSettings settings, DateTimeOffset from, DateTimeOffset to,
+        RunCounters counters, UsageMeter usage, IProgress<RunProgress>? progress, CancellationToken ct)
+    {
+        await catalog.InitializeAsync(ct);
+        var sourceList = await sources.ListAsync(ct);
+        var sourceNames = sourceList.ToDictionary(s => s.Id, s => s.Name);
+
+        // 1–2. Window and collection.
+        await CollectAsync(sourceList.Where(s => s.Enabled).ToList(), options.Mode, from, settings, counters, progress, ct);
+
+        // Posts of the window not yet consumed by an issue (all posts in period mode), freshest first within limits.
+        var window = await items.GetWindowAsync(from, to, includeIssued: options.Mode == RunMode.Period, ct);
+        var selected = ApplyLimits(window, settings.Collection.MaxItemsPerSource, options.MaxItemsPerRun ?? settings.Collection.MaxItemsPerRun);
+        counters.Candidates = window.Count;
+        counters.SkippedByLimits = window.Count - selected.Count;
+
+        // 3. Threads.
+        progress?.Report(new RunProgress(RunStage.Filtering, 0, selected.Count));
+        var depth = settings.Collection.ThreadDepth;
+        var context = depth > 0 ? await LoadAncestorsAsync(selected, depth, ct) : [];
+        var stories = ThreadAssembler.Build(selected, context, depth).ToList();
+        counters.Stories = stories.Count;
+
+        var roles = new Dictionary<long, string>();
+        void SetRole(Story story, string role)
+        {
+            foreach (var item in story.NewsItems)
+                roles[item.Id] = role;
+        }
+
+        // 4. Free rules.
+        var engine = new RuleEngine(settings.Filters);
+        foreach (var error in engine.Errors)
+            logger.LogWarning("Invalid filter pattern ignored: {Error}", error);
+        var verdicts = engine.Evaluate(stories);
+        await items.SaveRuleVerdictsAsync(
+            verdicts.Select(kv => (kv.Key, kv.Value.IsAd ? RuleVerdict.AdValue : RuleVerdict.PassValue, kv.Value.Reason)).ToList(), ct);
+
+        var passing = new List<Story>();
+        foreach (var story in stories)
+        {
+            if (verdicts[story.Items[0].Id].IsAd || verdicts[story.Anchor.Id].IsAd)
+            {
+                SetRole(story, IssueItemRoles.AdByRule);
+                counters.AdsByRules += story.NewsItems.Count();
+                continue;
+            }
+
+            var adMembers = story.Items.Where(i => verdicts[i.Id].IsAd).Select(i => i.Id).ToHashSet();
+            if (adMembers.Count > 0)
+            {
+                foreach (var id in adMembers.Where(id => !story.ContextIds.Contains(id)))
+                {
+                    roles[id] = IssueItemRoles.AdByRule;
+                    counters.AdsByRules++;
+                }
+
+                story.Remove(adMembers);
+            }
+
+            passing.Add(story);
+        }
+
+        // 5. Full text.
+        await FetchFullTextsAsync(passing, counters, progress, ct);
+
+        // 6. Per-story analysis with the cheap model.
+        var limiter = new AdaptiveLimiter(options.MaxParallelRequests ?? settings.Model.MaxParallelRequests, time);
+        var cheap = await llmFactory.CreateAsync(ModelSettings.CheapProfileName, settings.Model.Cheap, limiter, ct);
+        var analyzer = new StoryAnalyzer(cheap, settings.Model.EditorialInstructions, settings.Model.IssueLanguage,
+            settings.Model.Rubrics, settings.Collection.MaxTextChars, usage, logger);
+        var (kept, llmError) = await AnalyzeAsync(passing, analyzer, sourceNames, counters, roles, progress, ct);
+
+        // 7. Obvious repeats.
+        var groups = DuplicateDetector.Group(kept);
+        foreach (var g in groups)
+        {
+            foreach (var repeat in g.Repeats)
+            {
+                SetRole(repeat.Story, IssueItemRoles.Duplicate);
+                counters.Duplicates += repeat.Story.NewsItems.Count();
+            }
+        }
+
+        // 8. Composition with the strong model, per rubric.
+        var notesByRubric = new Dictionary<string, List<ComposedNote>>(StringComparer.Ordinal);
+        if (groups.Count > 0 && llmError is null)
+        {
+            var strong = settings.Model.StrongSameAsCheap
+                ? cheap
+                : await llmFactory.CreateAsync(ModelSettings.StrongProfileName, settings.Model.Strong, limiter, ct);
+            var headlines = options.Mode == RunMode.SinceLastRun && settings.Collection.DedupMemoryDays > 0
+                ? await issues.GetRecentHeadlinesAsync(time.GetUtcNow().AddDays(-settings.Collection.DedupMemoryDays), ct)
+                : [];
+            var composer = new RubricComposer(strong, settings.Model.EditorialInstructions, settings.Model.IssueLanguage,
+                settings.Model.CompositionBudgetChars, usage, logger);
+            llmError = await ComposeAsync(groups, settings.Model.Rubrics, headlines, composer, notesByRubric, counters, roles, progress, ct);
+        }
+        else if (llmError is not null)
+        {
+            // Analysis stopped early; everything kept so far stays queued for the next run.
+            foreach (var g in groups)
+            {
+                SetRole(g.Main.Story, "");
+                foreach (var r in g.Repeats)
+                    SetRole(r.Story, "");
+            }
+        }
+
+        // 9. Issue.
+        progress?.Report(new RunProgress(RunStage.Publishing, 0, 0));
+        var notesCount = notesByRubric.Values.Sum(n => n.Count);
+        counters.Notes = notesCount;
+        counters.Purged = await items.PurgeAsync(time.GetUtcNow().AddDays(-settings.General.CacheTtlDays), ct);
+
+        if (notesCount == 0)
+        {
+            var status = llmError is null ? RunStatus.Empty : RunStatus.Failed;
+            return new RunOutcome(runId, status, null, null, counters, llmError, []);
+        }
+
+        var issue = BuildIssue(settings, from, to, notesByRubric, counters, usage);
+        var consumed = roles.Where(kv => kv.Value.Length > 0).Select(kv => (kv.Key, kv.Value)).ToList();
+        var issueId = await issues.CreateAsync(runId, options.Mode, options.Trigger, issue, consumed, ct);
+        logger.LogInformation("Issue {IssueId} created with {Notes} notes", issueId, notesCount);
+
+        var results = options.WriteOutputs ? await WriteOutputsAsync(issueId, issue, settings, options.Trigger, ct) : [];
+        return new RunOutcome(runId, RunStatus.Succeeded, issueId, issue, counters, llmError, results);
+    }
+
+    private async Task CollectAsync(
+        IReadOnlyList<SourceRecord> enabled, RunMode mode, DateTimeOffset notBefore, AppSettings settings,
+        RunCounters counters, IProgress<RunProgress>? progress, CancellationToken ct)
+    {
+        counters.Sources = enabled.Count;
+        var done = 0;
+        progress?.Report(new RunProgress(RunStage.Collecting, 0, enabled.Count));
+        await Parallel.ForEachAsync(enabled, new ParallelOptions { MaxDegreeOfParallelism = SourceParallelism, CancellationToken = ct },
+            async (source, token) =>
+            {
+                var plugin = catalog.Find(source.PluginId);
+                try
+                {
+                    if (plugin is null)
+                        throw new InvalidOperationException($"Plugin '{source.PluginId}' is not installed.");
+
+                    var request = new FetchRequest(
+                        mode == RunMode.SinceLastRun ? source.Cursor : null,
+                        notBefore,
+                        settings.Collection.MaxItemsPerSource,
+                        settings.Collection.ThreadDepth);
+                    var result = await plugin.FetchAsync(source.ToConfig(), request, token);
+                    var added = await items.UpsertAsync(source.Id, result.Items, token);
+
+                    // The cursor moves right after the posts are saved; period runs do not move it.
+                    if (mode == RunMode.SinceLastRun && result.NewCursor is not null)
+                        await sources.UpdateCursorAsync(source.Id, result.NewCursor, token);
+                    await sources.RecordFetchAsync(source.Id, true, null, result.Items.Count, token);
+                    lock (counters)
+                    {
+                        counters.Fetched += result.Items.Count;
+                        counters.NewItems += added;
+                    }
+
+                    logger.LogInformation("Source {SourceId} '{Name}': {Count} items, {New} new", source.Id, source.Name, result.Items.Count, added);
+                }
+                catch (Exception e) when (!token.IsCancellationRequested)
+                {
+                    // One source failing does not stop the run and does not touch its cursor.
+                    logger.LogWarning(e, "Source {SourceId} '{Name}' failed", source.Id, source.Name);
+                    lock (counters)
+                        counters.FailedSources++;
+                    await sources.RecordFetchAsync(source.Id, false, Shorten(e.Message), 0, CancellationToken.None);
+                }
+
+                progress?.Report(new RunProgress(RunStage.Collecting, Interlocked.Increment(ref done), enabled.Count, source.Name));
+            });
+    }
+
+    internal static List<StoredItem> ApplyLimits(IReadOnlyList<StoredItem> window, int perSource, int perRun) =>
+        window
+            .GroupBy(i => i.SourceId)
+            .SelectMany(g => g.OrderByDescending(i => i.PublishedAt).ThenByDescending(i => i.Id).Take(perSource))
+            .OrderByDescending(i => i.PublishedAt).ThenByDescending(i => i.Id)
+            .Take(perRun)
+            .ToList();
+
+    private async Task<List<StoredItem>> LoadAncestorsAsync(IReadOnlyList<StoredItem> selected, int depth, CancellationToken ct)
+    {
+        var known = selected.Select(i => (i.SourceId, i.ExternalId)).ToHashSet();
+        var result = new List<StoredItem>();
+        var frontier = selected.Where(i => i.ReplyToExternalId is not null).ToList();
+        for (var level = 0; level < depth && frontier.Count > 0; level++)
+        {
+            var next = new List<StoredItem>();
+            foreach (var group in frontier.GroupBy(i => i.SourceId))
+            {
+                var wanted = group.Select(i => i.ReplyToExternalId!).Where(id => !known.Contains((group.Key, id))).Distinct().ToList();
+                foreach (var parent in await items.GetByExternalIdsAsync(group.Key, wanted, ct))
+                {
+                    if (known.Add((parent.SourceId, parent.ExternalId)))
+                    {
+                        result.Add(parent);
+                        if (parent.ReplyToExternalId is not null)
+                            next.Add(parent);
+                    }
+                }
+            }
+
+            frontier = next;
+        }
+
+        return result;
+    }
+
+    private async Task FetchFullTextsAsync(List<Story> stories, RunCounters counters, IProgress<RunProgress>? progress, CancellationToken ct)
+    {
+        var todo = stories.Where(s => s.Anchor is { NeedsFullText: true, Url: not null, FullTextStatus: null }).ToList();
+        if (todo.Count == 0)
+            return;
+
+        var done = 0;
+        progress?.Report(new RunProgress(RunStage.FullText, 0, todo.Count));
+        await Parallel.ForEachAsync(todo, new ParallelOptions { MaxDegreeOfParallelism = FullTextParallelism, CancellationToken = ct },
+            async (story, token) =>
+            {
+                var anchor = story.Anchor;
+                try
+                {
+                    var text = await fullText.FetchAsync(anchor.Url!, token);
+                    var status = text is null ? FullTextStatuses.Failed : FullTextStatuses.Ok;
+                    await items.SaveFullTextAsync(anchor.Id, text, status, token);
+                    lock (story)
+                        story.Replace(anchor with { FullText = text, FullTextStatus = status });
+                    lock (counters)
+                    {
+                        if (text is null)
+                            counters.FullTextFailed++;
+                        else
+                            counters.FullTextFetched++;
+                    }
+                }
+                catch (Exception e) when (!token.IsCancellationRequested)
+                {
+                    // Network trouble is not recorded, so the next run tries again.
+                    logger.LogInformation("Full text of item {ItemId} not downloaded: {Error}", anchor.Id, e.Message);
+                    lock (counters)
+                        counters.FullTextFailed++;
+                }
+
+                progress?.Report(new RunProgress(RunStage.FullText, Interlocked.Increment(ref done), todo.Count));
+            });
+    }
+
+    private async Task<(List<AnalyzedStory> Kept, string? Error)> AnalyzeAsync(
+        List<Story> stories, StoryAnalyzer analyzer, IReadOnlyDictionary<long, string> sourceNames,
+        RunCounters counters, Dictionary<long, string> roles, IProgress<RunProgress>? progress, CancellationToken ct)
+    {
+        var kept = new ConcurrentBag<AnalyzedStory>();
+        var outcomes = new ConcurrentDictionary<long, string>();
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        string? stopReason = null;
+        var consecutiveFailures = 0;
+        var done = 0;
+        progress?.Report(new RunProgress(RunStage.Analyzing, 0, stories.Count));
+
+        var tasks = stories.Select(async story =>
+        {
+            var sourceName = sourceNames.GetValueOrDefault(story.SourceId, "?");
+            try
+            {
+                stop.Token.ThrowIfCancellationRequested();
+                var outcome = await analyzer.AnalyzeAsync(story, sourceName, stop.Token);
+                Interlocked.Exchange(ref consecutiveFailures, 0);
+                if (outcome.Analysis is null)
+                {
+                    lock (counters)
+                        counters.Failed += story.NewsItems.Count();
+                    return;
+                }
+
+                if (!outcome.FromCache)
+                    await items.SaveAnalysisAsync(story.Anchor.Id, outcome.Hash, outcome.Analysis.Verdict, outcome.Analysis.ToJson(), ct);
+
+                lock (counters)
+                {
+                    if (outcome.FromCache)
+                        counters.AnalysisCached++;
+                    else
+                        counters.Analyzed++;
+                }
+
+                switch (outcome.Analysis.Verdict)
+                {
+                    case Verdicts.Ad:
+                        lock (counters)
+                            counters.AdsByModel += story.NewsItems.Count();
+                        foreach (var item in story.NewsItems)
+                            outcomes[item.Id] = IssueItemRoles.AdByModel;
+                        break;
+                    case Verdicts.Skip:
+                        lock (counters)
+                            counters.SkippedByModel += story.NewsItems.Count();
+                        foreach (var item in story.NewsItems)
+                            outcomes[item.Id] = IssueItemRoles.Skip;
+                        break;
+                    default:
+                        kept.Add(new AnalyzedStory(story, outcome.Analysis, sourceName));
+                        break;
+                }
+            }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+            {
+                lock (counters)
+                    counters.Failed += story.NewsItems.Count();
+            }
+            catch (LlmException e)
+            {
+                lock (counters)
+                    counters.Failed += story.NewsItems.Count();
+                var failures = Interlocked.Increment(ref consecutiveFailures);
+                logger.LogWarning("Analysis of item {ItemId} failed: {Error}", story.Anchor.Id, e.Message);
+                if (e is LlmRateLimitException || failures >= ConsecutiveFailuresToStop)
+                {
+                    Interlocked.CompareExchange(ref stopReason, e.Message, null);
+                    await stop.CancelAsync();
+                }
+            }
+            finally
+            {
+                progress?.Report(new RunProgress(RunStage.Analyzing, Interlocked.Increment(ref done), stories.Count));
+            }
+        });
+        await Task.WhenAll(tasks);
+        ct.ThrowIfCancellationRequested();
+
+        foreach (var (id, role) in outcomes)
+            roles[id] = role;
+        return (kept.OrderByDescending(k => k.Story.Anchor.PublishedAt).ToList(), stopReason);
+    }
+
+    private async Task<string?> ComposeAsync(
+        IReadOnlyList<DuplicateGroup> groups, IReadOnlyList<string> rubrics, IReadOnlyList<string> headlines,
+        RubricComposer composer, Dictionary<string, List<ComposedNote>> notesByRubric,
+        RunCounters counters, Dictionary<long, string> roles, IProgress<RunProgress>? progress, CancellationToken ct)
+    {
+        var byRubric = groups.GroupBy(g => g.Main.Analysis.Rubric).ToDictionary(g => g.Key, g => g.ToList());
+        var order = rubrics.Where(byRubric.ContainsKey).ToList();
+        string? error = null;
+        var done = 0;
+        progress?.Report(new RunProgress(RunStage.Composing, 0, order.Count));
+
+        foreach (var rubric in order)
+        {
+            var rubricGroups = byRubric[rubric];
+            if (error is not null)
+            {
+                // Stopped by the provider: leave the rest queued.
+                counters.RubricsFailed++;
+                foreach (var g in rubricGroups)
+                    ClearRoles(g, roles);
+                continue;
+            }
+
+            try
+            {
+                var result = await composer.ComposeAsync(rubric, rubricGroups, headlines, ct);
+                notesByRubric[rubric] = result.Notes.ToList();
+                foreach (var note in result.Notes)
+                {
+                    foreach (var g in note.Groups)
+                    {
+                        foreach (var item in g.Main.Story.NewsItems)
+                            roles[item.Id] = IssueItemRoles.Note;
+                    }
+                }
+
+                foreach (var g in result.Dropped)
+                {
+                    foreach (var item in g.Main.Story.NewsItems)
+                        roles[item.Id] = IssueItemRoles.Dropped;
+                    counters.Dropped += g.Main.Story.NewsItems.Count();
+                }
+
+                if (result.Failed.Count > 0)
+                {
+                    counters.RubricsFailed++;
+                    foreach (var g in result.Failed)
+                    {
+                        ClearRoles(g, roles);
+                        counters.Failed += g.Main.Story.NewsItems.Count() + g.Repeats.Sum(r => r.Story.NewsItems.Count());
+                    }
+                }
+            }
+            catch (LlmException e)
+            {
+                logger.LogWarning("Composition of rubric {Rubric} failed: {Error}", rubric, e.Message);
+                counters.RubricsFailed++;
+                foreach (var g in rubricGroups)
+                {
+                    ClearRoles(g, roles);
+                    counters.Failed += g.Main.Story.NewsItems.Count() + g.Repeats.Sum(r => r.Story.NewsItems.Count());
+                }
+
+                if (e is LlmRateLimitException)
+                    error = e.Message;
+            }
+
+            progress?.Report(new RunProgress(RunStage.Composing, ++done, order.Count, rubric));
+        }
+
+        return error;
+    }
+
+    /// <summary>Posts of a group that could not be composed stay queued: no role means not consumed.</summary>
+    private static void ClearRoles(DuplicateGroup g, Dictionary<long, string> roles)
+    {
+        foreach (var item in g.Main.Story.NewsItems.Concat(g.Repeats.SelectMany(r => r.Story.NewsItems)))
+            roles[item.Id] = "";
+    }
+
+    private IssueData BuildIssue(
+        AppSettings settings, DateTimeOffset from, DateTimeOffset to,
+        Dictionary<string, List<ComposedNote>> notesByRubric, RunCounters counters, UsageMeter usage)
+    {
+        var all = settings.Model.Rubrics
+            .Where(notesByRubric.ContainsKey)
+            .SelectMany(r => notesByRubric[r].Select((n, index) => (Rubric: r, Note: n, Index: index)))
+            .ToList();
+
+        var lead = all
+            .OrderByDescending(x => x.Note.Importance)
+            .ThenByDescending(x => x.Note.Groups.Sum(g => 1 + g.Repeats.Count))
+            .ThenBy(x => settings.Model.Rubrics.ToList().IndexOf(x.Rubric))
+            .ThenBy(x => x.Index)
+            .First();
+
+        IssueNote ToIssueNote(string rubric, ComposedNote note) => new(
+            rubric, note.Title, note.Text, note.Importance,
+            note.Groups
+                .SelectMany(g => g.Repeats.Prepend(g.Main))
+                .Select(s => new IssueSource(s.SourceName, s.Story.Anchor.Url, s.Story.Anchor.Title ?? s.Analysis.Title, s.Story.Anchor.PublishedAt))
+                .GroupBy(s => s.Url ?? s.SourceName + "\u001f" + s.Title)
+                .Select(g => g.First())
+                .OrderBy(s => s.PublishedAt)
+                .ToList());
+
+        var sections = settings.Model.Rubrics
+            .Where(notesByRubric.ContainsKey)
+            .Select(r => new IssueSection(r, notesByRubric[r]
+                .Select((n, index) => (Note: n, Index: index))
+                .Where(x => !(r == lead.Rubric && x.Index == lead.Index))
+                .OrderByDescending(x => x.Note.Importance).ThenBy(x => x.Index)
+                .Select(x => ToIssueNote(r, x.Note))
+                .ToList()))
+            .Where(s => s.Notes.Count > 0)
+            .ToList();
+
+        return new IssueData
+        {
+            PublicationName = settings.Issue.PickPublicationName(Random.Shared),
+            EditorModel = settings.Model.GetStrong().Model,
+            TriageModel = settings.Model.GetStrong().Model == settings.Model.Cheap.Model ? null : settings.Model.Cheap.Model,
+            Language = settings.Model.IssueLanguage,
+            CreatedAt = time.GetUtcNow(),
+            PeriodFrom = from,
+            PeriodTo = to,
+            Lead = ToIssueNote(lead.Rubric, lead.Note),
+            Sections = sections,
+            Stats = new IssueStats
+            {
+                Collected = counters.Candidates,
+                FilteredByRules = counters.AdsByRules,
+                AdsByModel = counters.AdsByModel,
+                SkippedByModel = counters.SkippedByModel,
+                Duplicates = counters.Duplicates + counters.Dropped,
+                SkippedByLimits = counters.SkippedByLimits,
+                Failed = counters.Failed,
+                Notes = counters.Notes,
+                FailedSources = counters.FailedSources,
+                PromptTokens = usage.PromptTokens,
+                CompletionTokens = usage.CompletionTokens,
+            },
+        };
+    }
+
+    private async Task<List<OutputResult>> WriteOutputsAsync(long issueId, IssueData issue, AppSettings settings, RunTrigger trigger, CancellationToken ct)
+    {
+        var results = new List<OutputResult>();
+        string? pdf = null, markdown = null;
+        foreach (var output in outputs.Where(o => o.IsEnabled(settings, trigger)))
+        {
+            try
+            {
+                var path = await output.WriteAsync(issueId, issue, settings, ct);
+                results.Add(new OutputResult(output.Id, path, null));
+                if (output.Id == "pdf")
+                    pdf = path;
+                else if (output.Id == "markdown")
+                    markdown = path;
+                logger.LogInformation("Issue {IssueId} written to {Output}: {Path}", issueId, output.Id, path);
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                logger.LogError(e, "Output {Output} failed for issue {IssueId}", output.Id, issueId);
+                results.Add(new OutputResult(output.Id, null, e.Message));
+            }
+        }
+
+        if (pdf is not null || markdown is not null)
+            await issues.SetOutputPathsAsync(issueId, pdf, markdown, CancellationToken.None);
+        return results;
+    }
+
+    private static string Shorten(string message) => message.Length <= 500 ? message : message[..497] + "...";
+}

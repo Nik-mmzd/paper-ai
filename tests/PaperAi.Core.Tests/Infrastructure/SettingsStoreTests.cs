@@ -30,6 +30,7 @@ public class SettingsStoreTests
         Assert.Equal("ru", s.Model.IssueLanguage);
         Assert.Contains("Технологии", s.Model.Rubrics);
         Assert.True(s.Filters.EridEnabled);
+        Assert.Equal(["Первый кAIнал", "AI Times"], s.Issue.PublicationNames);
     }
 
     [Fact]
@@ -51,13 +52,13 @@ public class SettingsStoreTests
         var store = new JsonSettingsStore(path, NullLogger<JsonSettingsStore>.Instance, CultureInfo.InvariantCulture);
 
         var s = store.Get();
-        s.Issue.PublicationName = "Утренний листок";
+        s.Issue.PublicationNames = ["Утренний листок", "Вечерний листок"];
         s.Model.Cheap.Model = "some/model:free";
         s.Filters.LinkPatterns.Add("ads.example.com");
         await store.SaveAsync(s, TestContext.Current.CancellationToken);
 
         var reloaded = new JsonSettingsStore(path, NullLogger<JsonSettingsStore>.Instance).Get();
-        Assert.Equal("Утренний листок", reloaded.Issue.PublicationName);
+        Assert.Equal(["Утренний листок", "Вечерний листок"], reloaded.Issue.PublicationNames);
         Assert.Equal("some/model:free", reloaded.Model.Cheap.Model);
         Assert.Equal(["ads.example.com"], reloaded.Filters.LinkPatterns);
     }
@@ -68,9 +69,9 @@ public class SettingsStoreTests
         using var temp = new TempDirectory();
         var store = new JsonSettingsStore(temp.Combine("settings.json"), NullLogger<JsonSettingsStore>.Instance);
 
-        store.Get().Issue.PublicationName = "changed";
+        store.Get().Issue.PublicationNames.Add("changed");
 
-        Assert.NotEqual("changed", store.Get().Issue.PublicationName);
+        Assert.DoesNotContain("changed", store.Get().Issue.PublicationNames);
     }
 
     [Fact]

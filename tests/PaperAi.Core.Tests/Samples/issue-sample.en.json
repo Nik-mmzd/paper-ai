@@ -1,0 +1,69 @@
+{
+  "publicationName": "Morning Sheet",
+  "language": "en",
+  "createdAt": "2026-12-03T09:00:00+03:00",
+  "periodFrom": "2026-12-03T03:00:00+03:00",
+  "periodTo": "2026-12-03T09:00:00+03:00",
+  "lead": {
+    "rubric": "Technology",
+    "title": "City council approves a citywide fibre network",
+    "text": "The city council approved a plan to connect every household to a municipal fibre network by 2029. The first neighbourhoods will be connected next autumn.\n\nCouncillors expect the network to reduce broadband prices and to make interoperability between public services considerably easier.",
+    "importance": 5,
+    "sources": [
+      { "sourceName": "City Gazette", "url": "https://www.city-gazette.example/2026/12/03/fibre", "title": "Fibre for everyone", "publishedAt": "2026-12-03T06:10:00+03:00" },
+      { "sourceName": "Local Wire", "url": "https://localwire.example/tech/1201", "title": null, "publishedAt": "2026-12-03T07:45:00+03:00" }
+    ]
+  },
+  "sections": [
+    {
+      "rubric": "Science",
+      "notes": [
+        {
+          "rubric": "Science",
+          "title": "Researchers map the oldest known river delta",
+          "text": "Geologists reconstructed a river delta that formed more than three billion years ago, using sediment layers preserved in a remote canyon.",
+          "importance": 3,
+          "sources": [
+            { "sourceName": "Science Daily Notes", "url": "https://science-notes.example/geology/delta", "title": null, "publishedAt": "2026-12-03T05:30:00+03:00" }
+          ]
+        }
+      ]
+    },
+    {
+      "rubric": "Sports",
+      "notes": [
+        {
+          "rubric": "Sports",
+          "title": "Home team wins the regional cup",
+          "text": "The home team won the regional cup final 2–1 after a late goal in extra time.",
+          "importance": 2,
+          "sources": [
+            { "sourceName": "Local Wire", "url": "https://localwire.example/sport/1188", "title": null, "publishedAt": "2026-12-03T04:50:00+03:00" }
+          ]
+        },
+        {
+          "rubric": "Sports",
+          "title": "Marathon route changes for next spring",
+          "text": "Organisers moved the start of the city marathon to the riverside to avoid road works on the main avenue.",
+          "importance": 1,
+          "sources": [
+            { "sourceName": "City Gazette", "url": null, "title": null, "publishedAt": "2026-12-03T08:20:00+03:00" }
+          ]
+        }
+      ]
+    }
+  ],
+  "stats": {
+    "collected": 37,
+    "filteredByRules": 2,
+    "adsByModel": 0,
+    "skippedByModel": 9,
+    "duplicates": 5,
+    "skippedByLimits": 0,
+    "failed": 0,
+    "notes": 4,
+    "failedSources": 0,
+    "promptTokens": 20110,
+    "completionTokens": 2950
+  }
+}

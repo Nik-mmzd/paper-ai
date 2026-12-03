@@ -1,0 +1,5 @@
+{
+  "name": { "en": "Markdown", "ru": "Markdown" },
+  "format": "markdown",
+  "entry": "template.md"
+}

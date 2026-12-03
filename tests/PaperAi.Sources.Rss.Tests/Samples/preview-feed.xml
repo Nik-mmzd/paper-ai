@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="{{encoding}}"?>
+<rss version="2.0">
+<channel>
+    <title>Открытые новости: общая лента</title>
+    <description>Новости мира открытых систем</description>
+    <link>https://opensource-news.example/news/</link>
+<item>
+    <title>Выпуск файлового менеджера Звезда 3.0 с поддержкой вкладок</title>
+    <link>https://opensource-news.example/news/art.shtml?num=501</link>
+    <pubDate>Thu, 03 Dec 2026 09:21:36 +0300</pubDate>
+    <description>Опубликован выпуск свободного файлового менеджера Звезда 3.0, развиваемого сообществом добровольцев. В новой версии появилась поддержка вкладок, переработан диалог копирования файлов и добавлена возможность предварительного просмотра изображений. Код проекта написан на языке C и распространяется под лицензией GPLv3. Готовые пакеты подготовлены для нескольких дистрибутивов, ещё ожидается обновление в репозиториях.</description>
+    <guid>https://opensource-news.example/news/art.shtml?num=501</guid>
+</item>
+<item>
+    <title>Уязвимость в библиотеке разбора изображений позволяет выполнить код</title>
+    <link>https://opensource-news.example/news/art.shtml?num=500</link>
+    <pubDate>Thu, 03 Dec 2026 08:54:35 +0300</pubDate>
+    <description>В библиотеке разбора изображений выявлена уязвимость, позволяющая добиться выполнения кода при обработке специально оформленного файла. Проблема устранена в обновлении 2.4.1, пользователям рекомендуется как можно скорее установить исправление. Ошибка вызвана отсутствием проверки размера буфера при чтении заголовка файла.</description>
+    <guid>https://opensource-news.example/news/art.shtml?num=500</guid>
+</item>
+<item>
+    <title>Релиз системы сборки Кирпич 1.2</title>
+    <link>https://opensource-news.example/news/art.shtml?num=499</link>
+    <pubDate>Wed, 02 Dec 2026 21:55:15 +0300</pubDate>
+    <description>Представлен релиз системы сборки Кирпич 1.2, ориентированной на ускорение повторной сборки крупных проектов. Среди изменений: распределённый кэш результатов, ускоренный разбор файлов описания и улучшенная диагностика ошибок.</description>
+    <guid>https://opensource-news.example/news/art.shtml?num=499</guid>
+</item>
+</channel>
+</rss>

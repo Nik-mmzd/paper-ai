@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Hand-made &amp; broken</title>
+    <link>https://handmade.example/</link>
+    <item>
+      <title>Fish &amp; chips&nbsp;&mdash; the AT&T story</title>
+      <link>https://handmade.example/item?id=1&page=2</link>
+      <pubDate>Thu, 03 Dec 2026 06:00:00 GMT</pubDate>
+      <description>Text with &nbsp; an undeclared entity &hellip; and a &bogus; one.</description>
+    </item>
+  </channel>
+</rss>

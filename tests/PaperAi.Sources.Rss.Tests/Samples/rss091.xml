@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<!DOCTYPE rss PUBLIC "-//Netscape Communications//DTD RSS 0.91//EN" "http://my.netscape.com/publish/formats/rss-0.91.dtd">
+<rss version="0.91">
+  <channel>
+    <title>Old School</title>
+    <link>https://old.example.com/</link>
+    <description>RSS 0.91 feed</description>
+    <language>en-us</language>
+    <item>
+      <title>Vintage item</title>
+      <link>https://old.example.com/vintage</link>
+      <description>Item of an RSS 0.91 feed.</description>
+      <pubDate>Wed, 02 Dec 2026 18:45:00 PST</pubDate>
+    </item>
+  </channel>
+</rss>

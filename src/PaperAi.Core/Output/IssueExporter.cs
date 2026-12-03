@@ -1,0 +1,61 @@
+using PaperAi.Core.Issues;
+using PaperAi.Core.Paths;
+using PaperAi.Core.Settings;
+using PaperAi.Core.Storage;
+
+namespace PaperAi.Core.Output;
+
+/// <summary>
+/// Actions on a finished issue from the interface: preview with any template, save PDF or Markdown.
+/// None of them calls the model.
+/// </summary>
+public sealed class IssueExporter(
+    IssueRepository issues,
+    IIssueRenderer renderer,
+    ISettingsStore settings,
+    IAppPaths paths,
+    TimeProvider time,
+    IIssuePrinter? printer = null)
+{
+    /// <summary>Whether PDF can be produced here (not in the web mode).</summary>
+    public bool CanSavePdf => printer is not null;
+
+    /// <summary>Renders the issue with an HTML template and returns the file path.</summary>
+    public async Task<string> RenderHtmlAsync(long issueId, string templateId, CancellationToken ct)
+    {
+        var issue = await LoadAsync(issueId, ct);
+        return await renderer.RenderHtmlFileAsync(issue, issueId, templateId, settings.Get().Issue, ct);
+    }
+
+    /// <summary>Saves a PDF into the configured folder with the given template (or the default one) and remembers the path.</summary>
+    public async Task<string> SavePdfAsync(long issueId, string? templateId, CancellationToken ct)
+    {
+        if (printer is null)
+            throw new NotSupportedException("PDF printing is not available in this environment.");
+
+        var s = settings.Get();
+        var issue = await LoadAsync(issueId, ct);
+        var html = await renderer.RenderHtmlFileAsync(issue, issueId, templateId ?? s.Issue.Template, s.Issue, ct);
+        var folder = OutputFiles.ResolveFolder(s.Output.PdfFolder, paths);
+        var target = OutputFiles.UniquePath(folder, OutputFiles.BuildName(s.Output.FileNameTemplate, issue, issueId, time), ".pdf");
+        await printer.PrintToPdfAsync(html, target, s.Issue.PaperSize, ct);
+        await issues.SetOutputPathsAsync(issueId, target, null, ct);
+        return target;
+    }
+
+    /// <summary>Saves Markdown into the configured folder and remembers the path.</summary>
+    public async Task<string> SaveMarkdownAsync(long issueId, CancellationToken ct)
+    {
+        var s = settings.Get();
+        var issue = await LoadAsync(issueId, ct);
+        var text = await renderer.RenderTextAsync(issue, issueId, MarkdownFolderOutput.TemplateId, s.Issue, ct);
+        var folder = OutputFiles.ResolveFolder(s.Output.MarkdownFolder, paths);
+        var target = OutputFiles.UniquePath(folder, OutputFiles.BuildName(s.Output.FileNameTemplate, issue, issueId, time), ".md");
+        await File.WriteAllTextAsync(target, text, ct);
+        await issues.SetOutputPathsAsync(issueId, null, target, ct);
+        return target;
+    }
+
+    private async Task<IssueData> LoadAsync(long issueId, CancellationToken ct) =>
+        await issues.GetDataAsync(issueId, ct) ?? throw new KeyNotFoundException($"Issue {issueId} does not exist.");
+}

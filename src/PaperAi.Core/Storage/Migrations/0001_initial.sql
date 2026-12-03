@@ -74,9 +74,12 @@ CREATE TABLE issues (
 
 CREATE INDEX ix_issues_created_at ON issues (created_at);
 
+-- Every post the issue consumed, with what happened to it. Posts that failed or were cut by
+-- limits are not recorded, so the next run picks them up again.
 CREATE TABLE issue_items (
     issue_id INTEGER NOT NULL REFERENCES issues (id) ON DELETE CASCADE,
     item_id  INTEGER NOT NULL REFERENCES items (id) ON DELETE CASCADE,
+    role     TEXT    NOT NULL,          -- note | duplicate | dropped | ad_rule | ad_model | skip | context
     PRIMARY KEY (issue_id, item_id)
 );
 

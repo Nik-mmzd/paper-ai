@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>Example News</title>
+    <link>https://news.example.com/</link>
+    <description>Synthetic feed for tests</description>
+    <item>
+      <title>Tom &amp;amp; Jerry&amp;#8217;s   comeback</title>
+      <link>/articles/1001</link>
+      <guid isPermaLink="false">news-1001</guid>
+      <pubDate>Thu, 03 Dec 2026 09:21:36 +0300</pubDate>
+      <description>Short teaser.</description>
+      <content:encoded><![CDATA[
+        <h2>Background</h2>
+        <p>First paragraph with <a href="/related/1">a relative link</a> and&nbsp;entities&mdash;decoded &amp; kept.</p>
+        <p>Second<br>line</p>
+        <ul><li>One</li><li>Two</li></ul>
+        <img src="/img/1.jpg" alt="picture">
+        <script>alert("x")</script><style>p { color: red; }</style>
+        <p><a href="https://other.example.org/x">absolute</a>, <a href="/related/1">duplicate</a>,
+        <a href="mailto:editor@example.com">mail</a>, <a href="javascript:void(0)">script</a>, <a href="#top">anchor</a>.</p>
+      ]]></content:encoded>
+    </item>
+    <item>
+      <title>Second story</title>
+      <link>https://news.example.com/articles/1002</link>
+      <pubDate>Thu, 03 Dec 2026 08:00:00 GMT</pubDate>
+      <description>&lt;p&gt;HTML in an escaped description with a &lt;a href="https://news.example.com/more"&gt;link&lt;/a&gt;.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Linkless note</title>
+      <pubDate>03 Dec 2026 02:00 EST</pubDate>
+      <description>Plain text body.
+
+Second paragraph.</description>
+    </item>
+    <item>
+      <title>Dublin Core dated</title>
+      <link>https://news.example.com/articles/1004</link>
+      <dc:date>2026-12-02T23:30:00+03:00</dc:date>
+      <description>Dated with dc:date only.</description>
+    </item>
+    <item>
+      <title>Undated</title>
+      <link>https://news.example.com/articles/1005</link>
+      <description>No date at all.</description>
+    </item>
+  </channel>
+</rss>

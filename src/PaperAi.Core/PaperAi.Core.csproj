@@ -12,6 +12,10 @@
     <PackageReference Include="Serilog" />
     <PackageReference Include="Serilog.Sinks.File" />
     <PackageReference Include="Serilog.Extensions.Logging" />
+    <PackageReference Include="OpenAI" />
+    <PackageReference Include="AngleSharp" />
+    <PackageReference Include="SmartReader" />
+    <PackageReference Include="Scriban" />
   </ItemGroup>
 
   <ItemGroup>

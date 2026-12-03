@@ -21,6 +21,10 @@ public static class DefaultContent
           Keep a neutral tone without opinions or clickbait. Summaries are short and factual.
           """;
 
+    /// <summary>Default publication names for the masthead.</summary>
+    public static IReadOnlyList<string> PublicationNames(string language) =>
+        language == "ru" ? ["Первый кAIнал", "AI Times"] : ["AI Times"];
+
     /// <summary>Conservative default ad phrases.</summary>
     public static IReadOnlyList<string> AdTextPatterns { get; } =
     [

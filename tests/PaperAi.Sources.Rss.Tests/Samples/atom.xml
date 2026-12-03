@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Example Blog</title>
+  <link rel="self" href="https://blog.example.net/atom.xml"/>
+  <link rel="alternate" type="text/html" href="https://blog.example.net/"/>
+  <id>tag:blog.example.net,2026:feed</id>
+  <updated>2026-12-03T10:00:00Z</updated>
+  <entry>
+    <title type="html">Hello &lt;em&gt;world&lt;/em&gt; &amp;amp; friends</title>
+    <id>tag:blog.example.net,2026:1</id>
+    <link rel="alternate" type="text/html" href="/posts/hello"/>
+    <published>2026-12-03T10:00:00Z</published>
+    <updated>2026-12-03T11:00:00Z</updated>
+    <summary>A short summary.</summary>
+    <content type="html">&lt;p&gt;The full post body, long enough to beat the summary, with &lt;a href="images/../notes"&gt;notes&lt;/a&gt;.&lt;/p&gt;&lt;p&gt;Second paragraph.&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <title>XHTML entry</title>
+    <id>tag:blog.example.net,2026:2</id>
+    <link href="https://blog.example.net/posts/xhtml"/>
+    <updated>2026-12-02T12:00:00+01:00</updated>
+    <content type="xhtml">
+      <div xmlns="http://www.w3.org/1999/xhtml">
+        <p>Rich <b>XHTML</b> content &amp; a <a href="https://example.org/ref">reference</a>.</p>
+        <p>Another paragraph.</p>
+      </div>
+    </content>
+  </entry>
+</feed>

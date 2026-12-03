@@ -1,0 +1,79 @@
+{{~ ## Digest: one column, larger type, rubric headings, sources as links. Data is pre-escaped. ## ~}}
+{{~ func source_line(note) ~}}
+{{~ if note.source_count == 0; ret; end ~}}
+<p class="sources">
+{{- if note.source_count > 1 }}{{ labels.sources }}: {{ else }}{{ labels.source }}: {{ end -}}
+{{- for s in note.sources -}}
+{{- if !for.first }}; {{ end -}}
+<span class="source">{{ if s.url }}<a href="{{ s.url }}">{{ s.name }}</a>{{ else }}{{ s.name }}{{ end }}, <time datetime="{{ s.datetime_iso }}">{{ s.time }}</time></span>
+{{- end -}}
+</p>
+{{~ end ~}}
+{{~ func note_body(note) ~}}
+{{~ for p in note.paragraphs ~}}
+<p>{{ p }}</p>
+{{~ end ~}}
+{{ source_line note }}
+{{~ end ~}}
+<!doctype html>
+<html lang="{{ issue.language }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ issue.publication }} — {{ issue.date }}</title>
+<link rel="stylesheet" href="style.css">
+<style>
+@page { size: {{ layout.page_size }}; }
+{{~ if layout.paper_size == "A5" }}
+@page { margin: 12mm 12mm 14mm; }
+{{~ end }}
+:root { --font-scale: {{ layout.font_scale }}; }
+</style>
+</head>
+<body class="paper-{{ layout.paper_size | string.downcase }}">
+<div class="page">
+<header class="masthead">
+<h1 class="publication">{{ issue.publication }}</h1>
+<p class="meta"><span>{{ issue.date_long }}</span> · <span>{{ issue.number_text }}</span></p>
+<p class="meta period">{{ labels.period }}: <time datetime="{{ issue.period_from_iso }}/{{ issue.period_to_iso }}">{{ issue.period }}</time></p>
+{{~ if issue.sections.size > 1 ~}}
+<nav class="contents"><span class="contents-label">{{ labels.contents }}:</span>
+{{- for section in issue.sections -}}
+{{- if !for.first }} · {{ else }} {{ end -}}
+<a href="#{{ section.anchor }}">{{ section.rubric }}</a>
+{{- end -}}
+</nav>
+{{~ end ~}}
+</header>
+<main>
+{{~ if issue.lead ~}}
+<article class="note lead">
+<div class="kicker">{{ labels.lead }}</div>
+<h2 class="lead-title">{{ issue.lead.title }}</h2>
+{{ note_body issue.lead }}
+</article>
+{{~ end ~}}
+{{~ for section in issue.sections ~}}
+<section class="rubric" id="{{ section.anchor }}">
+<h2 class="rubric-title">{{ section.rubric }}</h2>
+{{~ for note in section.notes ~}}
+<article class="note importance-{{ note.importance }}">
+<h3>{{ note.title }}</h3>
+{{ note_body note }}
+</article>
+{{~ end ~}}
+</section>
+{{~ end ~}}
+{{~ if issue.is_empty ~}}
+<p class="empty">{{ labels.empty }}</p>
+{{~ end ~}}
+</main>
+<footer class="colophon">
+{{~ if issue.stats.line != "" ~}}
+<p class="stats"><span class="stats-label">{{ labels.stats }}.</span> {{ issue.stats.line }}</p>
+{{~ end ~}}
+<p class="imprint">{{ if issue.editor_model }}{{ labels.editor }} — {{ issue.editor_model }}. {{ if issue.triage_model }}{{ labels.triage }} — {{ issue.triage_model }}. {{ end }}{{ end }}{{ labels.generated_by }}</p>
+</footer>
+</div>
+</body>
+</html>

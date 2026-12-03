@@ -1,0 +1,308 @@
+/* Paper AI — digest template.
+   Fonts: PT Serif and PT Sans by ParaType, SIL Open Font License 1.1 (see fonts/<family>/OFL.txt).
+   They are registered under their own family names so the bundled files are used even when other
+   versions of PT fonts are installed, and a missing file shows up as an obvious fallback.
+   Paper size and font scale come from the inline style in template.html. */
+
+@font-face {
+  font-family: "Issue Serif";
+  src: url("fonts/ptserif/PT_Serif-Web-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Issue Serif";
+  src: url("fonts/ptserif/PT_Serif-Web-Italic.ttf") format("truetype");
+  font-weight: 400;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: "Issue Serif";
+  src: url("fonts/ptserif/PT_Serif-Web-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Issue Serif";
+  src: url("fonts/ptserif/PT_Serif-Web-BoldItalic.ttf") format("truetype");
+  font-weight: 700;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: "Issue Sans";
+  src: url("fonts/ptsans/PT_Sans-Web-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Issue Sans";
+  src: url("fonts/ptsans/PT_Sans-Web-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+}
+
+:root {
+  --font-scale: 1;
+
+  --serif: "Issue Serif", Georgia, "Times New Roman", serif;
+  --sans: "Issue Sans", "Segoe UI", Arial, sans-serif;
+
+  --fs-body: calc(11.5pt * var(--font-scale));
+  --fs-small: calc(8.5pt * var(--font-scale));
+  --fs-meta: calc(9.5pt * var(--font-scale));
+  --fs-note-title: calc(13.5pt * var(--font-scale));
+  --fs-rubric: calc(10pt * var(--font-scale));
+  --fs-lead-title: calc(20pt * var(--font-scale));
+  --fs-lead-body: calc(12.5pt * var(--font-scale));
+  --fs-publication: calc(30pt * var(--font-scale));
+
+  --ink: #161616;
+  --muted: #555;
+  --link: #1d4f91;
+  --hairline: #c8c8c8;
+  --accent: #8c1c13;
+}
+
+.paper-a5 {
+  --fs-body: calc(10.5pt * var(--font-scale));
+  --fs-lead-body: calc(11.5pt * var(--font-scale));
+  --fs-lead-title: calc(17pt * var(--font-scale));
+  --fs-publication: calc(24pt * var(--font-scale));
+}
+
+@page {
+  margin: 16mm 18mm 17mm;
+
+  @bottom-center {
+    content: counter(page);
+    font-family: "Issue Sans", sans-serif;
+    font-size: 8pt;
+    color: #777;
+  }
+}
+
+html {
+  font-family: var(--serif);
+  font-size: var(--fs-body);
+  line-height: 1.45;
+  color: var(--ink);
+  background: #fff;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+  font-kerning: normal;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+}
+
+.page {
+  max-width: 42em;
+  margin: 0 auto;
+}
+
+a {
+  color: var(--link);
+  text-decoration: underline;
+  text-decoration-thickness: 0.5pt;
+  text-underline-offset: 0.15em;
+}
+
+p {
+  margin: 0 0 0.55em;
+  text-align: justify;
+  -webkit-hyphens: auto;
+  hyphens: auto;
+  hyphenate-limit-chars: 6 3 3;
+  orphans: 2;
+  widows: 2;
+}
+
+h1,
+h2,
+h3 {
+  -webkit-hyphens: manual;
+  hyphens: manual;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  break-after: avoid;
+  break-inside: avoid;
+}
+
+/* ---- Masthead ---- */
+
+.masthead {
+  border-bottom: 1.5pt solid var(--ink);
+  padding-bottom: 3mm;
+  margin-bottom: 6mm;
+}
+
+.publication {
+  font-family: var(--serif);
+  font-size: var(--fs-publication);
+  font-weight: 700;
+  line-height: 1.1;
+  margin: 0 0 1.5mm;
+}
+
+.meta {
+  font-family: var(--sans);
+  font-size: var(--fs-meta);
+  color: var(--muted);
+  text-align: left;
+  margin: 0;
+  hyphens: none;
+}
+
+.contents {
+  font-family: var(--sans);
+  font-size: var(--fs-meta);
+  margin-top: 2.5mm;
+  line-height: 1.5;
+}
+
+.contents-label {
+  font-weight: 700;
+}
+
+.contents a {
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* ---- Lead ---- */
+
+.lead {
+  margin-bottom: 7mm;
+  padding-bottom: 5mm;
+  border-bottom: 0.6pt solid var(--hairline);
+}
+
+.kicker {
+  font-family: var(--sans);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 1mm;
+}
+
+.lead-title {
+  font-family: var(--serif);
+  font-size: var(--fs-lead-title);
+  font-weight: 700;
+  line-height: 1.15;
+  margin: 0 0 3mm;
+}
+
+.lead p {
+  font-size: var(--fs-lead-body);
+}
+
+.lead .sources {
+  font-size: var(--fs-small);
+}
+
+/* ---- Rubrics and notes ---- */
+
+.rubric {
+  margin-top: 7mm;
+}
+
+.rubric-title {
+  font-family: var(--sans);
+  font-size: var(--fs-rubric);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 3.5mm;
+  padding-bottom: 1.2mm;
+  border-bottom: 1.2pt solid var(--ink);
+}
+
+.note {
+  margin: 0 0 5mm;
+}
+
+.note h3 {
+  font-family: var(--serif);
+  font-size: var(--fs-note-title);
+  font-weight: 700;
+  line-height: 1.25;
+  margin: 0 0 1.5mm;
+}
+
+.note h3 + p {
+  orphans: 3;
+}
+
+.sources {
+  font-family: var(--sans);
+  font-size: var(--fs-small);
+  line-height: 1.4;
+  color: var(--muted);
+  text-align: left;
+  -webkit-hyphens: none;
+  hyphens: none;
+  margin: 0.8mm 0 0;
+  break-before: avoid;
+  break-inside: avoid;
+}
+
+.empty {
+  font-style: italic;
+  text-align: center;
+}
+
+/* ---- Colophon ---- */
+
+.colophon {
+  margin-top: 8mm;
+  padding-top: 2mm;
+  border-top: 0.6pt solid var(--ink);
+  font-family: var(--sans);
+  font-size: var(--fs-small);
+  color: var(--muted);
+  break-inside: avoid;
+}
+
+.colophon p {
+  text-align: left;
+  hyphens: none;
+  margin: 0 0 0.6mm;
+}
+
+.stats-label {
+  font-weight: 700;
+}
+
+@media screen {
+  html {
+    background: #fbfaf7;
+  }
+
+  .page {
+    padding: 10mm 6mm 14mm;
+  }
+}
+
+@media print {
+  .page {
+    max-width: none;
+  }
+
+  /* On paper a link is read, not clicked: keep it quiet. */
+  a {
+    color: inherit;
+    text-decoration-color: #999;
+  }
+}

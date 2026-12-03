@@ -1,0 +1,353 @@
+/* Paper AI — newspaper template.
+   Fonts: PT Serif and PT Sans by ParaType, SIL Open Font License 1.1 (see fonts/<family>/OFL.txt).
+   They are registered under their own family names so the bundled files are used even when other
+   versions of PT fonts are installed, and a missing file shows up as an obvious fallback.
+   Paper size, columns and font scale come from the inline style in template.html. */
+
+@font-face {
+  font-family: "Issue Serif";
+  src: url("fonts/ptserif/PT_Serif-Web-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Issue Serif";
+  src: url("fonts/ptserif/PT_Serif-Web-Italic.ttf") format("truetype");
+  font-weight: 400;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: "Issue Serif";
+  src: url("fonts/ptserif/PT_Serif-Web-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Issue Serif";
+  src: url("fonts/ptserif/PT_Serif-Web-BoldItalic.ttf") format("truetype");
+  font-weight: 700;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: "Issue Sans";
+  src: url("fonts/ptsans/PT_Sans-Web-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Issue Sans";
+  src: url("fonts/ptsans/PT_Sans-Web-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+}
+
+:root {
+  --font-scale: 1;
+  --columns: 3;
+  --page-width: 210mm;
+
+  --serif: "Issue Serif", Georgia, "Times New Roman", serif;
+  --sans: "Issue Sans", "Segoe UI", Arial, sans-serif;
+
+  --fs-body: calc(9.4pt * var(--font-scale));
+  --fs-small: calc(7pt * var(--font-scale));
+  --fs-note-title: calc(11pt * var(--font-scale));
+  --fs-note-title-major: calc(12.5pt * var(--font-scale));
+  --fs-rubric: calc(8.5pt * var(--font-scale));
+  --fs-lead-title: calc(25pt * var(--font-scale));
+  --fs-lead-body: calc(10.8pt * var(--font-scale));
+  --fs-publication: calc(44pt * var(--font-scale));
+
+  --ink: #111;
+  --muted: #4a4a4a;
+  --hairline: #9a9a9a;
+  --column-gap: 5mm;
+}
+
+.paper-a5 {
+  --fs-lead-title: calc(19pt * var(--font-scale));
+  --fs-lead-body: calc(10pt * var(--font-scale));
+  --fs-publication: calc(30pt * var(--font-scale));
+  --column-gap: 4.5mm;
+}
+
+@page {
+  margin: 12mm 11mm 13mm;
+
+  @bottom-center {
+    content: counter(page);
+    font-family: "Issue Sans", sans-serif;
+    font-size: 7pt;
+    color: #666;
+  }
+}
+
+html {
+  font-family: var(--serif);
+  font-size: var(--fs-body);
+  line-height: 1.32;
+  color: var(--ink);
+  background: #fff;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+  font-kerning: normal;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* ---- Masthead ---- */
+
+.masthead {
+  text-align: center;
+  margin-bottom: 4mm;
+  border-bottom: 2pt solid var(--ink);
+}
+
+.ears {
+  display: flex;
+  justify-content: space-between;
+  gap: 4mm;
+  font-family: var(--sans);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding-bottom: 1.2mm;
+  border-bottom: 0.5pt solid var(--ink);
+}
+
+.publication {
+  font-family: var(--serif);
+  font-size: var(--fs-publication);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  margin: 2.5mm 0 2mm;
+}
+
+.dateline {
+  font-family: var(--sans);
+  font-size: var(--fs-small);
+  letter-spacing: 0.03em;
+  padding: 1.1mm 0 1.2mm;
+  border-top: 0.5pt solid var(--ink);
+  margin-bottom: 0.8mm;
+}
+
+/* ---- Columns ---- */
+
+.columns {
+  column-count: var(--columns);
+  column-gap: var(--column-gap);
+  column-rule: 0.4pt solid var(--hairline);
+  column-fill: balance;
+}
+
+p {
+  margin: 0;
+  text-align: justify;
+  text-justify: inter-word;
+  -webkit-hyphens: auto;
+  hyphens: auto;
+  hyphenate-limit-chars: 6 3 3;
+  orphans: 2;
+  widows: 2;
+}
+
+p + p {
+  text-indent: 1em;
+}
+
+h1,
+h2,
+h3 {
+  -webkit-hyphens: manual;
+  hyphens: manual;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+/* Column headlines are narrow: let long words break rather than stick into the next column. */
+.note h3 {
+  -webkit-hyphens: auto;
+  hyphens: auto;
+}
+
+/* ---- Lead story ---- */
+
+.lead .kicker {
+  column-span: all;
+  font-family: var(--sans);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin: 0 0 1mm;
+}
+
+.lead .kicker-rubric {
+  font-weight: 400;
+}
+
+.lead-title {
+  column-span: all;
+  font-family: var(--serif);
+  font-size: var(--fs-lead-title);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.005em;
+  margin: 0 0 3mm;
+}
+
+.lead p {
+  font-size: var(--fs-lead-body);
+  line-height: 1.34;
+}
+
+.lead .sources {
+  font-size: var(--fs-small);
+}
+
+.lead-end {
+  column-span: all;
+  height: 0;
+  border: 0;
+  border-top: 1pt solid var(--ink);
+  margin: 3mm 0 3.5mm;
+}
+
+/* ---- Rubrics and notes ---- */
+
+.rubric + .rubric {
+  margin-top: 4.5mm;
+}
+
+.rubric-title {
+  font-family: var(--sans);
+  font-size: var(--fs-rubric);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  line-height: 1.2;
+  margin: 0 0 2.2mm;
+  padding: 1mm 0 0.9mm;
+  border-top: 1.6pt solid var(--ink);
+  border-bottom: 0.5pt solid var(--ink);
+  break-after: avoid;
+  break-inside: avoid;
+}
+
+.note {
+  margin: 0;
+}
+
+.note + .note {
+  margin-top: 2.4mm;
+  padding-top: 2.2mm;
+  border-top: 0.4pt solid var(--hairline);
+}
+
+.note h3 {
+  font-family: var(--serif);
+  font-size: var(--fs-note-title);
+  font-weight: 700;
+  line-height: 1.16;
+  margin: 0 0 1.1mm;
+  text-align: left;
+  break-after: avoid;
+  break-inside: avoid;
+}
+
+.note.importance-4 h3,
+.note.importance-5 h3 {
+  font-size: var(--fs-note-title-major);
+}
+
+.note h3 + p {
+  orphans: 3;
+}
+
+.sources {
+  font-family: var(--sans);
+  font-size: var(--fs-small);
+  line-height: 1.3;
+  color: var(--muted);
+  text-align: left;
+  text-indent: 0 !important;
+  -webkit-hyphens: none;
+  hyphens: none;
+  margin-top: 1mm;
+  break-before: avoid;
+  break-inside: avoid;
+}
+
+.source {
+  white-space: normal;
+}
+
+.empty {
+  font-style: italic;
+  text-align: center;
+  column-span: all;
+}
+
+/* ---- Colophon ---- */
+
+.colophon {
+  margin-top: 4mm;
+  padding-top: 1.5mm;
+  border-top: 1pt solid var(--ink);
+  font-family: var(--sans);
+  font-size: var(--fs-small);
+  color: var(--muted);
+  text-align: center;
+  break-inside: avoid;
+}
+
+.colophon p {
+  text-align: center;
+  hyphens: none;
+}
+
+.colophon p + p {
+  text-indent: 0;
+  margin-top: 0.6mm;
+}
+
+/* ---- Screen preview: a sheet of paper; each rubric becomes its own band of short columns ---- */
+
+@media screen {
+  html {
+    background: #e7e5e0;
+  }
+
+  .sheet {
+    box-sizing: border-box;
+    max-width: var(--page-width);
+    margin: 8mm auto;
+    padding: 12mm 11mm 13mm;
+    background: #fff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  }
+
+  .rubric-title {
+    column-span: all;
+  }
+
+  a:hover {
+    text-decoration: underline;
+  }
+}

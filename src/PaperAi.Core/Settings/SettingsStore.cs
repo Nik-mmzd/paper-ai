@@ -116,6 +116,8 @@ public sealed class JsonSettingsStore : ISettingsStore
         s.Model.Strong ??= new ModelProfile();
         s.Issue ??= new IssueSettings();
         s.Output ??= new OutputSettings();
+        s.PluginSettings = new Dictionary<string, Dictionary<string, string?>>(
+            s.PluginSettings ?? [], StringComparer.OrdinalIgnoreCase);
 
         s.General.UiLanguage ??= "";
         s.General.CacheTtlDays = Math.Clamp(s.General.CacheTtlDays, 1, 3650);
@@ -149,7 +151,9 @@ public sealed class JsonSettingsStore : ISettingsStore
         s.Issue.Template = string.IsNullOrWhiteSpace(s.Issue.Template) ? "newspaper" : s.Issue.Template.Trim();
         s.Issue.PaperSize = string.IsNullOrWhiteSpace(s.Issue.PaperSize) ? "A4" : s.Issue.PaperSize.Trim();
         s.Issue.FontScalePercent = Math.Clamp(s.Issue.FontScalePercent, 50, 200);
-        s.Issue.PublicationName ??= "Paper AI";
+        s.Issue.PublicationNames = Clean(s.Issue.PublicationNames);
+        if (s.Issue.PublicationNames.Count == 0)
+            s.Issue.PublicationNames = DefaultContent.PublicationNames(m.IssueLanguage).ToList();
 
         s.Output.PdfFolder ??= "";
         s.Output.MarkdownFolder ??= "";

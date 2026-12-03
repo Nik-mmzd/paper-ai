@@ -1,0 +1,161 @@
+using System.Text.Json;
+using Dapper;
+using PaperAi.Core.Issues;
+
+namespace PaperAi.Core.Storage;
+
+/// <summary>Finished issues and the posts they consumed.</summary>
+public sealed class IssueRepository(Database db)
+{
+    internal static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { WriteIndented = false };
+
+    private const string SummaryColumns =
+        "id, created_at, period_from, period_to, mode, trigger, language, pdf_path, markdown_path";
+
+    /// <summary>Stores an issue and records which posts it consumed. Returns the issue id.</summary>
+    public async Task<long> CreateAsync(
+        long? runId,
+        RunMode mode,
+        RunTrigger trigger,
+        IssueData issue,
+        IReadOnlyCollection<(long ItemId, string Role)> items,
+        CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        await using var tx = await c.BeginTransactionAsync(ct);
+        var id = await c.ExecuteScalarAsync<long>(
+            """
+            INSERT INTO issues (run_id, created_at, period_from, period_to, mode, trigger, language, data_json)
+            VALUES (@runId, @createdAt, @from, @to, @mode, @trigger, @language, @data)
+            RETURNING id
+            """,
+            new
+            {
+                runId,
+                createdAt = Time.ToMs(issue.CreatedAt),
+                from = Time.ToMs(issue.PeriodFrom),
+                to = Time.ToMs(issue.PeriodTo),
+                mode = ToDb(mode),
+                trigger = ToDb(trigger),
+                language = issue.Language,
+                data = JsonSerializer.Serialize(issue, JsonOptions),
+            }, tx);
+
+        foreach (var (itemId, role) in items)
+        {
+            await c.ExecuteAsync(
+                "INSERT OR REPLACE INTO issue_items (issue_id, item_id, role) VALUES (@id, @itemId, @role)",
+                new { id, itemId, role }, tx);
+        }
+
+        await tx.CommitAsync(ct);
+        return id;
+    }
+
+    public async Task<IssueData?> GetDataAsync(long id, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        var json = await c.ExecuteScalarAsync<string?>(new CommandDefinition(
+            "SELECT data_json FROM issues WHERE id = @id", new { id }, cancellationToken: ct));
+        return json is null ? null : JsonSerializer.Deserialize<IssueData>(json, JsonOptions);
+    }
+
+    public async Task<IssueSummary?> GetSummaryAsync(long id, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        var row = await c.QuerySingleOrDefaultAsync<Row>(new CommandDefinition(
+            $"SELECT {SummaryColumns} FROM issues WHERE id = @id", new { id }, cancellationToken: ct));
+        return row is null ? null : Map(row);
+    }
+
+    public async Task<IReadOnlyList<IssueSummary>> ListAsync(int limit, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        var rows = await c.QueryAsync<Row>(new CommandDefinition(
+            $"SELECT {SummaryColumns} FROM issues ORDER BY created_at DESC, id DESC LIMIT @limit",
+            new { limit }, cancellationToken: ct));
+        return rows.Select(Map).ToList();
+    }
+
+    public async Task SetOutputPathsAsync(long id, string? pdfPath, string? markdownPath, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        await c.ExecuteAsync(new CommandDefinition(
+            """
+            UPDATE issues
+            SET pdf_path = COALESCE(@pdfPath, pdf_path), markdown_path = COALESCE(@markdownPath, markdown_path)
+            WHERE id = @id
+            """,
+            new { id, pdfPath, markdownPath }, cancellationToken: ct));
+    }
+
+    /// <summary>Headlines of issues created since <paramref name="since"/>, used to suppress repeats.</summary>
+    public async Task<IReadOnlyList<string>> GetRecentHeadlinesAsync(DateTimeOffset since, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        var jsons = await c.QueryAsync<string>(new CommandDefinition(
+            "SELECT data_json FROM issues WHERE created_at >= @since ORDER BY created_at DESC",
+            new { since = Time.ToMs(since) }, cancellationToken: ct));
+
+        var result = new List<string>();
+        foreach (var json in jsons)
+        {
+            var issue = JsonSerializer.Deserialize<IssueData>(json, JsonOptions);
+            if (issue is null)
+                continue;
+            if (issue.Lead is not null)
+                result.Add(issue.Lead.Title);
+            result.AddRange(issue.Sections.SelectMany(s => s.Notes).Select(n => n.Title));
+        }
+
+        return result.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    /// <summary>Post ids and roles recorded for an issue.</summary>
+    public async Task<IReadOnlyList<(long ItemId, string Role)>> GetItemsAsync(long id, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        var rows = await c.QueryAsync<(long, string)>(new CommandDefinition(
+            "SELECT item_id, role FROM issue_items WHERE issue_id = @id", new { id }, cancellationToken: ct));
+        return rows.ToList();
+    }
+
+    internal static string ToDb(RunMode mode) => mode == RunMode.Period ? "period" : "since_last";
+
+    internal static RunMode ModeFromDb(string value) => value == "period" ? RunMode.Period : RunMode.SinceLastRun;
+
+    internal static string ToDb(RunTrigger trigger) => trigger switch
+    {
+        RunTrigger.Scheduled => "scheduled",
+        RunTrigger.CommandLine => "command_line",
+        RunTrigger.Cli => "cli",
+        _ => "manual",
+    };
+
+    internal static RunTrigger TriggerFromDb(string value) => value switch
+    {
+        "scheduled" => RunTrigger.Scheduled,
+        "command_line" => RunTrigger.CommandLine,
+        "cli" => RunTrigger.Cli,
+        _ => RunTrigger.Manual,
+    };
+
+    private static IssueSummary Map(Row r) => new(
+        r.id, Time.FromMs(r.created_at), Time.FromMs(r.period_from), Time.FromMs(r.period_to),
+        ModeFromDb(r.mode), TriggerFromDb(r.trigger), r.language, r.pdf_path, r.markdown_path);
+
+#pragma warning disable IDE1006 // Column names
+    private sealed class Row
+    {
+        public long id { get; set; }
+        public long created_at { get; set; }
+        public long period_from { get; set; }
+        public long period_to { get; set; }
+        public string mode { get; set; } = "";
+        public string trigger { get; set; } = "";
+        public string language { get; set; } = "";
+        public string? pdf_path { get; set; }
+        public string? markdown_path { get; set; }
+    }
+#pragma warning restore IDE1006
+}

@@ -1,0 +1,5 @@
+{
+  "name": { "en": "Newspaper", "ru": "Газета" },
+  "format": "html",
+  "entry": "template.html"
+}
