@@ -30,6 +30,16 @@ public sealed class AdaptiveLimiter
         }
     }
 
+    /// <summary>When the current pause ends; in the past when there is none. For tests.</summary>
+    internal DateTimeOffset ResumeAt
+    {
+        get
+        {
+            lock (_lock)
+                return _resumeAt;
+        }
+    }
+
     /// <summary>Waits for a slot and for the end of any pause; dispose the result to release the slot.</summary>
     public async Task<IDisposable> AcquireAsync(CancellationToken ct)
     {

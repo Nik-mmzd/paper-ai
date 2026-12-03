@@ -184,18 +184,35 @@ public class OpenAiCompatibleClientTests
             r.Headers.TryAddWithoutValidation("Retry-After", "20");
             return r;
         });
-        var client = new OpenAiCompatibleClient("https://llm.example/v1", SecretKey, "m", new AdaptiveLimiter(1, time), time,
+        var limiter = new AdaptiveLimiter(1, time);
+        var client = new OpenAiCompatibleClient("https://llm.example/v1", SecretKey, "m", limiter, time,
             NullLogger.Instance, new LlmClientOptions(), new HttpClient(handler));
+        var ct = TestContext.Current.CancellationToken;
 
-        var requests = Enumerable.Range(0, 5).Select(_ => client.CompleteAsync(Request, TestContext.Current.CancellationToken)).ToList();
-        await Task.Delay(200, TestContext.Current.CancellationToken);
+        var requests = Enumerable.Range(0, 5).Select(_ => client.CompleteAsync(Request, ct)).ToList();
 
-        // One request was sent; it and the four queued ones wait for the provider's 20 s.
+        // One request was sent; it and the four queued ones wait for the provider's 20 s. The clock may only move
+        // once the pause is set, otherwise the pause would count from the moved clock.
+        await WaitUntilAsync(() => Volatile.Read(ref calls) == 1 && limiter.ResumeAt > time.GetUtcNow(), ct);
+        await Task.Delay(100, ct);
         Assert.Equal(1, Volatile.Read(ref calls));
+
         time.Advance(TimeSpan.FromSeconds(21));
-        await Task.Delay(200, TestContext.Current.CancellationToken);
+        await WaitUntilAsync(() => Volatile.Read(ref calls) == 2, ct);
+        await Task.Delay(100, ct);
         Assert.Equal(2, Volatile.Read(ref calls));
         Assert.All(requests, r => Assert.False(r.IsCompleted));
+    }
+
+    /// <summary>Waits for background work to reach a state; real time, because the work runs on the thread pool.</summary>
+    private static async Task WaitUntilAsync(Func<bool> condition, CancellationToken ct)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(15);
+        while (!condition())
+        {
+            Assert.True(DateTime.UtcNow < deadline, "The expected state was not reached in time.");
+            await Task.Delay(10, ct);
+        }
     }
 
     [Fact]
