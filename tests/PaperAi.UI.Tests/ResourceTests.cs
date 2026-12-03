@@ -63,6 +63,8 @@ public partial class ResourceTests
         Assert.Contains("Output_pdf", defined);
         Assert.Contains("Output_markdown", defined);
         Assert.Contains("Output_print", defined);
+        foreach (var origin in Enum.GetValues<PaperAi.Core.Sources.PluginOrigin>())
+            Assert.Contains($"PluginsPage_Origin{origin}", defined);
     }
 
     [Fact]

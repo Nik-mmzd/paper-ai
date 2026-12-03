@@ -26,6 +26,18 @@
     <ProjectReference Include="..\PaperAi.Sources.Rss\PaperAi.Sources.Rss.csproj" />
   </ItemGroup>
 
+  <!-- Telegram is an external plugin: built first, not referenced, copied into plugins\Telegram. -->
+  <ItemGroup>
+    <ProjectReference Include="..\PaperAi.Sources.Telegram\PaperAi.Sources.Telegram.csproj" ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+
+  <Target Name="CopyTelegramPlugin" AfterTargets="Build">
+    <MSBuild Projects="..\PaperAi.Sources.Telegram\PaperAi.Sources.Telegram.csproj" Targets="GetPluginFiles" Properties="Configuration=$(Configuration)">
+      <Output TaskParameter="TargetOutputs" ItemName="TelegramPluginFile" />
+    </MSBuild>
+    <Copy SourceFiles="@(TelegramPluginFile)" DestinationFiles="@(TelegramPluginFile->'$(OutDir)plugins\Telegram\%(DestinationSubDirectory)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Wpf" />
     <PackageReference Include="Microsoft.Web.WebView2" />
@@ -36,6 +48,7 @@
 
   <ItemGroup>
     <None Include="..\..\templates\**\*" Link="templates\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\docs\*.md" Link="docs\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

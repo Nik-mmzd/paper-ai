@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\PaperAi.Sources.Telegram\PaperAi.Sources.Telegram.csproj" />
+    <!-- The plugin does not copy the shared contract; tests need it next to them. -->
+    <ProjectReference Include="..\..\src\PaperAi.Plugin.Abstractions\PaperAi.Plugin.Abstractions.csproj" />
+    <!-- The plugin loader, tested on the real plugin. -->
+    <ProjectReference Include="..\..\src\PaperAi.Core\PaperAi.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+
+</Project>

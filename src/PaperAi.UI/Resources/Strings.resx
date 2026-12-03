@@ -643,7 +643,7 @@
     <value>This source no longer exists.</value>
   </data>
   <data name="SourceEdit_NothingFound" xml:space="preserve">
-    <value>Nothing was found at this address. Check it, or enter the feed address in the form below.</value>
+    <value>Nothing was found. Refine the query, or fill in the form below yourself.</value>
   </data>
   <data name="SourceEdit_Pick" xml:space="preserve">
     <value>Use this</value>
@@ -1016,5 +1016,74 @@
   </data>
   <data name="Notify_NoDefaultPrinter" xml:space="preserve">
     <value>Not printed: no printer is chosen, and Windows has no default printer.</value>
+  </data>
+  <data name="Nav_Plugins" xml:space="preserve">
+    <value>Plugins</value>
+  </data>
+  <data name="PluginsPage_Title" xml:space="preserve">
+    <value>Plugins</value>
+  </data>
+  <data name="PluginsPage_Intro" xml:space="preserve">
+    <value>Plugins add new kinds of sources, such as Telegram channels. Shared settings and sign-in of each plugin are here; channels and feeds themselves are added on the Sources screen.</value>
+  </data>
+  <data name="PluginsPage_Warning" xml:space="preserve">
+    <value>A plugin is a program with full access to your computer. Put into the plugin folder only plugins from people you trust. New plugins appear after Paper AI is restarted.</value>
+  </data>
+  <data name="PluginsPage_OpenFolder" xml:space="preserve">
+    <value>Open plugin folder</value>
+  </data>
+  <data name="PluginsPage_RestartHint" xml:space="preserve">
+    <value>Put each plugin into its own folder here, then restart Paper AI: close it with Exit in the tray menu and start it again.</value>
+  </data>
+  <data name="PluginsPage_LoadFailed" xml:space="preserve">
+    <value>Could not load plugins.</value>
+  </data>
+  <data name="PluginsPage_OriginBuiltIn" xml:space="preserve">
+    <value>built in</value>
+  </data>
+  <data name="PluginsPage_OriginBundled" xml:space="preserve">
+    <value>comes with Paper AI</value>
+  </data>
+  <data name="PluginsPage_OriginUser" xml:space="preserve">
+    <value>third-party</value>
+  </data>
+  <data name="PluginsPage_Version" xml:space="preserve">
+    <value>version {0}</value>
+  </data>
+  <data name="PluginsPage_AuthTitle" xml:space="preserve">
+    <value>Sign-in</value>
+  </data>
+  <data name="PluginsPage_Authorized" xml:space="preserve">
+    <value>Signed in as {0}</value>
+  </data>
+  <data name="PluginsPage_AuthorizedNoName" xml:space="preserve">
+    <value>Signed in</value>
+  </data>
+  <data name="PluginsPage_AuthRequired" xml:space="preserve">
+    <value>Sign in to read sources of this kind.</value>
+  </data>
+  <data name="PluginsPage_SignIn" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="PluginsPage_SignInAgain" xml:space="preserve">
+    <value>Sign in again</value>
+  </data>
+  <data name="PluginsPage_Next" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="PluginsPage_AuthDone" xml:space="preserve">
+    <value>Signed in.</value>
+  </data>
+  <data name="PluginsPage_AuthFailed" xml:space="preserve">
+    <value>Could not sign in.</value>
+  </data>
+  <data name="PluginsPage_AuthStateFailed" xml:space="preserve">
+    <value>Could not check the sign-in.</value>
+  </data>
+  <data name="PluginsPage_ProblemsTitle" xml:space="preserve">
+    <value>Plugins that did not load</value>
+  </data>
+  <data name="PluginsPage_ProblemsHelp" xml:space="preserve">
+    <value>These folders in the plugin folders could not be used. Check that the plugin was copied completely and is meant for this version of Paper AI.</value>
   </data>
 </root>

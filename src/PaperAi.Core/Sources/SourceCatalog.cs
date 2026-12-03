@@ -12,6 +12,12 @@ public interface ISourceCatalog
     /// <summary>All initialized plugins.</summary>
     IReadOnlyList<ISourcePlugin> Plugins { get; }
 
+    /// <summary>Initialized plugins with their origin, built-in first.</summary>
+    IReadOnlyList<PluginEntry> Entries { get; }
+
+    /// <summary>Plugin folders that could not be loaded or initialized.</summary>
+    IReadOnlyList<PluginProblem> Problems { get; }
+
     /// <summary>Returns the plugin with the id, or <c>null</c>.</summary>
     ISourcePlugin? Find(string pluginId);
 
@@ -20,8 +26,9 @@ public interface ISourceCatalog
 }
 
 /// <summary>
-/// Catalog of plugins compiled into the application. Loading external plugin folders comes with milestone 4
-/// and will add to the same list.
+/// Catalog of source plugins: the ones compiled into the application, then the folders in <c>plugins\</c> next to the
+/// program (bundled) and in the data folder (added by the user). A plugin whose id is already taken, or which fails to
+/// load or initialize, is left out and reported in <see cref="Problems"/>.
 /// </summary>
 public sealed class SourceCatalog(
     IEnumerable<ISourcePlugin> plugins,
@@ -32,12 +39,20 @@ public sealed class SourceCatalog(
     TimeProvider time,
     ILoggerFactory loggerFactory) : ISourceCatalog
 {
-    private readonly List<ISourcePlugin> _plugins = plugins.ToList();
+    private readonly List<PluginEntry> _entries = plugins.Select(p => new PluginEntry(p, PluginOrigin.BuiltIn, null)).ToList();
+    private readonly List<PluginProblem> _problems = [];
+    private IReadOnlyList<ISourcePlugin> _plugins = plugins.ToList();
     private readonly SemaphoreSlim _initLock = new(1, 1);
     private bool _initialized;
 
     /// <inheritdoc />
     public IReadOnlyList<ISourcePlugin> Plugins => _plugins;
+
+    /// <inheritdoc />
+    public IReadOnlyList<PluginEntry> Entries => _entries;
+
+    /// <inheritdoc />
+    public IReadOnlyList<PluginProblem> Problems => _problems;
 
     /// <inheritdoc />
     public ISourcePlugin? Find(string pluginId) =>
@@ -54,8 +69,24 @@ public sealed class SourceCatalog(
             if (_initialized)
                 return;
             var logger = loggerFactory.CreateLogger<SourceCatalog>();
-            foreach (var plugin in _plugins.ToList())
+            var (loaded, problems) = await Task.Run(() => PluginLoader.Load(
+                [(paths.BundledPluginsDirectory, PluginOrigin.Bundled), (paths.UserPluginsDirectory, PluginOrigin.User)], logger), ct);
+            _problems.AddRange(problems);
+            foreach (var entry in loaded)
             {
+                if (_entries.Any(e => string.Equals(e.Plugin.Info.Id, entry.Plugin.Info.Id, StringComparison.OrdinalIgnoreCase)))
+                {
+                    logger.LogWarning("Plugin {PluginId} from {Folder} is skipped: the id is taken", entry.Plugin.Info.Id, entry.Folder);
+                    _problems.Add(new PluginProblem(entry.Folder!, $"Another plugin already uses the id \"{entry.Plugin.Info.Id}\"."));
+                    continue;
+                }
+
+                _entries.Add(entry);
+            }
+
+            foreach (var entry in _entries.ToList())
+            {
+                var plugin = entry.Plugin;
                 try
                 {
                     var host = new PluginHost(plugin.Info.Id, paths, secrets, settings, httpClient, time,
@@ -65,9 +96,12 @@ public sealed class SourceCatalog(
                 catch (Exception e) when (e is not OperationCanceledException)
                 {
                     logger.LogError(e, "Plugin {PluginId} failed to initialize and is disabled", plugin.Info.Id);
-                    _plugins.Remove(plugin);
+                    _entries.Remove(entry);
+                    _problems.Add(new PluginProblem(entry.Folder ?? plugin.Info.Id, e.Message));
                 }
             }
+
+            _plugins = _entries.Select(e => e.Plugin).ToList();
 
             _initialized = true;
         }
@@ -79,7 +113,7 @@ public sealed class SourceCatalog(
 }
 
 /// <summary>Services given to one plugin.</summary>
-internal sealed class PluginHost(
+public sealed class PluginHost(
     string pluginId,
     IAppPaths paths,
     ISecretStore secrets,
@@ -91,7 +125,13 @@ internal sealed class PluginHost(
     public string DataDirectory { get; } = Directory.CreateDirectory(
         Path.Combine(paths.DataDirectory, "plugin-data", MakeSafe(pluginId))).FullName;
 
-    public ISecretStore Secrets { get; } = new PrefixedSecretStore(secrets, $"plugin.{pluginId}.");
+    public ISecretStore Secrets { get; } = new PrefixedSecretStore(secrets, SecretPrefix(pluginId));
+
+    /// <summary>
+    /// Prefix of a plugin's names in the application secret store. Secret fields of the plugin settings are stored
+    /// under it by their key, so the plugin reads them from <see cref="IPluginHost.Secrets"/>.
+    /// </summary>
+    public static string SecretPrefix(string pluginId) => $"plugin.{pluginId}.";
 
     public IPluginLogger Logger { get; } = new PluginLogger(logger);
 

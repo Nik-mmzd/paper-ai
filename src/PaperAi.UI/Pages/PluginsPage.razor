@@ -1,0 +1,87 @@
+@page "/plugins"
+@inject ISourceCatalog Catalog
+@inject IAppPaths Paths
+@inject IServiceProvider Services
+@inject ILogger<PluginsPage> Logger
+
+<div class="page page-narrow">
+  <header class="page-header">
+    <h1>@L["PluginsPage_Title"]</h1>
+    @if (_shell is not null)
+    {
+      <button type="button" class="btn" @onclick="OpenFolder"><Icon Name="folder" />@L["PluginsPage_OpenFolder"]</button>
+    }
+  </header>
+  <p class="page-intro">@L["PluginsPage_Intro"]</p>
+  <Notice Kind="NoticeKind.Warning" Text="@L["PluginsPage_Warning"]" />
+
+  @if (_message is not null)
+  {
+    <Notice Kind="_message.Kind" Text="@_message.Text" Detail="@_message.Detail" OnClose="() => _message = null" />
+  }
+
+  @if (!_loaded)
+  {
+    <div class="preview-loading"><span class="spinner" aria-hidden="true"></span>@L["Common_Loading"]</div>
+  }
+  else
+  {
+    @foreach (var entry in Catalog.Entries)
+    {
+      <PluginCard @key="entry.Plugin.Info.Id" Entry="entry" />
+    }
+
+    @if (Catalog.Problems.Count > 0)
+    {
+      <section class="card">
+        <h2 class="card-title">@L["PluginsPage_ProblemsTitle"]</h2>
+        <p class="card-help">@L["PluginsPage_ProblemsHelp"]</p>
+        <ul class="plugin-problems">
+          @foreach (var problem in Catalog.Problems)
+          {
+            <li><strong>@Path.GetFileName(problem.Folder)</strong>: @problem.Message</li>
+          }
+        </ul>
+      </section>
+    }
+  }
+</div>
+
+@code {
+    private IShellLauncher? _shell;
+    private bool _loaded;
+    private UiMessage? _message;
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        _shell = Services.GetService<IShellLauncher>();
+        try
+        {
+            await Catalog.InitializeAsync(CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Could not load plugins");
+            _message = UiMessage.FromException(L["PluginsPage_LoadFailed"], e);
+        }
+        finally
+        {
+            _loaded = true;
+        }
+    }
+
+    private void OpenFolder()
+    {
+        try
+        {
+            _shell?.OpenFolder(Paths.UserPluginsDirectory);
+            _message = new UiMessage(NoticeKind.Info, L["PluginsPage_RestartHint"]);
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Could not open the plugin folder");
+            _message = UiMessage.FromException(L["SettingsPage_FolderFailed"], e);
+        }
+    }
+}

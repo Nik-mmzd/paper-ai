@@ -74,7 +74,7 @@
             }
           </button>
         </form>
-        <div class="field-help">@L["SourceEdit_SearchHelp"]</div>
+        <div class="field-help">@(_plugin?.Info.SearchHint?.Get(Lang.Culture) ?? L["SourceEdit_SearchHelp"])</div>
 
         @if (_searchError is not null)
         {

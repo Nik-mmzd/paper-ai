@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    External plugin: built into its own folder with all its dependencies (EnableDynamicLoading) and loaded by the
+    core into a separate AssemblyLoadContext. The contract assembly is shared with the core, so it is not copied.
+  -->
+  <PropertyGroup>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PaperAi.Plugin.Abstractions\PaperAi.Plugin.Abstractions.csproj" Private="false" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="WTelegramClient" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="plugin.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="PaperAi.Sources.Telegram.Tests" />
+  </ItemGroup>
+
+  <!-- Files the application copies into pluginsTelegram (see PaperAi.App.csproj). -->
+  <Target Name="GetPluginFiles" DependsOnTargets="ResolveReferences" Returns="@(PluginFile)">
+    <ItemGroup>
+      <PluginFile Include="$(TargetPath);$(TargetDir)$(TargetName).deps.json;$(TargetDir)plugin.json" DestinationSubDirectory="" />
+      <PluginFile Include="@(ReferenceCopyLocalPaths->'$(TargetDir)%(DestinationSubDirectory)%(Filename)%(Extension)')" />
+    </ItemGroup>
+  </Target>
+
+</Project>

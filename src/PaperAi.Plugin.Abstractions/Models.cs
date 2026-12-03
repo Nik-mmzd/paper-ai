@@ -5,7 +5,11 @@ namespace PaperAi.Plugins;
 /// <param name="Name">Display name.</param>
 /// <param name="Version">Plugin version, free-form.</param>
 /// <param name="Description">Optional one-line description.</param>
-public sealed record PluginInfo(string Id, LocalizedText Name, string Version, LocalizedText? Description = null);
+public sealed record PluginInfo(string Id, LocalizedText Name, string Version, LocalizedText? Description = null)
+{
+    /// <summary>What to type into the source search, shown under it; the core has a general hint for plugins without one.</summary>
+    public LocalizedText? SearchHint { get; init; }
+}
 
 /// <summary>A configured source as the core passes it to the plugin.</summary>
 /// <param name="Id">Core-side identifier of the source.</param>

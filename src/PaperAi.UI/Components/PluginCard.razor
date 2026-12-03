@@ -1,0 +1,221 @@
+@* One plugin: its shared settings and step-by-step sign-in. *@
+@inject ISettingsStore SettingsStore
+@inject ISecretStore Secrets
+@inject ILogger<PluginCard> Logger
+
+<section class="card plugin-card">
+  <div class="plugin-head">
+    <h2 class="card-title">@Entry.Plugin.Info.Name.Get(Lang.Culture)</h2>
+    <span class="badge@(Entry.Origin == PluginOrigin.User ? " badge-warning" : "")">@L[$"PluginsPage_Origin{Entry.Origin}"]</span>
+    <span class="muted small">@L["PluginsPage_Version", Entry.Plugin.Info.Version]</span>
+  </div>
+  @if (Entry.Plugin.Info.Description is { } description)
+  {
+    <p class="card-help">@description.Get(Lang.Culture)</p>
+  }
+
+  @if (_form is not null)
+  {
+    <form @onsubmit="SaveAsync" @onsubmit:preventDefault="true">
+      <SettingsForm Model="_form" IdPrefix="@($"plugin-{Entry.Plugin.Info.Id}")" Disabled="_busy" />
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" disabled="@_busy">@L["Common_Save"]</button>
+        @if (_saveMessage is not null)
+        {
+          <Notice Kind="_saveMessage.Kind" Text="@_saveMessage.Text" Detail="@_saveMessage.Detail" OnClose="() => _saveMessage = null" />
+        }
+      </div>
+    </form>
+  }
+
+  @if (_auth is { Status: not AuthStatus.NotRequired } auth)
+  {
+    <div class="plugin-auth">
+      <h3 class="plugin-subtitle">@L["PluginsPage_AuthTitle"]</h3>
+      @if (_step is null)
+      {
+        <div class="check-row">
+          <span>
+            @if (auth.Status == AuthStatus.Authorized)
+            {
+              <Icon Name="check" />@(auth.Account is { Length: > 0 } name ? L["PluginsPage_Authorized", name] : L["PluginsPage_AuthorizedNoName"])
+            }
+            else
+            {
+              @L["PluginsPage_AuthRequired"]
+            }
+          </span>
+          <button type="button" class="btn" disabled="@_busy" @onclick="StartSignInAsync">
+            @if (_busy)
+            {
+              <span class="spinner" aria-hidden="true"></span>
+            }
+            @(auth.Status == AuthStatus.Authorized ? L["PluginsPage_SignInAgain"] : L["PluginsPage_SignIn"])
+          </button>
+        </div>
+      }
+      else
+      {
+        <form class="auth-step" @onsubmit="ContinueAsync" @onsubmit:preventDefault="true">
+          @if (_step.Message is { } stepMessage)
+          {
+            <Notice Kind="NoticeKind.Warning" Text="@stepMessage.Get(Lang.Culture)" />
+          }
+          <Field Label="@_step.Prompt?.Get(Lang.Culture)" For="@($"auth-{Entry.Plugin.Info.Id}")">
+            <input id="@($"auth-{Entry.Plugin.Info.Id}")" type="@(_step.IsSecret ? "password" : "text")" autocomplete="off" spellcheck="false"
+                   disabled="@_busy" @bind="_answer" @bind:event="oninput" />
+          </Field>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_answer))">
+              @if (_busy)
+              {
+                <span class="spinner" aria-hidden="true"></span>
+              }
+              @L["PluginsPage_Next"]
+            </button>
+            <button type="button" class="btn" disabled="@_busy" @onclick="CancelSignIn">@L["Common_Cancel"]</button>
+          </div>
+        </form>
+      }
+      @if (_authMessage is not null)
+      {
+        <Notice Kind="_authMessage.Kind" Text="@_authMessage.Text" Detail="@_authMessage.Detail" OnClose="() => _authMessage = null" />
+      }
+    </div>
+  }
+</section>
+
+@code {
+    private SettingsFormModel? _form;
+    private AuthState? _auth;
+    private AuthStep? _step;
+    private string _answer = "";
+    private bool _busy;
+    private UiMessage? _saveMessage;
+    private UiMessage? _authMessage;
+
+    /// <summary>The plugin.</summary>
+    [Parameter, EditorRequired] public PluginEntry Entry { get; set; } = null!;
+
+    private ISourcePlugin Plugin => Entry.Plugin;
+
+    private string SecretName(string key) => PluginHost.SecretPrefix(Plugin.Info.Id) + key;
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            if (Plugin.PluginSettings.Fields.Count > 0)
+                await LoadFormAsync();
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Could not load the settings of plugin {PluginId}", Plugin.Info.Id);
+            _saveMessage = UiMessage.FromException(L["Settings_LoadFailed"], e);
+        }
+
+        await RefreshAuthAsync();
+    }
+
+    private async Task LoadFormAsync()
+    {
+        var values = SettingsStore.Get().PluginSettings.GetValueOrDefault(Plugin.Info.Id);
+        var stored = new List<string>();
+        foreach (var field in Plugin.PluginSettings.Fields.Where(f => f.Kind == SettingKind.Secret))
+        {
+            if (!string.IsNullOrEmpty(await Secrets.GetAsync(SecretName(field.Key), CancellationToken.None)))
+                stored.Add(field.Key);
+        }
+
+        _form = new SettingsFormModel(Plugin.PluginSettings, values, stored);
+    }
+
+    private async Task RefreshAuthAsync()
+    {
+        try
+        {
+            _auth = await Plugin.GetAuthStateAsync(CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Could not get the sign-in state of plugin {PluginId}", Plugin.Info.Id);
+            _auth = new AuthState(AuthStatus.Required);
+            _authMessage = UiMessage.FromException(L["PluginsPage_AuthStateFailed"], e);
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_form is null || !_form.Validate())
+            return;
+        _busy = true;
+        _saveMessage = null;
+        try
+        {
+            var s = SettingsStore.Get();
+            s.PluginSettings[Plugin.Info.Id] = _form.ToValues().ToDictionary(kv => kv.Key, kv => kv.Value);
+            await SettingsStore.SaveAsync(s, CancellationToken.None);
+            foreach (var (key, value) in _form.SecretChanges())
+                await Secrets.SetAsync(SecretName(key), value, CancellationToken.None);
+            await LoadFormAsync();
+            await RefreshAuthAsync();
+            _saveMessage = new UiMessage(NoticeKind.Success, L["Common_Saved"]);
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Could not save the settings of plugin {PluginId}", Plugin.Info.Id);
+            _saveMessage = UiMessage.FromException(L["Settings_SaveFailed"], e);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private Task StartSignInAsync() => StepAsync(null);
+
+    private Task ContinueAsync() => StepAsync(_answer.Trim());
+
+    private void CancelSignIn()
+    {
+        _step = null;
+        _answer = "";
+    }
+
+    private async Task StepAsync(string? input)
+    {
+        _busy = true;
+        _authMessage = null;
+        try
+        {
+            var step = await Plugin.ContinueAuthAsync(input, CancellationToken.None);
+            _answer = "";
+            switch (step.Kind)
+            {
+                case AuthStepKind.Input:
+                    _step = step;
+                    break;
+                case AuthStepKind.Done:
+                    _step = null;
+                    await RefreshAuthAsync();
+                    _authMessage = new UiMessage(NoticeKind.Success, L["PluginsPage_AuthDone"]);
+                    break;
+                default:
+                    _step = null;
+                    _authMessage = new UiMessage(NoticeKind.Error, step.Message?.Get(Lang.Culture) ?? L["PluginsPage_AuthFailed"]);
+                    break;
+            }
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Sign-in step of plugin {PluginId} failed", Plugin.Info.Id);
+            _step = null;
+            _authMessage = UiMessage.FromException(L["PluginsPage_AuthFailed"], e);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

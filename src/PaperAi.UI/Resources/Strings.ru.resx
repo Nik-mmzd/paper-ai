@@ -643,7 +643,7 @@
     <value>Такого источника больше нет.</value>
   </data>
   <data name="SourceEdit_NothingFound" xml:space="preserve">
-    <value>По этому адресу ничего не нашлось. Проверьте его или введите адрес ленты в форме ниже.</value>
+    <value>Ничего не нашлось. Уточните запрос или заполните форму ниже сами.</value>
   </data>
   <data name="SourceEdit_Pick" xml:space="preserve">
     <value>Выбрать</value>
@@ -1016,5 +1016,74 @@
   </data>
   <data name="Notify_NoDefaultPrinter" xml:space="preserve">
     <value>Не напечатан: принтер не выбран, а принтера по умолчанию в Windows нет.</value>
+  </data>
+  <data name="Nav_Plugins" xml:space="preserve">
+    <value>Плагины</value>
+  </data>
+  <data name="PluginsPage_Title" xml:space="preserve">
+    <value>Плагины</value>
+  </data>
+  <data name="PluginsPage_Intro" xml:space="preserve">
+    <value>Плагины добавляют новые виды источников, например каналы Telegram. Здесь — общие настройки и вход для каждого плагина, а сами каналы и ленты добавляются на экране «Источники».</value>
+  </data>
+  <data name="PluginsPage_Warning" xml:space="preserve">
+    <value>Плагин — это программа с полным доступом к компьютеру. Кладите в папку плагинов только плагины от тех, кому доверяете. Новые плагины появляются после перезапуска Paper AI.</value>
+  </data>
+  <data name="PluginsPage_OpenFolder" xml:space="preserve">
+    <value>Открыть папку плагинов</value>
+  </data>
+  <data name="PluginsPage_RestartHint" xml:space="preserve">
+    <value>Положите каждый плагин в отдельную папку внутри этой, затем перезапустите Paper AI: «Выход» в меню значка в трее и снова запуск.</value>
+  </data>
+  <data name="PluginsPage_LoadFailed" xml:space="preserve">
+    <value>Не удалось загрузить плагины.</value>
+  </data>
+  <data name="PluginsPage_OriginBuiltIn" xml:space="preserve">
+    <value>встроенный</value>
+  </data>
+  <data name="PluginsPage_OriginBundled" xml:space="preserve">
+    <value>в комплекте</value>
+  </data>
+  <data name="PluginsPage_OriginUser" xml:space="preserve">
+    <value>сторонний</value>
+  </data>
+  <data name="PluginsPage_Version" xml:space="preserve">
+    <value>версия {0}</value>
+  </data>
+  <data name="PluginsPage_AuthTitle" xml:space="preserve">
+    <value>Вход</value>
+  </data>
+  <data name="PluginsPage_Authorized" xml:space="preserve">
+    <value>Вход выполнен: {0}</value>
+  </data>
+  <data name="PluginsPage_AuthorizedNoName" xml:space="preserve">
+    <value>Вход выполнен</value>
+  </data>
+  <data name="PluginsPage_AuthRequired" xml:space="preserve">
+    <value>Чтобы читать такие источники, нужно войти.</value>
+  </data>
+  <data name="PluginsPage_SignIn" xml:space="preserve">
+    <value>Войти</value>
+  </data>
+  <data name="PluginsPage_SignInAgain" xml:space="preserve">
+    <value>Войти заново</value>
+  </data>
+  <data name="PluginsPage_Next" xml:space="preserve">
+    <value>Далее</value>
+  </data>
+  <data name="PluginsPage_AuthDone" xml:space="preserve">
+    <value>Вход выполнен.</value>
+  </data>
+  <data name="PluginsPage_AuthFailed" xml:space="preserve">
+    <value>Войти не удалось.</value>
+  </data>
+  <data name="PluginsPage_AuthStateFailed" xml:space="preserve">
+    <value>Не удалось проверить вход.</value>
+  </data>
+  <data name="PluginsPage_ProblemsTitle" xml:space="preserve">
+    <value>Плагины, которые не загрузились</value>
+  </data>
+  <data name="PluginsPage_ProblemsHelp" xml:space="preserve">
+    <value>Эти папки в папках плагинов не удалось использовать. Проверьте, что плагин скопирован целиком и подходит к этой версии Paper AI.</value>
   </data>
 </root>
