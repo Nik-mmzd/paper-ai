@@ -14,8 +14,9 @@ internal sealed class WTelegramGateway : ITelegramGateway
 
     private WTelegramGateway(WTelegram.Client client) => _client = client;
 
-    /// <summary>Creates a client over the stored session; nothing is sent until the first call.</summary>
-    public static Task<ITelegramGateway> CreateAsync(int apiId, string apiHash, SessionStorage session, IPluginLogger logger, CancellationToken ct)
+    /// <summary>Creates a client over the stored session, through the proxy if any; nothing is sent until the first call.</summary>
+    public static Task<ITelegramGateway> CreateAsync(
+        int apiId, string apiHash, TelegramProxy proxy, SessionStorage session, IPluginLogger logger, CancellationToken ct)
     {
         // Static in the library: the last created client's logger wins, which is fine with one client per plugin.
         WTelegram.Helpers.Log = (level, message) =>
@@ -42,6 +43,17 @@ internal sealed class WTelegramGateway : ITelegramGateway
             // Flood waits are handled by the plugin, which can be cancelled.
             FloodRetryThreshold = 0,
         };
+        switch (proxy.Kind)
+        {
+            case ProxyKind.MTProxy:
+                client.MTProxyUrl = proxy.MTProxyUrl;
+                break;
+            case ProxyKind.Socks5:
+                // Every connection of the client, to any data center, goes through the proxy.
+                client.TcpHandler = (host, port) => Socks5.ConnectAsync(proxy, host, port, CancellationToken.None);
+                break;
+        }
+
         return Task.FromResult<ITelegramGateway>(new WTelegramGateway(client));
     }
 

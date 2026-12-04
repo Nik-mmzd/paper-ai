@@ -41,3 +41,19 @@ The site often answers with a bare "ERROR" or a message about too many attempts,
 The sign-in session is stored the same way. After moving the Paper AI folder to another computer, another Windows account or another system, enter `api_hash` and sign in again.
 
 When you stop using Paper AI, end its session in the Telegram app: **Settings → Devices**.
+
+## Proxy
+
+If Telegram cannot be reached directly, enter a proxy in the **Proxy** field of the **Telegram** card on the **Plugins**
+screen (**Set up**):
+
+- SOCKS5: `socks5://login:password@server:port`, with the login and the password only if the proxy asks for them
+  (`socks5://server:port`). A link shared in Telegram works too: `https://t.me/socks?server=…&port=…&user=…&pass=…`.
+- MTProxy: a `https://t.me/proxy?server=…&port=…&secret=…` or `tg://proxy?…` link.
+
+The field is stored encrypted, like `api_hash`, and is not shown back after saving: to change the proxy, paste the text
+again; to turn it off, press **Remove** under the field. The sign-in line tells which proxy is in use: "Signed in as …,
+through the proxy SOCKS5 server:port".
+
+Only the connection to Telegram, sign-in included, goes through the proxy; RSS feeds and the model connect directly. If
+the proxy does not answer or does not let Paper AI in, the card says why.

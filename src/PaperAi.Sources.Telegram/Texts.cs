@@ -81,4 +81,43 @@ internal static class Texts
     }
 
     public static LocalizedText Failed(string code) => LocalizedText.EnRu($"Telegram refused: {code}.", $"Telegram отказал: {code}.");
+
+    public static readonly LocalizedText Proxy = LocalizedText.EnRu("Proxy", "Прокси");
+
+    public static readonly LocalizedText ProxyHelp = LocalizedText.EnRu(
+        "Empty: no proxy. SOCKS5: socks5://login:password@server:port (login and password only if the proxy asks for them) or a t.me/socks link. MTProxy: a t.me/proxy or tg://proxy link. Only the connection to Telegram goes through it; feeds and the model do not.",
+        "Пусто — без прокси. SOCKS5: socks5://логин:пароль@сервер:порт (логин и пароль — только если прокси их требует) или ссылка t.me/socks. MTProxy: ссылка t.me/proxy или tg://proxy. Через прокси идёт только связь с Telegram, а ленты и модель — нет.");
+
+    public static readonly LocalizedText ProxyNotRecognized = LocalizedText.EnRu(
+        "The proxy is not recognized. Enter socks5://login:password@server:port, or paste a t.me/socks or t.me/proxy link, on the Plugins screen.",
+        "Прокси не распознан. Укажите на экране «Плагины» socks5://логин:пароль@сервер:порт или вставьте ссылку t.me/socks или t.me/proxy.");
+
+    public static LocalizedText ThroughProxy(string account, string proxy) => LocalizedText.EnRu(
+        $"{account}, through the proxy {proxy}", $"{account}, через прокси {proxy}");
+
+    public static LocalizedText ProxyUnreachable(string host, int port) => LocalizedText.EnRu(
+        $"Could not connect to the proxy {host}:{port}.", $"Не удалось подключиться к прокси {host}:{port}.");
+
+    public static readonly LocalizedText ProxyTimeout = LocalizedText.EnRu(
+        "The proxy did not answer in time.", "Прокси не ответил вовремя.");
+
+    public static readonly LocalizedText ProxyNotSocks = LocalizedText.EnRu(
+        "The proxy does not answer like a SOCKS5 proxy. Check the server and the port.",
+        "Прокси отвечает не как SOCKS5. Проверьте сервер и порт.");
+
+    public static readonly LocalizedText ProxyNeedsLogin = LocalizedText.EnRu(
+        "The proxy asks for a login and a password.", "Прокси требует логин и пароль.");
+
+    public static readonly LocalizedText ProxyRefused = LocalizedText.EnRu(
+        "The proxy does not accept a login and a password.", "Прокси не принимает вход по логину и паролю.");
+
+    public static readonly LocalizedText ProxyBadLogin = LocalizedText.EnRu(
+        "The proxy does not accept this login and password.", "Прокси не принял логин и пароль.");
+
+    public static LocalizedText ProxyConnectFailed(int code) => LocalizedText.EnRu(
+        $"The proxy could not connect to Telegram (SOCKS5 error {code}).",
+        $"Прокси не смог подключиться к Telegram (ошибка SOCKS5 {code}).");
+
+    public static readonly LocalizedText ProxyClosed = LocalizedText.EnRu(
+        "The proxy closed the connection.", "Прокси закрыл соединение.");
 }

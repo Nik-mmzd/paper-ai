@@ -218,7 +218,8 @@ screen; one added on the page of an edition goes into that edition.
     per line. For example, reader comments after an anchor: `//a[@name='comments']/following::*`.
 - **Telegram** reads channels through your own account. First get the keys and sign in on the **Plugins** screen, as
   described in [telegram-keys.en.md](telegram-keys.en.md). The **Channel** is an `@username`, a `t.me` link or an id from
-  the search results; the search shows your subscriptions first, then public channels.
+  the search results; the search shows your subscriptions first, then public channels. If Telegram cannot be reached
+  directly, set a SOCKS5 proxy (with a login if needed) or an MTProxy link in the Telegram card on **Plugins**.
 - Other kinds come with plugins.
 
 Some sites let only browsers in and show anything else a check page. Paper AI does not get around such protection: for

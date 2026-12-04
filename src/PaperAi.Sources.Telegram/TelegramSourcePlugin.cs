@@ -9,6 +9,7 @@ namespace PaperAi.Sources.Telegram;
 /// Telegram channels through the user's own account (MTProto). Each user registers their own application at
 /// my.telegram.org: <c>api_id</c> and <c>api_hash</c> are plugin settings, the hash and the session are kept in the
 /// encrypted secret store. Read only. Channels are read one at a time; flood waits up to three minutes are waited out.
+/// Telegram can be reached through a SOCKS5 proxy or an MTProxy.
 /// </summary>
 public sealed class TelegramSourcePlugin : ISourcePlugin, IAsyncDisposable
 {
@@ -32,12 +33,17 @@ public sealed class TelegramSourcePlugin : ISourcePlugin, IAsyncDisposable
     private IPluginHost? _host;
     private ITelegramGateway? _gateway;
     private (int ApiId, string ApiHash)? _gatewayKeys;
+    private TelegramProxy? _gatewayProxy;
     private LoginNeed _expecting;
     private IReadOnlyList<TgChannel>? _myChannels;
     private DateTimeOffset _myChannelsAt;
 
-    /// <summary>Creates the gateway for the keys; the session comes from and goes to <see cref="SessionStorage"/>.</summary>
-    internal delegate Task<ITelegramGateway> GatewayFactory(int apiId, string apiHash, SessionStorage session, IPluginLogger logger, CancellationToken ct);
+    /// <summary>
+    /// Creates the gateway for the keys, connecting through the proxy; the session comes from and goes to
+    /// <see cref="SessionStorage"/>.
+    /// </summary>
+    internal delegate Task<ITelegramGateway> GatewayFactory(
+        int apiId, string apiHash, TelegramProxy proxy, SessionStorage session, IPluginLogger logger, CancellationToken ct);
 
     /// <summary>Creates the plugin over WTelegramClient, with the default keys of this build if it has any.</summary>
     public TelegramSourcePlugin()
@@ -58,6 +64,7 @@ public sealed class TelegramSourcePlugin : ISourcePlugin, IAsyncDisposable
                 Help = builtInKeys is null ? Texts.ApiIdHelp : Texts.ApiIdHelpBuiltIn,
             },
             new SettingField(ApiHashKey, SettingKind.Secret, Texts.ApiHash) { Required = builtInKeys is null },
+            TelegramProxy.Field(),
         ]);
     }
 
@@ -95,9 +102,11 @@ public sealed class TelegramSourcePlugin : ISourcePlugin, IAsyncDisposable
             if (_expecting != LoginNeed.Nothing || await ReadKeysAsync(ct) is null || await Host.Secrets.GetAsync(SessionSecret, ct) is null)
                 return new AuthState(AuthStatus.Required);
             var gateway = await EnsureGatewayAsync(ct);
-            return gateway is not null && await gateway.GetAccountAsync(ct) is { } account
-                ? new AuthState(AuthStatus.Authorized, account)
-                : new AuthState(AuthStatus.Required);
+            if (gateway is null || await gateway.GetAccountAsync(ct) is not { } account)
+                return new AuthState(AuthStatus.Required);
+            // The proxy text is a secret the form never shows back: the state tells which proxy is in use.
+            return new AuthState(AuthStatus.Authorized,
+                _gatewayProxy is { Kind: not ProxyKind.None } proxy ? Texts.ThroughProxy(account, proxy.ToString()).ToString() : account);
         }
         finally
         {
@@ -302,17 +311,24 @@ public sealed class TelegramSourcePlugin : ISourcePlugin, IAsyncDisposable
             : null;
     }
 
-    /// <summary>The gateway for the current keys, recreated when they change; <c>null</c> without keys.</summary>
+    /// <summary>
+    /// The gateway for the current keys and proxy, recreated when they change; <c>null</c> without keys. Proxy settings
+    /// that cannot work throw with a text for the user.
+    /// </summary>
     private async Task<ITelegramGateway?> EnsureGatewayAsync(CancellationToken ct)
     {
         if (await ReadKeysAsync(ct) is not { } keys)
             return null;
-        if (_gateway is not null && _gatewayKeys == keys)
+        var proxy = TelegramProxy.Parse(await Host.Secrets.GetAsync(TelegramProxy.Key, ct));
+        if (_gateway is not null && _gatewayKeys == keys && _gatewayProxy == proxy)
             return _gateway;
         await DisposeAsync();
         var session = await SessionStorage.LoadAsync(Host.Secrets, SessionSecret, ct);
-        _gateway = await _factory(keys.ApiId, keys.ApiHash, session, Host.Logger, ct);
+        if (proxy.Kind != ProxyKind.None)
+            Host.Logger.Log(PluginLogLevel.Information, $"Connecting to Telegram through {proxy}");
+        _gateway = await _factory(keys.ApiId, keys.ApiHash, proxy, session, Host.Logger, ct);
         _gatewayKeys = keys;
+        _gatewayProxy = proxy;
         return _gateway;
     }
 

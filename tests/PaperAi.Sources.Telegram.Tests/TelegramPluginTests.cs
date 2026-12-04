@@ -14,7 +14,7 @@ public sealed class TelegramPluginTests
 
     public TelegramPluginTests()
     {
-        _plugin = new TelegramSourcePlugin((_, _, _, _, _) =>
+        _plugin = new TelegramSourcePlugin((_, _, _, _, _, _) =>
         {
             _created++;
             return Task.FromResult<ITelegramGateway>(_gateway);
@@ -39,14 +39,14 @@ public sealed class TelegramPluginTests
         var host = new FakeHost();
         host.Settings.Remove("api_id");
         host.SecretValues.Values["session"] = Convert.ToBase64String([1, 2, 3]);
-        var plugin = new TelegramSourcePlugin((id, hash, _, _, _) =>
+        var plugin = new TelegramSourcePlugin((id, hash, _, _, _, _) =>
         {
             used.Add((id, hash));
             return Task.FromResult<ITelegramGateway>(_gateway);
         }, (777, "built-in"));
         await plugin.InitializeAsync(host, CancellationToken.None);
 
-        Assert.All(plugin.PluginSettings.Fields, f => Assert.False(f.Required));
+        Assert.All(plugin.PluginSettings.Fields.Where(f => f.Key is "api_id" or "api_hash"), f => Assert.False(f.Required));
         Assert.Equal(AuthStatus.Authorized, (await plugin.GetAuthStateAsync(CancellationToken.None)).Status);
 
         host.Settings["api_id"] = "12345";
@@ -58,7 +58,7 @@ public sealed class TelegramPluginTests
 
     [Fact]
     public void Without_default_keys_both_fields_are_required() =>
-        Assert.All(_plugin.PluginSettings.Fields, f => Assert.True(f.Required));
+        Assert.All(_plugin.PluginSettings.Fields.Where(f => f.Key is "api_id" or "api_hash"), f => Assert.True(f.Required));
 
     [Theory]
     [InlineData("@durov", "durov", null)]
