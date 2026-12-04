@@ -183,7 +183,8 @@ public sealed class ItemRepository(Database db, TimeProvider time)
 
     /// <summary>
     /// Posts of the edition's sources published since <paramref name="since"/> that did not become notes of the
-    /// edition: ads, posts its model skipped and repeats. Newest first. Context-only ancestors are left out.
+    /// edition: ads, posts its model skipped, repeats and posts below the cut, also from collections that made no issue.
+    /// Newest first. Context-only ancestors are left out.
     /// </summary>
     public async Task<IReadOnlyList<FilteredItem>> ListFilteredAsync(string editionId, DateTimeOffset since, int limit, CancellationToken ct)
     {
@@ -214,6 +215,39 @@ public sealed class ItemRepository(Database db, TimeProvider time)
         foreach (var r in rows)
         {
             if (FilteredItem.Classify(r.rule_verdict, r.role, r.analysis_verdict) is not { } outcome)
+                continue;
+            result.Add(new FilteredItem(
+                r.id, r.source_name, Time.FromMs(r.published_at), r.url, r.title, r.text, outcome,
+                outcome == FilterOutcome.AdByRule ? r.rule_reason : null));
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Posts an issue took but did not turn into notes, with what happened to them in that issue: ads, posts the model
+    /// skipped, repeats and posts below the cut. Newest first. Context-only ancestors are left out.
+    /// </summary>
+    public async Task<IReadOnlyList<FilteredItem>> ListLeftOutAsync(long issueId, int limit, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        var rows = await c.QueryAsync<FilteredRow>(new CommandDefinition(
+            """
+            SELECT i.id, s.name AS source_name, i.published_at, i.url, i.title, substr(i.text, 1, 600) AS text,
+                   i.rule_verdict, i.rule_reason, NULL AS analysis_verdict, ii.role
+            FROM issue_items ii
+            JOIN items i ON i.id = ii.item_id
+            JOIN sources s ON s.id = i.source_id
+            WHERE ii.issue_id = @issueId AND i.context_only = 0 AND ii.role NOT IN ('note', 'context')
+            ORDER BY i.published_at DESC, i.id DESC
+            LIMIT @limit
+            """,
+            new { issueId, limit }, cancellationToken: ct));
+
+        var result = new List<FilteredItem>();
+        foreach (var r in rows)
+        {
+            if (FilteredItem.FromRole(r.role) is not { } outcome)
                 continue;
             result.Add(new FilteredItem(
                 r.id, r.source_name, Time.FromMs(r.published_at), r.url, r.title, r.text, outcome,

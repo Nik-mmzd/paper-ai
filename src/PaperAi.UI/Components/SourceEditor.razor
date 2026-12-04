@@ -201,6 +201,9 @@ else
     /// <summary>Where "Cancel" leads; no button when absent.</summary>
     [Parameter] public string? CancelHref { get; set; }
 
+    /// <summary>The edition a new source goes into; the current one when absent.</summary>
+    [Parameter] public string? EditionId { get; set; }
+
     private bool IsNew => Id is null;
 
     /// <inheritdoc />
@@ -211,8 +214,8 @@ else
             await Catalog.InitializeAsync(CancellationToken.None);
             if (IsNew)
             {
-                // A new source goes into the current edition.
-                _editions = [Editions.Id];
+                // A new source goes into the edition it is added for, or the current one.
+                _editions = [Editions.All.Any(e => e.Id == EditionId) ? EditionId! : Editions.Id];
                 _showEditions = Editions.HasSeveral;
                 if (Catalog.Plugins.Count == 1)
                     ChoosePlugin(Catalog.Plugins[0]);

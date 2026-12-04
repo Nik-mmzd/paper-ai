@@ -45,9 +45,9 @@
             <th>@L["Sources_ColName"]</th>
             <th>@L["Sources_ColType"]</th>
             <th class="col-center">@L["Sources_ColEnabled"]</th>
-            @if (ShowMembership)
+            @if (ShowEditions)
             {
-              <th class="col-center" title="@L["Sources_InEditionHint", Editions.Current.Name]">@L["Sources_ColInEdition"]</th>
+              <th>@L["Sources_ColEditions"]</th>
             }
             <th>@L["Sources_ColLastFetch"]</th>
             <th>@L["Sources_ColStatus"]</th>
@@ -74,15 +74,20 @@
                   <span class="switch-track" aria-hidden="true"></span>
                 </label>
               </td>
-              @if (ShowMembership)
+              @if (ShowEditions)
               {
-                var member = s.Editions.Contains(Editions.Id);
-                <td class="col-center">
-                  <label class="switch" title="@L["Sources_InEditionHint", Editions.Current.Name]">
-                    <input type="checkbox" checked="@member" disabled="@_busy" @onchange="e => SetInEditionAsync(s, e.Value is true)"
-                           aria-label="@L["Sources_InEditionFor", s.Name, Editions.Current.Name]" />
-                    <span class="switch-track" aria-hidden="true"></span>
-                  </label>
+                @* Which editions read the source; each opens the sources of its edition. *@
+                <td>
+                  <div class="tag-list">
+                    @foreach (var edition in Editions.All.Where(e => s.Editions.Contains(e.Id)))
+                    {
+                      <a class="tag tag-link" href="@($"editions/{Uri.EscapeDataString(edition.Id)}/sources")" title="@L["Sources_EditionHint", edition.Name]">@edition.Name</a>
+                    }
+                    @if (!Editions.All.Any(e => s.Editions.Contains(e.Id)))
+                    {
+                      <span class="muted small">@L["Sources_NoEditions"]</span>
+                    }
+                  </div>
                 </td>
               }
               <td class="col-nowrap">
@@ -154,10 +159,10 @@
     private UiMessage? _message;
 
     /// <summary>
-    /// Whether to show which sources the current edition reads: with several editions, or when the only one leaves some
-    /// source out.
+    /// Whether to show which editions read each source: with several editions, or when the only one leaves some source
+    /// out.
     /// </summary>
-    private bool ShowMembership => Editions.HasSeveral || _sources.Any(s => !s.Editions.Contains(Editions.Id));
+    private bool ShowEditions => Editions.HasSeveral || _sources.Any(s => !s.Editions.Contains(Editions.Id));
 
     /// <inheritdoc />
     protected override async Task OnInitializedAsync()
@@ -197,25 +202,6 @@
 
     /// <inheritdoc />
     public void Dispose() => Editions.Changed -= OnEditionsChanged;
-
-    private async Task SetInEditionAsync(SourceRecord source, bool member)
-    {
-        _busy = true;
-        try
-        {
-            await SourceStore.SetInEditionAsync(source.Id, Editions.Id, member, CancellationToken.None);
-            await LoadAsync();
-        }
-        catch (Exception e)
-        {
-            Logger.LogError(e, "Could not change the editions of source {SourceId}", source.Id);
-            _message = UiMessage.FromException(L["Sources_SaveFailed"], e);
-        }
-        finally
-        {
-            _busy = false;
-        }
-    }
 
     private string PluginName(string pluginId) =>
         Catalog.Find(pluginId)?.Info.Name.Get(Lang.Culture) ?? L["Sources_UnknownType", pluginId];

@@ -74,6 +74,7 @@ public sealed class EditionService(ISettingsStore settings, EditionRepository st
         return settings.Get().FindEdition(edition.Id)!;
     }
 
-    private static string CleanName(string name) =>
+    /// <summary>The name as it is saved: trimmed, with runs of spaces made single.</summary>
+    public static string CleanName(string name) =>
         string.Join(' ', (name ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 }

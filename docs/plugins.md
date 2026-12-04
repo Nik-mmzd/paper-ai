@@ -245,13 +245,14 @@ Both parts are optional; a plugin offers either or both.
 
 - **Page layouts.** `Layouts` lists them; `RenderAsync(issue, request)` writes the page into `request.OutputDirectory`
   (an empty folder of this issue and layout) and returns its file name. Put styles, fonts and pictures next to it and
-  use relative paths; the page must not need the network. Paper AI offers the layout on the "Content" screen of every
+  use relative paths; the page must not need the network. Paper AI offers the layout on the "Content" tab of every
   edition and in the preview switcher, and prints it and saves it as PDF like its own templates. `request.PaperSize` and
   `request.FontScalePercent` carry the user's choice.
 - **File formats.** `FileFormats` lists them (name and extension, for example `.docx`); `ExportAsync(issue, request)`
   writes one file into `request.OutputDirectory` and returns its name. Paper AI moves it where the user wants it, under
-  the name configured on "Schedule and output" and with the format's extension. Formats appear under "Save as" on the
-  "Issues" screen and as "Save as …" on "Schedule and output" (after every collection, each into its folder).
+  the name configured on the "Schedule and output" tab of the edition and with the format's extension. Formats appear
+  under "Save as" on the "Issues" screen and as "Save as …" on the "Schedule and output" tab (after every collection,
+  each into its folder).
 
 `IssueDocument` holds the issue in plain text: escape it yourself for HTML or XML. Paragraphs of a note are separated
 by blank lines; `Lead` is the top story and `Rubrics` hold the other notes, the most important first. `Number` counts

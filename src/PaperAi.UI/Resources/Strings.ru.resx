@@ -126,14 +126,8 @@
   <data name="Common_UseEnglishDefaults" xml:space="preserve">
     <value>Взять стандартные (на английском)</value>
   </data>
-  <data name="ContentPage_Intro" xml:space="preserve">
-    <value>Язык выпусков этого издания, рубрики, указания редактору, модели, вид выпуска и ограничения.</value>
-  </data>
   <data name="ContentPage_ModelsLink" xml:space="preserve">
     <value>Настройки → Модели</value>
-  </data>
-  <data name="ContentPage_Title" xml:space="preserve">
-    <value>Содержание выпуска</value>
   </data>
   <data name="Error_Page" xml:space="preserve">
     <value>На этом экране произошла ошибка. Ваши данные в порядке.</value>
@@ -290,9 +284,6 @@
   </data>
   <data name="ModelPage_IssueLanguageHelp" xml:space="preserve">
     <value>Выпуск пишется на этом языке, на каком бы языке ни были источники. Выберите из списка или введите любой язык: код (uk) или название. Служебные подписи выпуска есть для русского, украинского и английского, для остальных языков — английские.</value>
-  </data>
-  <data name="ModelPage_LanguageNotDefault" xml:space="preserve">
-    <value>Эти поля заполнены не стандартными значениями для нового языка выпуска: {0}.</value>
   </data>
   <data name="ModelPage_LimitsHelp" xml:space="preserve">
     <value>Помогают работать быстрее и тратить меньше. Значения по умолчанию подходят большинству.</value>
@@ -458,9 +449,6 @@
   </data>
   <data name="Model_ProviderHelp" xml:space="preserve">
     <value>Где работает модель. Ollama работает на вашем компьютере, остальные — онлайн-сервисы.</value>
-  </data>
-  <data name="Nav_Content" xml:space="preserve">
-    <value>Содержание</value>
   </data>
   <data name="Nav_Exit" xml:space="preserve">
     <value>Выход</value>
@@ -646,7 +634,7 @@
     <value>Интерфейс</value>
   </data>
   <data name="SettingsPage_Intro" xml:space="preserve">
-    <value>Настройки программы: интерфейс, запуск, модели, данные и сеть. Что входит в выпуск и как он выглядит — на экране «Содержание».</value>
+    <value>Настройки программы: интерфейс, запуск, модели, данные и сеть. Что входит в выпуск и как он выглядит, настраивается у каждого издания на его странице («Издания»).</value>
   </data>
   <data name="SettingsPage_LaunchTitle" xml:space="preserve">
     <value>Запуск и трей</value>
@@ -918,12 +906,6 @@
   <data name="ModelPage_CostLimitsHelp" xml:space="preserve">
     <value>Пусто — без ограничения. Когда лимит исчерпан, сбор перестаёт обращаться к модели, а необработанные посты ждут следующего сбора. Лимиты действуют для платных моделей с известной ценой; уже отправленные запросы могут немного превысить лимит.</value>
   </data>
-  <data name="Nav_Schedule" xml:space="preserve">
-    <value>Расписание</value>
-  </data>
-  <data name="SchedulePage_Title" xml:space="preserve">
-    <value>Расписание и вывод</value>
-  </data>
   <data name="SchedulePage_Intro" xml:space="preserve">
     <value>Paper AI может сам собирать выпуски в заданное время, сохранять и печатать их. Расписание работает, пока Paper AI запущен, в том числе когда окно закрыто и остался только значок в трее.</value>
   </data>
@@ -1186,13 +1168,13 @@
     <value>Эти папки не удалось загрузить как плагины. Проверьте, что плагин скопирован целиком и подходит к этой версии Paper AI.</value>
   </data>
   <data name="Nav_Filters" xml:space="preserve">
-    <value>Фильтры</value>
+    <value>Фильтры рекламы</value>
   </data>
   <data name="FiltersPage_Title" xml:space="preserve">
-    <value>Фильтры</value>
+    <value>Фильтры рекламы</value>
   </data>
   <data name="FiltersPage_Intro" xml:space="preserve">
-    <value>Правила отсеивают рекламу ещё до модели, поэтому ничего не стоят. Что они пропустят, отсеет модель по вашим указаниям редактору на экране «Содержание».</value>
+    <value>Правила отсеивают рекламу ещё до модели, поэтому ничего не стоят, и действуют на все издания. Что они пропустят, отсеет модель по указаниям редактору каждого издания (вкладка «Содержание» издания). Что не вошло в выпуск и почему, показывает переключатель «Не вошло» на экране «Выпуски».</value>
   </data>
   <data name="FiltersPage_RulesTitle" xml:space="preserve">
     <value>Правила для рекламы</value>
@@ -1221,53 +1203,38 @@
   <data name="FiltersPage_BadPattern" xml:space="preserve">
     <value>Не удалось разобрать регулярные выражения: {0}</value>
   </data>
-  <data name="FiltersPage_FilteredTitle" xml:space="preserve">
-    <value>Отфильтровано</value>
-  </data>
-  <data name="FiltersPage_FilteredHelp" xml:space="preserve">
-    <value>Посты, которые не попали в выпуски, и почему. Сначала самые свежие.</value>
-  </data>
-  <data name="FiltersPage_Period" xml:space="preserve">
-    <value>Период</value>
-  </data>
-  <data name="FiltersPage_Period1" xml:space="preserve">
+  <data name="LeftOut_Period1" xml:space="preserve">
     <value>Сутки</value>
   </data>
-  <data name="FiltersPage_Period3" xml:space="preserve">
+  <data name="LeftOut_Period3" xml:space="preserve">
     <value>3 дня</value>
   </data>
-  <data name="FiltersPage_Period7" xml:space="preserve">
+  <data name="LeftOut_Period7" xml:space="preserve">
     <value>Неделя</value>
   </data>
-  <data name="FiltersPage_Period30" xml:space="preserve">
+  <data name="LeftOut_Period30" xml:space="preserve">
     <value>30 дней</value>
   </data>
-  <data name="FiltersPage_Kind" xml:space="preserve">
+  <data name="LeftOut_Kind" xml:space="preserve">
     <value>Что показать</value>
   </data>
-  <data name="FiltersPage_GroupAll" xml:space="preserve">
+  <data name="LeftOut_GroupAll" xml:space="preserve">
     <value>Все</value>
   </data>
-  <data name="FiltersPage_GroupRules" xml:space="preserve">
+  <data name="LeftOut_GroupRules" xml:space="preserve">
     <value>Реклама: правила</value>
   </data>
-  <data name="FiltersPage_GroupModelAds" xml:space="preserve">
+  <data name="LeftOut_GroupModelAds" xml:space="preserve">
     <value>Реклама: модель</value>
   </data>
-  <data name="FiltersPage_GroupSkipped" xml:space="preserve">
+  <data name="LeftOut_GroupSkipped" xml:space="preserve">
     <value>Неинтересное</value>
   </data>
-  <data name="FiltersPage_GroupRepeats" xml:space="preserve">
+  <data name="LeftOut_GroupRepeats" xml:space="preserve">
     <value>Повторы</value>
   </data>
-  <data name="FiltersPage_Nothing" xml:space="preserve">
-    <value>За этот период ничего не отфильтровано.</value>
-  </data>
-  <data name="FiltersPage_Limited" xml:space="preserve">
+  <data name="LeftOut_Limited" xml:space="preserve">
     <value>Показаны только последние {0} постов.</value>
-  </data>
-  <data name="FiltersPage_ListFailed" xml:space="preserve">
-    <value>Не удалось прочитать отфильтрованные посты.</value>
   </data>
   <data name="Filtered_AdByRule" xml:space="preserve">
     <value>Реклама по правилам</value>
@@ -1363,7 +1330,7 @@
     <value>Модель читает новости и пишет выпуск. Ollama работает на вашем компьютере бесплатно; OpenRouter, OpenCode и Anthropic — онлайн-сервисы, им нужен ключ. Нажмите «Проверить», чтобы убедиться, что всё работает.</value>
   </data>
   <data name="Welcome_ModelLater" xml:space="preserve">
-    <value>Другие модели (например, отдельная для написания выпуска) и лимиты расходов — в «Настройки» → «Модели», рубрики и ограничения — на экране «Содержание».</value>
+    <value>Другие модели (например, отдельная для написания выпуска) и лимиты расходов — в «Настройки» → «Модели», рубрики и ограничения — на странице издания («Издания»).</value>
   </data>
   <data name="Welcome_SourceTitle" xml:space="preserve">
     <value>Первый источник</value>
@@ -1395,8 +1362,8 @@
   <data name="Limit_IssueNewsHelp" xml:space="preserve">
     <value>В выпуск идут самые важные; повторы одной новости считаются за одну. Что не вошло, в следующий выпуск не переносится. 0 — без ограничения.</value>
   </data>
-  <data name="FiltersPage_GroupBelowTheCut" xml:space="preserve">
-    <value>Не вошло</value>
+  <data name="LeftOut_GroupBelowTheCut" xml:space="preserve">
+    <value>Сверх лимитов</value>
   </data>
   <data name="Filtered_BelowTheCut" xml:space="preserve">
     <value>Менее важно, чем вошедшее</value>
@@ -1563,9 +1530,6 @@
   <data name="Nav_Editions" xml:space="preserve">
     <value>Издания</value>
   </data>
-  <data name="Editions_Current" xml:space="preserve">
-    <value>Издание</value>
-  </data>
   <data name="Page_Edition" xml:space="preserve">
     <value>Издание «{0}»</value>
   </data>
@@ -1573,7 +1537,7 @@
     <value>«{0}»: {1}</value>
   </data>
   <data name="Issues_EmptyNoEditionSources" xml:space="preserve">
-    <value>Это издание пока не читает ни одного источника. Отметьте нужные источники на экране «Источники».</value>
+    <value>Это издание пока не читает ни одного источника. Отметьте нужные источники на странице издания.</value>
   </data>
   <data name="Issues_EmptySourcesLink" xml:space="preserve">
     <value>Выбрать источники</value>
@@ -1586,12 +1550,6 @@
   </data>
   <data name="Collect_OtherEdition" xml:space="preserve">
     <value>Идёт сбор издания «{0}».</value>
-  </data>
-  <data name="Edition_UnsavedOther" xml:space="preserve">
-    <value>Здесь несохранённые изменения издания «{0}»: сохраните их или</value>
-  </data>
-  <data name="Edition_DiscardAndOpen" xml:space="preserve">
-    <value>отбросьте и откройте «{0}»</value>
   </data>
   <data name="Edition_Gone" xml:space="preserve">
     <value>Это издание удалено, поэтому изменения сохранить нельзя.</value>
@@ -1608,18 +1566,6 @@
   <data name="ContentPage_NoModel" xml:space="preserve">
     <value>не настроена</value>
   </data>
-  <data name="FiltersPage_FilteredEdition" xml:space="preserve">
-    <value>Список — для издания «{0}»; правила выше действуют на все издания.</value>
-  </data>
-  <data name="Sources_ColInEdition" xml:space="preserve">
-    <value>В издании</value>
-  </data>
-  <data name="Sources_InEditionHint" xml:space="preserve">
-    <value>Читает ли источник издание «{0}»</value>
-  </data>
-  <data name="Sources_InEditionFor" xml:space="preserve">
-    <value>Издание «{1}» читает «{0}»</value>
-  </data>
   <data name="SourceEdit_Editions" xml:space="preserve">
     <value>Читают издания</value>
   </data>
@@ -1633,16 +1579,7 @@
     <value>Издания</value>
   </data>
   <data name="Editions_Intro" xml:space="preserve">
-    <value>Издание — отдельная газета: свои источники, язык, рубрики, модели, вид, вывод и расписание. Источники, фильтры рекламы и модели общие. Экраны «Выпуски», «Содержание» и «Расписание и вывод» работают с текущим изданием — оно выбирается вверху боковой панели.</value>
-  </data>
-  <data name="Editions_CurrentTag" xml:space="preserve">
-    <value>Текущее</value>
-  </data>
-  <data name="Editions_Open" xml:space="preserve">
-    <value>Открыть</value>
-  </data>
-  <data name="Editions_Rename" xml:space="preserve">
-    <value>Переименовать</value>
+    <value>Издание — отдельная газета: свои источники, язык, рубрики, модели, вид, вывод и расписание. Источники, фильтры рекламы и модели общие для всех изданий. Чтобы изменить издание, откройте его.</value>
   </data>
   <data name="Editions_Copy" xml:space="preserve">
     <value>Создать копию</value>
@@ -1674,17 +1611,8 @@
   <data name="Editions_NameTaken" xml:space="preserve">
     <value>Издание с таким названием уже есть.</value>
   </data>
-  <data name="Editions_Created" xml:space="preserve">
-    <value>Издание «{0}» создано и открыто. Теперь отметьте источники, которые оно читает:</value>
-  </data>
-  <data name="Editions_CreatedLink" xml:space="preserve">
-    <value>Источники</value>
-  </data>
   <data name="Editions_CopyName" xml:space="preserve">
     <value>{0} (копия)</value>
-  </data>
-  <data name="Editions_Copied" xml:space="preserve">
-    <value>Создана копия «{0}». Она читает те же источники; её расписание выключено, пока вы его не включите.</value>
   </data>
   <data name="Editions_DeleteTitle" xml:space="preserve">
     <value>Удалить издание «{0}»?</value>
@@ -1710,7 +1638,127 @@
   <data name="SettingsPage_ScheduleTitle" xml:space="preserve">
     <value>Расписание</value>
   </data>
-  <data name="Edition_GoneUnsaved" xml:space="preserve">
-    <value>Это издание удалено, поэтому эти изменения сохранить нельзя:</value>
+  <data name="LeftOut_View" xml:space="preserve">
+    <value>Показать</value>
+  </data>
+  <data name="LeftOut_ShowIssue" xml:space="preserve">
+    <value>Выпуск</value>
+  </data>
+  <data name="LeftOut_ShowLeftOut" xml:space="preserve">
+    <value>Не вошло</value>
+  </data>
+  <data name="LeftOut_Scope" xml:space="preserve">
+    <value>Какие посты</value>
+  </data>
+  <data name="LeftOut_ThisIssue" xml:space="preserve">
+    <value>Этот выпуск</value>
+  </data>
+  <data name="LeftOut_HelpIssue" xml:space="preserve">
+    <value>Посты, которые сбор этого выпуска взял, но не сделал заметками, и почему.</value>
+  </data>
+  <data name="LeftOut_HelpPeriod" xml:space="preserve">
+    <value>Посты источников издания за этот период, которые не стали заметками, в том числе в сборах без выпуска. Сначала самые свежие.</value>
+  </data>
+  <data name="LeftOut_NothingIssue" xml:space="preserve">
+    <value>В этом выпуске ничего не отсеяно.</value>
+  </data>
+  <data name="LeftOut_NothingPeriod" xml:space="preserve">
+    <value>За этот период ничего не отсеяно.</value>
+  </data>
+  <data name="LeftOut_ListFailed" xml:space="preserve">
+    <value>Не удалось прочитать посты, которые не вошли.</value>
+  </data>
+  <data name="Issues_Edition" xml:space="preserve">
+    <value>Издание</value>
+  </data>
+  <data name="Issues_EmptyLeftOut" xml:space="preserve">
+    <value>Что не вошло в выпуски</value>
+  </data>
+  <data name="Sources_ColEditions" xml:space="preserve">
+    <value>Издания</value>
+  </data>
+  <data name="Sources_EditionHint" xml:space="preserve">
+    <value>Источники издания «{0}»</value>
+  </data>
+  <data name="Sources_NoEditions" xml:space="preserve">
+    <value>ни одно издание</value>
+  </data>
+  <data name="Editions_CreateNew" xml:space="preserve">
+    <value>Создать издание</value>
+  </data>
+  <data name="EditionPage_Tabs" xml:space="preserve">
+    <value>Настройки издания</value>
+  </data>
+  <data name="EditionPage_TabGeneral" xml:space="preserve">
+    <value>Основное</value>
+  </data>
+  <data name="EditionPage_TabSources" xml:space="preserve">
+    <value>Источники</value>
+  </data>
+  <data name="EditionPage_TabContent" xml:space="preserve">
+    <value>Содержание</value>
+  </data>
+  <data name="EditionPage_TabSchedule" xml:space="preserve">
+    <value>Расписание и вывод</value>
+  </data>
+  <data name="EditionPage_GeneralTitle" xml:space="preserve">
+    <value>Издание</value>
+  </data>
+  <data name="EditionPage_LanguageNotDefault" xml:space="preserve">
+    <value>Эти поля на вкладке «Содержание» заполнены не стандартными значениями для нового языка выпуска: {0}.</value>
+  </data>
+  <data name="EditionPage_NotFound" xml:space="preserve">
+    <value>Такого издания нет.</value>
+  </data>
+  <data name="EditionPage_ToList" xml:space="preserve">
+    <value>К списку изданий</value>
+  </data>
+  <data name="EditionPage_Gone" xml:space="preserve">
+    <value>Это издание удалено в другом окне, поэтому изменения здесь сохранить нельзя.</value>
+  </data>
+  <data name="EditionPage_Created" xml:space="preserve">
+    <value>Издание создано. Отметьте источники, которые оно читает; содержание и расписание — на других вкладках.</value>
+  </data>
+  <data name="EditionPage_Copied" xml:space="preserve">
+    <value>Это копия. Она читает те же источники; её расписание выключено, пока вы его не включите.</value>
+  </data>
+  <data name="EditionPage_CopySaveFirst" xml:space="preserve">
+    <value>Сначала сохраните изменения: копия делается с сохранённого издания.</value>
+  </data>
+  <data name="EditionSources_Title" xml:space="preserve">
+    <value>Источники издания</value>
+  </data>
+  <data name="EditionSources_Help" xml:space="preserve">
+    <value>Отметьте источники, которые читает это издание. Источники общие для всех изданий, и каждый читается один раз для всех; добавляют, меняют и выключают их на экране «Источники».</value>
+  </data>
+  <data name="EditionSources_None" xml:space="preserve">
+    <value>Источников пока нет. Добавьте первый: источник, добавленный здесь, сразу войдёт в это издание.</value>
+  </data>
+  <data name="EditionSources_NoneMarked" xml:space="preserve">
+    <value>Это издание пока не читает ни одного источника, поэтому собирать ему нечего.</value>
+  </data>
+  <data name="EditionSources_Off" xml:space="preserve">
+    <value>выключен</value>
+  </data>
+  <data name="EditionSources_AllSources" xml:space="preserve">
+    <value>Все источники</value>
+  </data>
+  <data name="LeftOut_Unread" xml:space="preserve">
+    <value>Не прочитано моделью из-за лимитов чтения издания (вкладка «Содержание» издания): {0}.</value>
+  </data>
+  <data name="EditionPage_LeaveTitle" xml:space="preserve">
+    <value>Уйти без сохранения?</value>
+  </data>
+  <data name="EditionPage_LeaveText" xml:space="preserve">
+    <value>У издания есть несохранённые изменения. Если уйти со страницы, они пропадут.</value>
+  </data>
+  <data name="EditionPage_Leave" xml:space="preserve">
+    <value>Уйти без сохранения</value>
+  </data>
+  <data name="PluginsPage_Expand" xml:space="preserve">
+    <value>Настроить</value>
+  </data>
+  <data name="PluginsPage_Collapse" xml:space="preserve">
+    <value>Свернуть</value>
   </data>
 </root>

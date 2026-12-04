@@ -6,25 +6,14 @@
       <img class="brand-mark" src="_content/PaperAi.UI/paperai.svg" alt="" aria-hidden="true" />
       <span class="brand-name">Paper AI</span>
     </div>
-    @if (Editions.HasSeveral)
-    {
-      @* The edition the screens below work with. *@
-      <div class="edition-switch">
-        <label class="edition-switch-label" for="edition-switch">@L["Editions_Current"]</label>
-        <select id="edition-switch" value="@Editions.Id" @onchange="e => Editions.Select(e.Value as string ?? string.Empty)">
-          @foreach (var edition in Editions.All)
-          {
-            <option value="@edition.Id">@edition.Name</option>
-          }
-        </select>
-      </div>
-    }
+    @* From the everyday to the rare. *@
     <NavLink class="nav-item" href="" Match="NavLinkMatch.All"><Icon Name="issues" />@L["Nav_Issues"]</NavLink>
+    @* With one edition the item opens its page; the list (and a new edition) is one step from there. *@
+    <a class="nav-item@(OnEditions ? " active" : "")" href="@EditionsHref" aria-current="@(OnEditions ? "page" : null)">
+      <Icon Name="editions" />@L["Nav_Editions"]
+    </a>
     <NavLink class="nav-item" href="sources"><Icon Name="sources" />@L["Nav_Sources"]</NavLink>
     <NavLink class="nav-item" href="filters"><Icon Name="filter" />@L["Nav_Filters"]</NavLink>
-    <NavLink class="nav-item" href="content"><Icon Name="edit" />@L["Nav_Content"]</NavLink>
-    <NavLink class="nav-item" href="schedule"><Icon Name="schedule" />@L["Nav_Schedule"]</NavLink>
-    <NavLink class="nav-item" href="editions"><Icon Name="editions" />@L["Nav_Editions"]</NavLink>
     <NavLink class="nav-item" href="plugins"><Icon Name="plugin" />@L["Nav_Plugins"]</NavLink>
     <NavLink class="nav-item" href="settings"><Icon Name="settings" />@L["Nav_Settings"]</NavLink>
     <div class="sidebar-spacer"></div>
@@ -88,6 +77,19 @@
     private void OnIssueRequested() => _ = InvokeAsync(ShowRequestedIssue);
 
     private void OnEditionsChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private string EditionsHref => Editions.HasSeveral ? "editions" : $"editions/{Uri.EscapeDataString(Editions.All[0].Id)}";
+
+    /// <summary>The list of editions and the page of any edition belong to the item; the layout renders on each navigation.</summary>
+    private bool OnEditions
+    {
+        get
+        {
+            var path = Navigation.ToBaseRelativePath(Navigation.Uri);
+            return path == "editions" || path.StartsWith("editions/", StringComparison.Ordinal)
+                || path.StartsWith("editions?", StringComparison.Ordinal) || path.StartsWith("editions#", StringComparison.Ordinal);
+        }
+    }
 
     private void ShowRequestedIssue()
     {

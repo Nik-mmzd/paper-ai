@@ -126,14 +126,8 @@
   <data name="Common_UseEnglishDefaults" xml:space="preserve">
     <value>Use the defaults (in English)</value>
   </data>
-  <data name="ContentPage_Intro" xml:space="preserve">
-    <value>The language of the issues of this edition, its rubrics, the instructions for the editor, its models, its look and the limits.</value>
-  </data>
   <data name="ContentPage_ModelsLink" xml:space="preserve">
     <value>Settings → Models</value>
-  </data>
-  <data name="ContentPage_Title" xml:space="preserve">
-    <value>Issue content</value>
   </data>
   <data name="Error_Page" xml:space="preserve">
     <value>This screen ran into a problem. Your data is safe.</value>
@@ -290,9 +284,6 @@
   </data>
   <data name="ModelPage_IssueLanguageHelp" xml:space="preserve">
     <value>The issue is written in this language, whatever the language of the sources. Pick one or type any language: a code (uk) or a name. Headings of the printed issue are built in for English, Russian and Ukrainian; other languages get English headings.</value>
-  </data>
-  <data name="ModelPage_LanguageNotDefault" xml:space="preserve">
-    <value>These fields are not the defaults of the new issue language: {0}.</value>
   </data>
   <data name="ModelPage_LimitsHelp" xml:space="preserve">
     <value>They keep the work fast and the cost low. The defaults suit most people.</value>
@@ -458,9 +449,6 @@
   </data>
   <data name="Model_ProviderHelp" xml:space="preserve">
     <value>Where the model runs. Ollama runs on your own computer; the others are online services.</value>
-  </data>
-  <data name="Nav_Content" xml:space="preserve">
-    <value>Content</value>
   </data>
   <data name="Nav_Exit" xml:space="preserve">
     <value>Exit</value>
@@ -646,7 +634,7 @@
     <value>Interface</value>
   </data>
   <data name="SettingsPage_Intro" xml:space="preserve">
-    <value>Settings of the program: the interface, how it starts, models, data and network. What goes into the issue and how it looks is on the “Content” screen.</value>
+    <value>Settings of the program: the interface, how it starts, models, data and network. What goes into the issue and how it looks is set for each edition on its page (“Editions”).</value>
   </data>
   <data name="SettingsPage_LaunchTitle" xml:space="preserve">
     <value>Start and tray</value>
@@ -918,12 +906,6 @@
   <data name="ModelPage_CostLimitsHelp" xml:space="preserve">
     <value>Leave empty for no limit. When a limit is reached, the collection stops asking the model, and posts not processed yet wait for the next collection. Limits apply to paid models with a known price; requests already sent may go slightly over.</value>
   </data>
-  <data name="Nav_Schedule" xml:space="preserve">
-    <value>Schedule</value>
-  </data>
-  <data name="SchedulePage_Title" xml:space="preserve">
-    <value>Schedule and output</value>
-  </data>
   <data name="SchedulePage_Intro" xml:space="preserve">
     <value>Paper AI can collect issues by itself at set times, save them and print them. The schedule works while Paper AI is running, including when its window is closed and only the tray icon is left.</value>
   </data>
@@ -1186,13 +1168,13 @@
     <value>These folders could not be loaded as plugins. Check that the plugin was copied completely and is meant for this version of Paper AI.</value>
   </data>
   <data name="Nav_Filters" xml:space="preserve">
-    <value>Filters</value>
+    <value>Ad filters</value>
   </data>
   <data name="FiltersPage_Title" xml:space="preserve">
-    <value>Filters</value>
+    <value>Ad filters</value>
   </data>
   <data name="FiltersPage_Intro" xml:space="preserve">
-    <value>Rules catch ads before the model sees them, so they cost nothing. Whatever they miss, the model drops following your instructions for the editor on the “Content” screen.</value>
+    <value>Rules catch ads before the model sees them, so they cost nothing; they apply to all editions. Whatever they miss, the model drops following the instructions for the editor of each edition (the “Content” tab of the edition). What did not make it into an issue, and why, is under “Left out” on the “Issues” screen.</value>
   </data>
   <data name="FiltersPage_RulesTitle" xml:space="preserve">
     <value>Ad rules</value>
@@ -1221,53 +1203,38 @@
   <data name="FiltersPage_BadPattern" xml:space="preserve">
     <value>These regular expressions could not be read: {0}</value>
   </data>
-  <data name="FiltersPage_FilteredTitle" xml:space="preserve">
-    <value>Filtered</value>
-  </data>
-  <data name="FiltersPage_FilteredHelp" xml:space="preserve">
-    <value>Posts that did not make it into issues, and why. The newest come first.</value>
-  </data>
-  <data name="FiltersPage_Period" xml:space="preserve">
-    <value>Period</value>
-  </data>
-  <data name="FiltersPage_Period1" xml:space="preserve">
+  <data name="LeftOut_Period1" xml:space="preserve">
     <value>Day</value>
   </data>
-  <data name="FiltersPage_Period3" xml:space="preserve">
+  <data name="LeftOut_Period3" xml:space="preserve">
     <value>3 days</value>
   </data>
-  <data name="FiltersPage_Period7" xml:space="preserve">
+  <data name="LeftOut_Period7" xml:space="preserve">
     <value>Week</value>
   </data>
-  <data name="FiltersPage_Period30" xml:space="preserve">
+  <data name="LeftOut_Period30" xml:space="preserve">
     <value>30 days</value>
   </data>
-  <data name="FiltersPage_Kind" xml:space="preserve">
+  <data name="LeftOut_Kind" xml:space="preserve">
     <value>What to show</value>
   </data>
-  <data name="FiltersPage_GroupAll" xml:space="preserve">
+  <data name="LeftOut_GroupAll" xml:space="preserve">
     <value>All</value>
   </data>
-  <data name="FiltersPage_GroupRules" xml:space="preserve">
+  <data name="LeftOut_GroupRules" xml:space="preserve">
     <value>Ads: rules</value>
   </data>
-  <data name="FiltersPage_GroupModelAds" xml:space="preserve">
+  <data name="LeftOut_GroupModelAds" xml:space="preserve">
     <value>Ads: model</value>
   </data>
-  <data name="FiltersPage_GroupSkipped" xml:space="preserve">
+  <data name="LeftOut_GroupSkipped" xml:space="preserve">
     <value>Not interesting</value>
   </data>
-  <data name="FiltersPage_GroupRepeats" xml:space="preserve">
+  <data name="LeftOut_GroupRepeats" xml:space="preserve">
     <value>Repeats</value>
   </data>
-  <data name="FiltersPage_Nothing" xml:space="preserve">
-    <value>Nothing was filtered in this period.</value>
-  </data>
-  <data name="FiltersPage_Limited" xml:space="preserve">
+  <data name="LeftOut_Limited" xml:space="preserve">
     <value>Only the latest {0} posts are shown.</value>
-  </data>
-  <data name="FiltersPage_ListFailed" xml:space="preserve">
-    <value>Could not read the filtered posts.</value>
   </data>
   <data name="Filtered_AdByRule" xml:space="preserve">
     <value>Ad, by rules</value>
@@ -1363,7 +1330,7 @@
     <value>The model reads the news and writes the issue. Ollama runs on your computer for free; OpenRouter, OpenCode and Anthropic are online services that need a key. Press “Check” to make sure everything works.</value>
   </data>
   <data name="Welcome_ModelLater" xml:space="preserve">
-    <value>More models (for example a separate one for writing the issue) and spending caps are in Settings → Models; sections and limits are on the “Content” screen.</value>
+    <value>More models (for example a separate one for writing the issue) and spending caps are in Settings → Models; rubrics and limits are on the page of the edition (“Editions”).</value>
   </data>
   <data name="Welcome_SourceTitle" xml:space="preserve">
     <value>First source</value>
@@ -1395,8 +1362,8 @@
   <data name="Limit_IssueNewsHelp" xml:space="preserve">
     <value>The most important news go in; repeats of one news count once. What does not fit is not carried over to the next issue. 0 means no limit.</value>
   </data>
-  <data name="FiltersPage_GroupBelowTheCut" xml:space="preserve">
-    <value>Below the cut</value>
+  <data name="LeftOut_GroupBelowTheCut" xml:space="preserve">
+    <value>Over the limits</value>
   </data>
   <data name="Filtered_BelowTheCut" xml:space="preserve">
     <value>Less important than what went in</value>
@@ -1563,9 +1530,6 @@
   <data name="Nav_Editions" xml:space="preserve">
     <value>Editions</value>
   </data>
-  <data name="Editions_Current" xml:space="preserve">
-    <value>Edition</value>
-  </data>
   <data name="Page_Edition" xml:space="preserve">
     <value>Edition “{0}”</value>
   </data>
@@ -1573,7 +1537,7 @@
     <value>{0}: {1}</value>
   </data>
   <data name="Issues_EmptyNoEditionSources" xml:space="preserve">
-    <value>This edition reads no sources yet. Mark the sources it should read on the “Sources” screen.</value>
+    <value>This edition reads no sources yet. Mark the sources it should read on its page.</value>
   </data>
   <data name="Issues_EmptySourcesLink" xml:space="preserve">
     <value>Choose sources</value>
@@ -1586,12 +1550,6 @@
   </data>
   <data name="Collect_OtherEdition" xml:space="preserve">
     <value>The edition “{0}” is being collected.</value>
-  </data>
-  <data name="Edition_UnsavedOther" xml:space="preserve">
-    <value>These are unsaved changes of the edition “{0}”: save them, or</value>
-  </data>
-  <data name="Edition_DiscardAndOpen" xml:space="preserve">
-    <value>drop them and open “{0}”</value>
   </data>
   <data name="Edition_Gone" xml:space="preserve">
     <value>This edition was deleted, so the changes cannot be saved.</value>
@@ -1608,18 +1566,6 @@
   <data name="ContentPage_NoModel" xml:space="preserve">
     <value>not set up</value>
   </data>
-  <data name="FiltersPage_FilteredEdition" xml:space="preserve">
-    <value>The list is for the edition “{0}”; the rules above apply to all editions.</value>
-  </data>
-  <data name="Sources_ColInEdition" xml:space="preserve">
-    <value>In edition</value>
-  </data>
-  <data name="Sources_InEditionHint" xml:space="preserve">
-    <value>Whether the edition “{0}” reads the source</value>
-  </data>
-  <data name="Sources_InEditionFor" xml:space="preserve">
-    <value>The edition “{1}” reads {0}</value>
-  </data>
   <data name="SourceEdit_Editions" xml:space="preserve">
     <value>Read by the editions</value>
   </data>
@@ -1633,16 +1579,7 @@
     <value>Editions</value>
   </data>
   <data name="Editions_Intro" xml:space="preserve">
-    <value>An edition is a newspaper of its own: its sources, language, rubrics, models, look, output and schedule. Sources, ad filters and models are shared. The issues, content and schedule screens work with the current edition, which is chosen at the top of the side panel.</value>
-  </data>
-  <data name="Editions_CurrentTag" xml:space="preserve">
-    <value>Current</value>
-  </data>
-  <data name="Editions_Open" xml:space="preserve">
-    <value>Open</value>
-  </data>
-  <data name="Editions_Rename" xml:space="preserve">
-    <value>Rename</value>
+    <value>An edition is a newspaper of its own: its sources, language, rubrics, models, look, output and schedule. Sources, ad filters and models are shared by all editions. Open an edition to change it.</value>
   </data>
   <data name="Editions_Copy" xml:space="preserve">
     <value>Make a copy</value>
@@ -1674,17 +1611,8 @@
   <data name="Editions_NameTaken" xml:space="preserve">
     <value>Another edition already has this name.</value>
   </data>
-  <data name="Editions_Created" xml:space="preserve">
-    <value>The edition “{0}” is created and opened. Now mark the sources it reads:</value>
-  </data>
-  <data name="Editions_CreatedLink" xml:space="preserve">
-    <value>Sources</value>
-  </data>
   <data name="Editions_CopyName" xml:space="preserve">
     <value>{0} (copy)</value>
-  </data>
-  <data name="Editions_Copied" xml:space="preserve">
-    <value>A copy “{0}” is made. It reads the same sources; its schedule is off until you turn it on.</value>
   </data>
   <data name="Editions_DeleteTitle" xml:space="preserve">
     <value>Delete the edition “{0}”?</value>
@@ -1710,7 +1638,127 @@
   <data name="SettingsPage_ScheduleTitle" xml:space="preserve">
     <value>Schedule</value>
   </data>
-  <data name="Edition_GoneUnsaved" xml:space="preserve">
-    <value>This edition was deleted, so these changes cannot be saved:</value>
+  <data name="LeftOut_View" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="LeftOut_ShowIssue" xml:space="preserve">
+    <value>Issue</value>
+  </data>
+  <data name="LeftOut_ShowLeftOut" xml:space="preserve">
+    <value>Left out</value>
+  </data>
+  <data name="LeftOut_Scope" xml:space="preserve">
+    <value>Which posts</value>
+  </data>
+  <data name="LeftOut_ThisIssue" xml:space="preserve">
+    <value>This issue</value>
+  </data>
+  <data name="LeftOut_HelpIssue" xml:space="preserve">
+    <value>Posts the collection of this issue took but did not turn into notes, and why.</value>
+  </data>
+  <data name="LeftOut_HelpPeriod" xml:space="preserve">
+    <value>Posts of the edition’s sources from this period that did not become notes, also in collections that made no issue. The newest come first.</value>
+  </data>
+  <data name="LeftOut_NothingIssue" xml:space="preserve">
+    <value>Nothing was left out of this issue.</value>
+  </data>
+  <data name="LeftOut_NothingPeriod" xml:space="preserve">
+    <value>Nothing was left out in this period.</value>
+  </data>
+  <data name="LeftOut_ListFailed" xml:space="preserve">
+    <value>Could not read the posts that were left out.</value>
+  </data>
+  <data name="Issues_Edition" xml:space="preserve">
+    <value>Edition</value>
+  </data>
+  <data name="Issues_EmptyLeftOut" xml:space="preserve">
+    <value>What did not make it into issues</value>
+  </data>
+  <data name="Sources_ColEditions" xml:space="preserve">
+    <value>Editions</value>
+  </data>
+  <data name="Sources_EditionHint" xml:space="preserve">
+    <value>Sources of the edition “{0}”</value>
+  </data>
+  <data name="Sources_NoEditions" xml:space="preserve">
+    <value>no edition</value>
+  </data>
+  <data name="Editions_CreateNew" xml:space="preserve">
+    <value>New edition</value>
+  </data>
+  <data name="EditionPage_Tabs" xml:space="preserve">
+    <value>Edition settings</value>
+  </data>
+  <data name="EditionPage_TabGeneral" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="EditionPage_TabSources" xml:space="preserve">
+    <value>Sources</value>
+  </data>
+  <data name="EditionPage_TabContent" xml:space="preserve">
+    <value>Content</value>
+  </data>
+  <data name="EditionPage_TabSchedule" xml:space="preserve">
+    <value>Schedule and output</value>
+  </data>
+  <data name="EditionPage_GeneralTitle" xml:space="preserve">
+    <value>Edition</value>
+  </data>
+  <data name="EditionPage_LanguageNotDefault" xml:space="preserve">
+    <value>These fields on the “Content” tab are not the defaults of the new issue language: {0}.</value>
+  </data>
+  <data name="EditionPage_NotFound" xml:space="preserve">
+    <value>There is no such edition.</value>
+  </data>
+  <data name="EditionPage_ToList" xml:space="preserve">
+    <value>To the list of editions</value>
+  </data>
+  <data name="EditionPage_Gone" xml:space="preserve">
+    <value>This edition was deleted in another window, so the changes here cannot be saved.</value>
+  </data>
+  <data name="EditionPage_Created" xml:space="preserve">
+    <value>The edition is created. Mark the sources it reads; its content and schedule are on the other tabs.</value>
+  </data>
+  <data name="EditionPage_Copied" xml:space="preserve">
+    <value>This is a copy. It reads the same sources; its schedule is off until you turn it on.</value>
+  </data>
+  <data name="EditionPage_CopySaveFirst" xml:space="preserve">
+    <value>Save the changes first: the copy is made of the saved edition.</value>
+  </data>
+  <data name="EditionSources_Title" xml:space="preserve">
+    <value>Sources of the edition</value>
+  </data>
+  <data name="EditionSources_Help" xml:space="preserve">
+    <value>Mark the sources this edition reads. Sources are shared by all editions and each is read once for all of them; they are added, changed and turned off on the “Sources” screen.</value>
+  </data>
+  <data name="EditionSources_None" xml:space="preserve">
+    <value>There are no sources yet. Add the first one: a source added here goes into this edition.</value>
+  </data>
+  <data name="EditionSources_NoneMarked" xml:space="preserve">
+    <value>This edition reads no sources yet, so it has nothing to collect.</value>
+  </data>
+  <data name="EditionSources_Off" xml:space="preserve">
+    <value>turned off</value>
+  </data>
+  <data name="EditionSources_AllSources" xml:space="preserve">
+    <value>All sources</value>
+  </data>
+  <data name="LeftOut_Unread" xml:space="preserve">
+    <value>Not read by the model because of the reading limits of the edition (the “Content” tab of the edition): {0}.</value>
+  </data>
+  <data name="EditionPage_LeaveTitle" xml:space="preserve">
+    <value>Leave without saving?</value>
+  </data>
+  <data name="EditionPage_LeaveText" xml:space="preserve">
+    <value>The edition has unsaved changes. If you leave the page now, they are lost.</value>
+  </data>
+  <data name="EditionPage_Leave" xml:space="preserve">
+    <value>Leave without saving</value>
+  </data>
+  <data name="PluginsPage_Expand" xml:space="preserve">
+    <value>Set up</value>
+  </data>
+  <data name="PluginsPage_Collapse" xml:space="preserve">
+    <value>Collapse</value>
   </data>
 </root>

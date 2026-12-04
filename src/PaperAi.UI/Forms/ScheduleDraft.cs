@@ -27,7 +27,7 @@ public sealed class ScheduleRuleDraft
     }
 }
 
-/// <summary>The schedule of an edition being edited on the "Schedule and output" screen.</summary>
+/// <summary>The schedule of an edition being edited on the "Schedule and output" tab of its page.</summary>
 public sealed class ScheduleDraft
 {
     /// <summary>Run by the schedule.</summary>

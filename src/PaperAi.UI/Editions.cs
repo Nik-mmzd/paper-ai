@@ -3,8 +3,9 @@ using PaperAi.Core.Settings;
 namespace PaperAi.UI;
 
 /// <summary>
-/// The edition the interface works with: the issues, the content, the schedule and the "Filtered" list are those of
-/// this edition. One per window (per browser tab in the web mode); a new window opens on the edition chosen last.
+/// The edition the issues screen shows and "Collect now" collects; a new source goes into it unless it is added on the
+/// page of another edition. One per window (per browser tab in the web mode); a new window opens on the edition chosen
+/// last.
 /// </summary>
 /// <remarks>
 /// <see cref="Changed"/> is raised on any thread; components re-render with <c>InvokeAsync</c>. The editions it gives

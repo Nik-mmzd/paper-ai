@@ -1,0 +1,129 @@
+@* The "Sources" tab of an edition page: which of the shared sources the edition reads. A mark is saved at once. *@
+@inject SourceRepository SourceStore
+@inject ISourceCatalog Catalog
+@inject ILogger<EditionSourcesTab> Logger
+
+<section class="card">
+  <h2 class="card-title">@L["EditionSources_Title"]</h2>
+  <p class="card-help">@L["EditionSources_Help"]</p>
+
+  @if (_message is not null)
+  {
+    <Notice Kind="_message.Kind" Text="@_message.Text" Detail="@_message.Detail" OnClose="() => _message = null" />
+  }
+
+  @if (!_loaded)
+  {
+    <div class="preview-loading"><span class="spinner" aria-hidden="true"></span>@L["Common_Loading"]</div>
+  }
+  else if (_sources.Count == 0)
+  {
+    <p class="muted">@L["EditionSources_None"]</p>
+  }
+  else
+  {
+    @if (!_sources.Any(s => s.Editions.Contains(EditionId)))
+    {
+      <Notice Kind="NoticeKind.Warning" Text="@L["EditionSources_NoneMarked"]" />
+    }
+    <ul class="source-picks">
+      @foreach (var source in _sources)
+      {
+        var s = source;
+        var member = s.Editions.Contains(EditionId);
+        <li class="source-pick@(s.Enabled ? "" : " row-muted")">
+          <label class="check">
+            <input type="checkbox" checked="@member" disabled="@_busy" @onchange="e => SetMemberAsync(s, e.Value is true)" />
+            <span class="source-pick-body">
+              <span class="cell-title">@s.Name</span>
+              @if (!s.Enabled)
+              {
+                <span class="badge">@L["EditionSources_Off"]</span>
+              }
+              <span class="cell-sub">@PluginName(s.PluginId)@(Address(s) is { } address ? $" · {address}" : "")</span>
+            </span>
+          </label>
+        </li>
+      }
+    </ul>
+  }
+
+  <div class="form-actions">
+    <a class="btn" href="@($"sources/new?edition={Uri.EscapeDataString(EditionId)}")"><Icon Name="plus" />@L["Sources_Add"]</a>
+    <a class="btn" href="sources"><Icon Name="sources" />@L["EditionSources_AllSources"]</a>
+  </div>
+</section>
+
+@code {
+    private IReadOnlyList<SourceRecord> _sources = [];
+    private bool _loaded;
+    private bool _busy;
+    private UiMessage? _message;
+
+    /// <summary>The edition whose sources are marked.</summary>
+    [Parameter, EditorRequired] public string EditionId { get; set; } = "";
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await Catalog.InitializeAsync(CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Source plugins failed to initialize");
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _sources = await SourceStore.ListAsync(CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Could not load sources");
+            _message = UiMessage.FromException(L["Sources_LoadFailed"], e);
+        }
+        finally
+        {
+            _loaded = true;
+        }
+    }
+
+    private async Task SetMemberAsync(SourceRecord source, bool member)
+    {
+        _busy = true;
+        _message = null;
+        try
+        {
+            await SourceStore.SetInEditionAsync(source.Id, EditionId, member, CancellationToken.None);
+            await LoadAsync();
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Could not change the editions of source {SourceId}", source.Id);
+            _message = UiMessage.FromException(L["Sources_SaveFailed"], e);
+            await LoadAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private string PluginName(string pluginId) =>
+        Catalog.Find(pluginId)?.Info.Name.Get(Lang.Culture) ?? L["Sources_UnknownType", pluginId];
+
+    /// <summary>The first web address among the settings.</summary>
+    private string? Address(SourceRecord source)
+    {
+        var plugin = Catalog.Find(source.PluginId);
+        var key = plugin?.SourceSettings.Fields.FirstOrDefault(f => f.Kind == SettingKind.Url)?.Key;
+        return key is null ? null : source.Settings.Get(key);
+    }
+}

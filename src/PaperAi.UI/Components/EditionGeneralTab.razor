@@ -1,0 +1,118 @@
+@* The "General" tab of an edition page: name, issue language and models. *@
+@inject ISettingsStore SettingsStore
+
+<section class="card">
+  <h2 class="card-title">@L["EditionPage_GeneralTitle"]</h2>
+  <div class="form-grid">
+    <Field Label="@L["Editions_Name"]" For="edition-name" Error="@NameError">
+      <input id="edition-name" type="text" maxlength="80" disabled="@Disabled" @bind="Draft.Name" @bind:event="oninput" @bind:after="OnChangedAsync" />
+    </Field>
+    <Field Label="@L["ModelPage_IssueLanguage"]" For="issue-language" Help="@L["ModelPage_IssueLanguageHelp"]">
+      <div class="language-field">
+        <input id="issue-language" type="text" class="input-short" list="issue-languages" autocomplete="off" disabled="@Disabled"
+               @bind:get="Draft.IssueLanguage" @bind:set="SetIssueLanguageAsync" @bind:event="onchange" />
+        <datalist id="issue-languages">
+          @foreach (var lang in IssueLanguages.Suggested)
+          {
+            <option value="@lang">@IssueLanguages.DisplayName(lang)</option>
+          }
+        </datalist>
+        @if (IssueLanguages.IsKnown(Draft.IssueLanguage))
+        {
+          <span class="muted">@IssueLanguages.DisplayName(Draft.IssueLanguage)</span>
+        }
+      </div>
+    </Field>
+  </div>
+  @if (Draft.LanguageNotice != LanguageParts.None)
+  {
+    <Notice Kind="NoticeKind.Info" OnClose="CloseNoticeAsync">
+      <div class="notice-text">
+        @L["EditionPage_LanguageNotDefault", PartNames(Draft.LanguageNotice)]
+        <button type="button" class="link-button" disabled="@Disabled" @onclick="ReplaceNoticedAsync">@L["ModelPage_ReplaceWithDefaults"]</button>
+      </div>
+    </Notice>
+  }
+</section>
+
+<section class="card">
+  <h2 class="card-title">@L["ContentPage_ModelsTitle"]</h2>
+  <p class="card-help">@L["ContentPage_ModelsHelp"] <a href="settings#models">@L["ContentPage_ModelsLink"]</a></p>
+  <div class="form-grid">
+    <Field Label="@L["ModelPresets_Analysis"]" For="edition-analysis" Help="@L["ModelPresets_AnalysisHelp"]">
+      <select id="edition-analysis" disabled="@Disabled" @bind="Draft.AnalysisPresetId" @bind:after="OnChangedAsync">
+        <option value="">@L["ContentPage_ProgramDefault", _defaultAnalysis]</option>
+        @foreach (var preset in _presets)
+        {
+          <option value="@preset.Id">@preset.Name</option>
+        }
+      </select>
+    </Field>
+    <Field Label="@L["ModelPresets_Composition"]" For="edition-composition" Help="@L["ModelPresets_CompositionHelp"]">
+      <select id="edition-composition" disabled="@Disabled" @bind="Draft.CompositionPresetId" @bind:after="OnChangedAsync">
+        <option value="">@L["ContentPage_ProgramDefault", _defaultComposition]</option>
+        @foreach (var preset in _presets)
+        {
+          <option value="@preset.Id">@preset.Name</option>
+        }
+      </select>
+    </Field>
+  </div>
+</section>
+
+@code {
+    private IReadOnlyList<ModelPreset> _presets = [];
+    private string _defaultAnalysis = "";
+    private string _defaultComposition = "";
+
+    /// <summary>The edition being edited.</summary>
+    [Parameter, EditorRequired] public EditionDraft Draft { get; set; } = null!;
+
+    /// <summary>Saving is in progress.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Why the name cannot be saved.</summary>
+    [Parameter] public string? NameError { get; set; }
+
+    /// <summary>Called after any change.</summary>
+    [Parameter] public EventCallback Changed { get; set; }
+
+    /// <summary>The presets may have changed in the settings since the last render.</summary>
+    protected override void OnParametersSet()
+    {
+        var model = SettingsStore.Get().Model;
+        _presets = model.Presets.ToList();
+        string Name(ModelPreset p) => p.Model.Length == 0 ? L["ContentPage_NoModel"] : p.Name;
+        _defaultAnalysis = Name(model.AnalysisPreset());
+        _defaultComposition = Name(model.CompositionPreset());
+    }
+
+    private Task OnChangedAsync() => Changed.InvokeAsync();
+
+    private Task SetIssueLanguageAsync(string? value)
+    {
+        Draft.SetIssueLanguage(value);
+        return Changed.InvokeAsync();
+    }
+
+    private Task ReplaceNoticedAsync()
+    {
+        Draft.ReplaceParts(Draft.LanguageNotice);
+        return Changed.InvokeAsync();
+    }
+
+    private Task CloseNoticeAsync()
+    {
+        Draft.LanguageNotice = LanguageParts.None;
+        return Changed.InvokeAsync();
+    }
+
+    private string PartNames(LanguageParts parts) => string.Join(", ", new[]
+        {
+            (LanguageParts.Rubrics, L["ModelPage_Rubrics"].Value),
+            (LanguageParts.Instructions, L["ModelPage_Instructions"].Value),
+            (LanguageParts.PublicationNames, L["SettingsPage_PublicationNames"].Value),
+        }
+        .Where(p => parts.HasFlag(p.Item1))
+        .Select(p => L["Common_Quoted", p.Item2].Value));
+}

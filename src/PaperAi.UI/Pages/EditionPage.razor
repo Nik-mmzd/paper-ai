@@ -1,0 +1,424 @@
+@page "/editions/{Id}"
+@page "/editions/{Id}/{Tab}"
+@implements IDisposable
+@inject ISettingsStore SettingsStore
+@inject EditionContext Editions
+@inject EditionService EditionStore
+@inject IssueRepository IssueStore
+@inject IssueLayouts Layouts
+@inject RunCoordinator Runs
+@inject NavigationManager Navigation
+@inject ILogger<EditionPage> Logger
+
+@* Unsaved changes of the tabs live on this page only: leaving it asks first. *@
+<NavigationLock OnBeforeInternalNavigation="OnBeforeNavigation" />
+
+<div class="page page-narrow">
+  <header class="page-header">
+    <h1 class="breadcrumb">
+      <a href="editions">@L["Editions_Title"]</a>
+      <span class="breadcrumb-sep" aria-hidden="true">›</span>
+      <span>@(SavedEdition?.Name ?? _draft?.Name ?? "")</span>
+    </h1>
+    @if (_draft is not null && SavedEdition is not null)
+    {
+      <div class="page-actions">
+        @if (!Editions.HasSeveral)
+        {
+          @* With one edition the side panel opens this page, so the way to a new edition starts here. *@
+          <a class="btn" href="editions?create=1"><Icon Name="plus" />@L["Editions_CreateNew"]</a>
+        }
+        <button type="button" class="btn" disabled="@(_busy || _draft.IsDirty)" title="@(_draft.IsDirty ? L["EditionPage_CopySaveFirst"].Value : null)"
+                @onclick="CopyAsync">
+          @L["Editions_Copy"]
+        </button>
+        @if (Editions.HasSeveral)
+        {
+          <button type="button" class="btn btn-quiet-danger" disabled="@(_busy || IsRunning)" title="@(IsRunning ? L["Editions_Running"].Value : null)"
+                  @onclick="AskDeleteAsync">
+            <Icon Name="trash" />@L["Common_Delete"]
+          </button>
+        }
+      </div>
+    }
+  </header>
+
+  @if (_message is not null)
+  {
+    <Notice Kind="_message.Kind" Text="@_message.Text" Detail="@_message.Detail" OnClose="() => _message = null" />
+  }
+
+  @if (_loadError is not null)
+  {
+    <Notice Kind="_loadError.Kind" Text="@_loadError.Text" Detail="@_loadError.Detail" />
+  }
+  else if (_draft is null)
+  {
+    @if (_notFound)
+    {
+      <Notice Kind="NoticeKind.Warning">
+        <div class="notice-text">@L["EditionPage_NotFound"] <a href="editions">@L["EditionPage_ToList"]</a></div>
+      </Notice>
+    }
+    else
+    {
+      <div class="preview-loading"><span class="spinner" aria-hidden="true"></span>@L["Common_Loading"]</div>
+    }
+  }
+  else
+  {
+    @if (SavedEdition is null)
+    {
+      @* Deleted in another window or tab while open here. *@
+      <Notice Kind="NoticeKind.Warning">
+        <div class="notice-text">@L["EditionPage_Gone"] <a href="editions">@L["EditionPage_ToList"]</a></div>
+      </Notice>
+    }
+
+    <nav class="tabs" aria-label="@L["EditionPage_Tabs"]">
+      @foreach (var tab in TabOrder)
+      {
+        var active = tab == _tab;
+        <a class="tab@(active ? " active" : "")" href="@TabHref(tab)" aria-current="@(active ? "page" : null)">
+          @TabLabel(tab)
+          @if (_draft.IsTabDirty(tab))
+          {
+            <span class="tab-dot" title="@L["Common_Unsaved"]"><span class="visually-hidden">@L["Common_Unsaved"]</span></span>
+          }
+        </a>
+      }
+    </nav>
+
+    @if (_tab == EditionTab.Sources)
+    {
+      @if (SavedEdition is not null)
+      {
+        <EditionSourcesTab EditionId="@_draft.Id" />
+      }
+    }
+    else
+    {
+      <form @onsubmit="SaveAsync" @onsubmit:preventDefault="true">
+        @switch (_tab)
+        {
+          case EditionTab.Content:
+            <EditionContentTab Draft="_draft" Templates="_templates" Disabled="_saving" RubricsError="@_rubricsError" Changed="MarkChanged" />
+            break;
+          case EditionTab.Schedule:
+            <EditionScheduleTab Draft="_draft" Disabled="_saving" Changed="MarkChanged" />
+            break;
+          default:
+            <EditionGeneralTab Draft="_draft" Disabled="_saving" NameError="@_nameError" Changed="MarkChanged" />
+            break;
+        }
+        <SaveBar Saving="_saving" Dirty="_draft.IsDirty" Message="_saveMessage" OnDismiss="() => _saveMessage = null" />
+      </form>
+    }
+  }
+</div>
+
+<ConfirmDialog Visible="_confirmDelete" Danger="true"
+               Title="@(SavedEdition is null ? null : L["Editions_DeleteTitle", SavedEdition.Name].Value)"
+               Text="@L["Editions_DeleteText", _issueCount].Value"
+               ConfirmText="@L["Common_Delete"]" OnClose="OnDeleteClosedAsync" />
+
+<ConfirmDialog Visible="_leaveTo is not null" Title="@L["EditionPage_LeaveTitle"]" Text="@L["EditionPage_LeaveText"]"
+               ConfirmText="@L["EditionPage_Leave"]" OnClose="OnLeaveClosed" />
+
+@code {
+    private static readonly EditionTab[] TabOrder = [EditionTab.General, EditionTab.Sources, EditionTab.Content, EditionTab.Schedule];
+
+    private EditionDraft? _draft;
+    private EditionTab _tab;
+    private IReadOnlyList<PageLayout> _templates = [];
+    private IReadOnlyList<FileFormatChoice> _formats = [];
+    private bool _listsLoaded;
+    private bool _notFound;
+    private bool _saving;
+    private bool _busy;
+    private bool _confirmDelete;
+    private bool _shownRunning;
+    private bool _leaving;
+    private string? _leaveTo;
+    private int _issueCount;
+    private string? _nameError;
+    private string? _rubricsError;
+    private UiMessage? _loadError;
+    private UiMessage? _saveMessage;
+    private UiMessage? _message;
+
+    /// <summary>Id of the edition, from the address.</summary>
+    [Parameter] public string Id { get; set; } = "";
+
+    /// <summary>The tab: <c>sources</c>, <c>content</c> or <c>schedule</c>; none is "General".</summary>
+    [Parameter] public string? Tab { get; set; }
+
+    /// <summary>From <c>?made=new</c> or <c>?made=copy</c>: the edition was just created here.</summary>
+    [SupplyParameterFromQuery(Name = "made")] public string? Made { get; set; }
+
+    /// <summary>The edition as saved; <c>null</c> once it is deleted.</summary>
+    private Edition? SavedEdition => _draft is null ? null : Editions.All.FirstOrDefault(e => e.Id == _draft.Id);
+
+    private bool IsRunning => Runs.IsRunning && Runs.Options?.EditionId == _draft?.Id;
+
+    /// <inheritdoc />
+    protected override void OnInitialized()
+    {
+        Editions.Changed += OnEditionsChanged;
+        Runs.Changed += OnRunsChanged;
+    }
+
+    /// <summary>The tab changes with the address and keeps the draft; another edition starts a new one.</summary>
+    protected override async Task OnParametersSetAsync()
+    {
+        _tab = ParseTab(Tab);
+        if (_draft?.Id == Id && !_notFound)
+            return;
+
+        _loadError = null;
+        try
+        {
+            if (!_listsLoaded)
+            {
+                _templates = await Layouts.ListAsync(CancellationToken.None);
+                _formats = await Layouts.ListFileFormatsAsync(CancellationToken.None);
+                _listsLoaded = true;
+            }
+
+            _saveMessage = null;
+            _nameError = null;
+            _rubricsError = null;
+            _message = Made switch
+            {
+                "new" => new UiMessage(NoticeKind.Success, L["EditionPage_Created"]),
+                "copy" => new UiMessage(NoticeKind.Success, L["EditionPage_Copied"]),
+                _ => null,
+            };
+            Load();
+            // The message is shown once: a reload or Back must not bring it again.
+            if (Made is not null)
+                Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("made", (string?)null), replace: true);
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Could not open edition {EditionId}", Id);
+            _loadError = UiMessage.FromException(L["Settings_LoadFailed"], e);
+        }
+    }
+
+    private void Load()
+    {
+        if (SettingsStore.Get().FindEdition(Id) is not { } edition)
+        {
+            _draft = null;
+            _notFound = true;
+            return;
+        }
+
+        _notFound = false;
+        _draft = EditionDraft.From(edition, _formats);
+    }
+
+    /// <summary>
+    /// The settings changed elsewhere (or were saved here): an edition without unsaved changes shows them; one with
+    /// changes keeps them, and a deleted one says so.
+    /// </summary>
+    private void OnEditionsChanged() => _ = InvokeAsync(() =>
+    {
+        if (_draft is not null && !_draft.IsDirty && !_saving && SavedEdition is not null)
+            _draft = EditionDraft.From(SettingsStore.Get().FindEdition(_draft.Id)!, _formats);
+        StateHasChanged();
+    });
+
+    /// <summary>An edition being collected cannot be deleted; progress of the run itself does not matter here.</summary>
+    private void OnRunsChanged() => _ = InvokeAsync(() =>
+    {
+        if (IsRunning == _shownRunning)
+            return;
+        _shownRunning = IsRunning;
+        StateHasChanged();
+    });
+
+    private void MarkChanged() => _saveMessage = null;
+
+    private static EditionTab ParseTab(string? tab) => tab switch
+    {
+        "sources" => EditionTab.Sources,
+        "content" => EditionTab.Content,
+        "schedule" => EditionTab.Schedule,
+        _ => EditionTab.General,
+    };
+
+    private string TabHref(EditionTab tab)
+    {
+        var page = $"editions/{Uri.EscapeDataString(Id)}";
+        return tab switch
+        {
+            EditionTab.Sources => page + "/sources",
+            EditionTab.Content => page + "/content",
+            EditionTab.Schedule => page + "/schedule",
+            _ => page,
+        };
+    }
+
+    private string TabLabel(EditionTab tab) => tab switch
+    {
+        EditionTab.Sources => L["EditionPage_TabSources"],
+        EditionTab.Content => L["EditionPage_TabContent"],
+        EditionTab.Schedule => L["EditionPage_TabSchedule"],
+        _ => L["EditionPage_TabGeneral"],
+    };
+
+    private async Task SaveAsync()
+    {
+        if (_draft is null)
+            return;
+        _saveMessage = null;
+        _nameError = string.IsNullOrWhiteSpace(_draft.Name) ? L["FieldError_Required"].Value
+            : !EditionStore.IsNameFree(_draft.Name, _draft.Id) ? L["Editions_NameTaken"].Value
+            : null;
+        _rubricsError = TextLines.Split(_draft.Rubrics).Count == 0 ? L["ModelPage_RubricsMissing"].Value : null;
+
+        // The first tab with a problem is shown, so that the message next to the button is not a riddle.
+        EditionTab? wrong = _nameError is not null ? EditionTab.General
+            : _rubricsError is not null ? EditionTab.Content
+            : _draft.Schedule.HasInvalidRules ? EditionTab.Schedule
+            : null;
+        if (wrong is { } tab)
+        {
+            _saveMessage = new UiMessage(NoticeKind.Warning, tab == EditionTab.Schedule ? L["SchedulePage_FixRules"] : L["Common_FixErrors"]);
+            if (tab != _tab)
+                Navigation.NavigateTo(TabHref(tab));
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            var s = SettingsStore.Get();
+            if (s.FindEdition(_draft.Id) is not { } edition)
+            {
+                _saveMessage = new UiMessage(NoticeKind.Warning, L["Edition_Gone"]);
+                return;
+            }
+
+            // Only the tabs changed here: what another window saved on the others stays.
+            _draft.ApplyTo(edition, changedOnly: true);
+            await SettingsStore.SaveAsync(s, CancellationToken.None);
+            // What the settings made of it (a name made unique, limits kept in range).
+            _draft = EditionDraft.From(SettingsStore.Get().FindEdition(_draft.Id) ?? edition, _formats);
+            _saveMessage = new UiMessage(NoticeKind.Success, L["Common_Saved"]);
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Could not save edition {EditionId}", _draft.Id);
+            _saveMessage = UiMessage.FromException(L["Settings_SaveFailed"], e);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task CopyAsync()
+    {
+        if (SavedEdition is not { } edition)
+            return;
+        _busy = true;
+        try
+        {
+            // A free name: "Name (copy)", then "Name (copy) (2)" and so on, as the settings make names unique.
+            var copy = await EditionStore.CopyAsync(edition.Id, L["Editions_CopyName", edition.Name], CancellationToken.None);
+            Navigation.NavigateTo($"editions/{Uri.EscapeDataString(copy.Id)}?made=copy");
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Could not copy edition {EditionId}", edition.Id);
+            _message = UiMessage.FromException(L["Editions_SaveFailed"], e);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task OnDeleteClosedAsync(bool confirmed)
+    {
+        _confirmDelete = false;
+        if (!confirmed || SavedEdition is not { } edition)
+            return;
+        if (IsRunning)
+        {
+            _message = new UiMessage(NoticeKind.Warning, L["Editions_Running"]);
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            await EditionStore.DeleteAsync(edition.Id, CancellationToken.None);
+            _leaving = true;
+            Navigation.NavigateTo($"editions?deleted={Uri.EscapeDataString(edition.Name)}");
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Could not delete edition {EditionId}", edition.Id);
+            _message = UiMessage.FromException(L["Editions_SaveFailed"], e);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    /// <summary>
+    /// Moving between the tabs keeps the draft; going anywhere else with unsaved changes asks first. A deleted edition
+    /// has nothing left to save.
+    /// </summary>
+    private void OnBeforeNavigation(LocationChangingContext context)
+    {
+        if (_leaving || _draft is null || !_draft.IsDirty || SavedEdition is null)
+            return;
+        var path = Navigation.ToBaseRelativePath(context.TargetLocation);
+        var page = $"editions/{Uri.EscapeDataString(_draft.Id)}";
+        if (path == page || (path.StartsWith(page, StringComparison.Ordinal) && path[page.Length] is '/' or '?' or '#'))
+            return;
+        context.PreventNavigation();
+        _leaveTo = context.TargetLocation;
+        StateHasChanged();
+    }
+
+    private void OnLeaveClosed(bool confirmed)
+    {
+        var target = _leaveTo;
+        _leaveTo = null;
+        if (!confirmed || target is null)
+            return;
+        _leaving = true;
+        Navigation.NavigateTo(target);
+    }
+
+    /// <summary>The confirmation names how many issues go with the edition.</summary>
+    private async Task AskDeleteAsync()
+    {
+        if (_draft is null)
+            return;
+        try
+        {
+            _issueCount = (await IssueStore.CountByEditionAsync(CancellationToken.None)).GetValueOrDefault(_draft.Id);
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Could not count the issues of edition {EditionId}", _draft.Id);
+        }
+
+        _confirmDelete = true;
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        Editions.Changed -= OnEditionsChanged;
+        Runs.Changed -= OnRunsChanged;
+    }
+}

@@ -1,0 +1,277 @@
+@* The "Schedule and output" tab of an edition page: when it is collected, which files are written, printing. *@
+@inject ISettingsStore SettingsStore
+@inject IAppPaths Paths
+@inject IssueExporter Exporter
+@inject TimeProvider Time
+@inject IServiceProvider Services
+@inject ILogger<EditionScheduleTab> Logger
+
+<p class="page-intro">@(!_hasWindow ? L["SchedulePage_IntroNoTray"] : _closeToTray ? L["SchedulePage_Intro"] : L["SchedulePage_IntroWindow"])</p>
+
+<section class="card">
+  <h2 class="card-title">@L["SchedulePage_ScheduleTitle"]</h2>
+  <div class="field">
+    <label class="check">
+      <input type="checkbox" checked="@Schedule.Enabled" disabled="@Disabled" @onchange="e => SetEnabledAsync(e.Value is true)" />
+      <span>@L["SchedulePage_Enabled"]</span>
+    </label>
+  </div>
+
+  @if (Schedule.Enabled)
+  {
+    <div class="schedule-rules">
+      @foreach (var rule in Schedule.Rules)
+      {
+        var current = rule;
+        var index = Schedule.Rules.IndexOf(rule);
+        <div class="schedule-rule@(current.IsValid ? "" : " has-error")">
+          <div class="day-toggles" role="group" aria-label="@L["SchedulePage_Days"]">
+            @foreach (var day in _week)
+            {
+              var d = day;
+              var on = current.Days.Contains(d);
+              <button type="button" class="day-toggle@(on ? " on" : "")" aria-pressed="@(on ? "true" : "false")" disabled="@Disabled"
+                      title="@Lang.FormatCulture.DateTimeFormat.GetDayName(d)" @onclick="() => ToggleDayAsync(current, d)">
+                @ScheduleDraft.ShortDayName(d, Lang.FormatCulture)
+              </button>
+            }
+          </div>
+          <input type="time" class="schedule-time" aria-label="@L["SchedulePage_Time"]" disabled="@Disabled"
+                 value="@current.Time" @onchange="e => SetTimeAsync(current, e.Value as string)" id="@($"schedule-time-{index}")" />
+          <button type="button" class="btn btn-small btn-quiet-danger" disabled="@Disabled" title="@L["SchedulePage_RemoveTime"]"
+                  aria-label="@L["SchedulePage_RemoveTime"]" @onclick="() => RemoveRuleAsync(current)">
+            <Icon Name="trash" />
+          </button>
+          @if (current.Days.Count == 0)
+          {
+            <div class="field-error schedule-rule-error">@L["SchedulePage_NoDays"]</div>
+          }
+          else if (!current.HasValidTime)
+          {
+            <div class="field-error schedule-rule-error">@L["SchedulePage_NoTime"]</div>
+          }
+        </div>
+      }
+      <div class="form-actions">
+        <button type="button" class="btn btn-small" disabled="@Disabled" @onclick="AddRuleAsync"><Icon Name="plus" />@L["SchedulePage_AddTime"]</button>
+      </div>
+    </div>
+    <p class="schedule-next">
+      @if (Schedule.NextRun(Time.GetUtcNow(), Time.LocalTimeZone) is { } next)
+      {
+        @L["SchedulePage_Next", Fmt.WeekdayDateTime(next)]
+      }
+      else
+      {
+        <span class="muted">@L["SchedulePage_NoNext"]</span>
+      }
+    </p>
+  }
+</section>
+
+<section class="card">
+  <h2 class="card-title">@L["SettingsPage_OutputTitle"]</h2>
+  <p class="card-help">@L["SettingsPage_OutputHelp"]</p>
+  @if (Exporter.CanSavePdf)
+  {
+    <FolderOutput Id="pdf" Title="@L["SettingsPage_PdfEnabled"]" @bind-Enabled="Draft.PdfEnabled" @bind-Enabled:after="OnChangedAsync"
+                  @bind-Folder="Draft.PdfFolder" @bind-Folder:after="OnChangedAsync" Disabled="Disabled" OnOpen="OpenFolder" DefaultFolder="@DefaultFolder" />
+  }
+  <FolderOutput Id="markdown" Title="@L["SettingsPage_MarkdownEnabled"]" @bind-Enabled="Draft.MarkdownEnabled" @bind-Enabled:after="OnChangedAsync"
+                @bind-Folder="Draft.MarkdownFolder" @bind-Folder:after="OnChangedAsync" Disabled="Disabled" OnOpen="OpenFolder" DefaultFolder="@DefaultFolder" />
+  @foreach (var format in Draft.Formats)
+  {
+    var f = format;
+    <FolderOutput Id="@($"format-{Draft.Formats.IndexOf(f)}")" Title="@L["SchedulePage_FormatEnabled", f.Choice.Name.Get(Lang.Culture), f.Choice.Extension]"
+                  @bind-Enabled="f.Enabled" @bind-Enabled:after="OnChangedAsync"
+                  @bind-Folder="f.Folder" @bind-Folder:after="OnChangedAsync" Disabled="Disabled" OnOpen="OpenFolder" DefaultFolder="@DefaultFolder" />
+  }
+  <Field Label="@L["SettingsPage_FileName"]" For="file-name">
+    <input id="file-name" type="text" spellcheck="false" disabled="@Disabled" @bind="Draft.FileName" @bind:event="oninput" @bind:after="OnChangedAsync" />
+    <div class="field-help">@L["SettingsPage_FileNameHelp"]</div>
+    <div class="field-help">@L["SettingsPage_FileNameExample", FileNameExample]</div>
+  </Field>
+  @if (_folderMessage is not null)
+  {
+    <Notice Kind="_folderMessage.Kind" Text="@_folderMessage.Text" Detail="@_folderMessage.Detail" OnClose="() => _folderMessage = null" />
+  }
+</section>
+
+<section class="card">
+  <h2 class="card-title">@L["SchedulePage_PrintTitle"]</h2>
+  @if (!Exporter.CanPrint)
+  {
+    <p class="card-help">@L["SchedulePage_PrintUnavailable"]</p>
+  }
+  else
+  {
+    <p class="card-help">@L["SchedulePage_PrintHelp"]</p>
+    <div class="field">
+      <label class="check">
+        <input type="checkbox" @bind="Draft.PrintEnabled" @bind:after="OnChangedAsync" disabled="@Disabled" />
+        <span>@L["SchedulePage_PrintEnabled"]</span>
+      </label>
+    </div>
+    <div class="output-folder">
+      <Field Label="@L["Print_Printer"]" For="printer">
+        <div class="input-row">
+          <PrinterPicker Id="printer" Printers="_printers" @bind-Value="Draft.PrinterName" @bind-Value:after="OnChangedAsync" Disabled="Disabled" />
+          <button type="button" class="btn" disabled="@(Disabled || _loadingPrinters)" title="@L["Print_RefreshPrinters"]" aria-label="@L["Print_RefreshPrinters"]"
+                  @onclick="LoadPrintersAsync">
+            <Icon Name="refresh" />
+          </button>
+        </div>
+        @if (_printersError is not null)
+        {
+          <div class="field-error">@_printersError</div>
+        }
+      </Field>
+      <div class="form-grid">
+        <NumberField Id="print-copies" Label="@L["Print_Copies"]" Min="1" Max="99" @bind-Value="Draft.Copies" @bind-Value:after="OnChangedAsync" Disabled="Disabled" />
+        <NumberField Id="print-max-pages" Label="@L["SchedulePage_MaxPages"]" Min="1" Max="999" @bind-Value="Draft.MaxPages" @bind-Value:after="OnChangedAsync"
+                     Disabled="Disabled" Help="@L["SchedulePage_MaxPagesHelp"]" />
+      </div>
+      <div class="field">
+        <label class="check">
+          <input type="checkbox" @bind="Draft.TwoSided" @bind:after="OnChangedAsync" disabled="@Disabled" />
+          <span>@L["Print_TwoSided"]</span>
+        </label>
+      </div>
+    </div>
+  }
+</section>
+
+@code {
+    private IReadOnlyList<DayOfWeek> _week = [];
+    private bool _hasWindow;
+    private bool _closeToTray = true;
+    private PrinterList _printers = PrinterList.Empty;
+    private bool _loadingPrinters;
+    private string? _printersError;
+    private UiMessage? _folderMessage;
+    private Edition _edition = null!;
+
+    /// <summary>The edition being edited.</summary>
+    [Parameter, EditorRequired] public EditionDraft Draft { get; set; } = null!;
+
+    /// <summary>Saving is in progress.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Called after any change.</summary>
+    [Parameter] public EventCallback Changed { get; set; }
+
+    private ScheduleDraft Schedule => Draft.Schedule;
+
+    /// <summary>Where the files go when no folder is given: a folder named after the edition.</summary>
+    private string DefaultFolder => OutputFiles.DefaultFolder(_edition, Paths);
+
+    private string FileNameExample
+    {
+        get
+        {
+            var now = Time.GetUtcNow();
+            var sample = new IssueData
+            {
+                PublicationName = TextLines.Split(Draft.PublicationNames).FirstOrDefault() ?? "Paper AI",
+                Language = "en",
+                CreatedAt = now,
+                PeriodFrom = now.AddDays(-1),
+                PeriodTo = now,
+                Sections = [],
+                Stats = new IssueStats(),
+            };
+            var template = string.IsNullOrWhiteSpace(Draft.FileName) ? new OutputSettings().FileNameTemplate : Draft.FileName;
+            return OutputFiles.BuildName(template, sample, 1, _edition, Time) + (Exporter.CanSavePdf ? ".pdf" : ".md");
+        }
+    }
+
+    /// <inheritdoc />
+    protected override async Task OnInitializedAsync()
+    {
+        _week = ScheduleDraft.WeekOrder(Lang.FormatCulture);
+        _hasWindow = Services.GetService<IAppWindow>() is not null;
+        // The tab renders while the printers load, before OnParametersSet: the edition must be there already.
+        TakeEdition();
+        if (Exporter.CanPrint)
+            await LoadPrintersAsync();
+    }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet() => TakeEdition();
+
+    /// <summary>The folder and the file names follow the name being typed, before it is saved.</summary>
+    private void TakeEdition()
+    {
+        var settings = SettingsStore.Get();
+        _closeToTray = settings.General.CloseToTray;
+        var name = EditionService.CleanName(Draft.Name);
+        var saved = settings.FindEdition(Draft.Id) ?? Edition.CreateDefault(Draft.Id, name, Draft.IssueLanguage);
+        _edition = name.Length > 0 && name != saved.Name ? saved.Copy(saved.Id, name) : saved;
+    }
+
+    private async Task LoadPrintersAsync()
+    {
+        _loadingPrinters = true;
+        _printersError = null;
+        try
+        {
+            _printers = await Exporter.GetPrintersAsync(CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Could not list printers");
+            _printersError = L["Print_PrintersFailed"];
+        }
+        finally
+        {
+            _loadingPrinters = false;
+        }
+    }
+
+    private Task OnChangedAsync() => Changed.InvokeAsync();
+
+    private Task SetEnabledAsync(bool enabled)
+    {
+        Schedule.SetEnabled(enabled);
+        return Changed.InvokeAsync();
+    }
+
+    private Task ToggleDayAsync(ScheduleRuleDraft rule, DayOfWeek day)
+    {
+        rule.Toggle(day);
+        return Changed.InvokeAsync();
+    }
+
+    private Task SetTimeAsync(ScheduleRuleDraft rule, string? value)
+    {
+        rule.Time = value ?? "";
+        return Changed.InvokeAsync();
+    }
+
+    private Task AddRuleAsync()
+    {
+        Schedule.AddRule();
+        return Changed.InvokeAsync();
+    }
+
+    private Task RemoveRuleAsync(ScheduleRuleDraft rule)
+    {
+        Schedule.Rules.Remove(rule);
+        return Changed.InvokeAsync();
+    }
+
+    private void OpenFolder(string folder)
+    {
+        _folderMessage = null;
+        try
+        {
+            var path = OutputFiles.ResolveFolder(folder, _edition, Paths);
+            Services.GetService<IShellLauncher>()?.OpenFolder(path);
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "Could not open the folder {Folder}", folder);
+            _folderMessage = UiMessage.FromException(L["SettingsPage_FolderFailed"], e);
+        }
+    }
+}

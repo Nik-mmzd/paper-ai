@@ -163,7 +163,7 @@ public enum FilterOutcome
     BelowTheCut,
 }
 
-/// <summary>A post that did not become a note, for the "Filtered" screen.</summary>
+/// <summary>A post that did not become a note, for the "Left out" list of the issues screen.</summary>
 /// <param name="ItemId">Post id.</param>
 /// <param name="SourceName">Name of the source.</param>
 /// <param name="PublishedAt">When the post was published.</param>
@@ -190,16 +190,10 @@ public sealed record FilteredItem(
     {
         if (ruleVerdict == Rules.RuleVerdict.AdValue)
             return FilterOutcome.AdByRule;
-        switch (latestRole)
-        {
-            case IssueItemRoles.AdByRule: return FilterOutcome.AdByRule;
-            case IssueItemRoles.AdByModel: return FilterOutcome.AdByModel;
-            case IssueItemRoles.Skip: return FilterOutcome.SkippedByModel;
-            case IssueItemRoles.Duplicate: return FilterOutcome.Duplicate;
-            case IssueItemRoles.Dropped: return FilterOutcome.AlreadyPublished;
-            case IssueItemRoles.Cut: return FilterOutcome.BelowTheCut;
-            case IssueItemRoles.Note or IssueItemRoles.Context: return null;
-        }
+        if (latestRole is IssueItemRoles.Note or IssueItemRoles.Context)
+            return null;
+        if (FromRole(latestRole) is { } byRole)
+            return byRole;
 
         return analysisVerdict switch
         {
@@ -208,4 +202,16 @@ public sealed record FilteredItem(
             _ => null,
         };
     }
+
+    /// <summary>What a role in an issue says about the post; <c>null</c> for notes, context and unknown roles.</summary>
+    public static FilterOutcome? FromRole(string? role) => role switch
+    {
+        IssueItemRoles.AdByRule => FilterOutcome.AdByRule,
+        IssueItemRoles.AdByModel => FilterOutcome.AdByModel,
+        IssueItemRoles.Skip => FilterOutcome.SkippedByModel,
+        IssueItemRoles.Duplicate => FilterOutcome.Duplicate,
+        IssueItemRoles.Dropped => FilterOutcome.AlreadyPublished,
+        IssueItemRoles.Cut => FilterOutcome.BelowTheCut,
+        _ => null,
+    };
 }

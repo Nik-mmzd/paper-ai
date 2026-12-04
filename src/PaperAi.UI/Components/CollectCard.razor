@@ -115,7 +115,7 @@
   else if (_problem == Problem.NoEditionSources)
   {
     <Notice Kind="NoticeKind.Warning" OnClose="ClearProblem">
-      <div class="notice-text">@L["Collect_NoEditionSources"] <a href="sources">@L["Collect_NoEditionSourcesLink"]</a></div>
+      <div class="notice-text">@L["Collect_NoEditionSources"] <a href="@($"editions/{Uri.EscapeDataString(Editions.Id)}/sources")">@L["Collect_NoEditionSourcesLink"]</a></div>
     </Notice>
   }
   else if (_problem == Problem.NoModel)

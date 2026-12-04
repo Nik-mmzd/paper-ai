@@ -1,15 +1,23 @@
 @page "/sources/new"
 @page "/sources/{Id:long}"
 @inject NavigationManager Navigation
+@inject EditionContext Editions
 
 <div class="page page-narrow">
   <header class="page-header">
     <h1>@(Id is null ? L["SourceEdit_AddTitle"] : L["SourceEdit_EditTitle"])</h1>
   </header>
-  <SourceEditor Id="Id" CancelHref="sources" OnSaved="@(_ => Navigation.NavigateTo("sources"))" />
+  <SourceEditor Id="Id" EditionId="@ForEdition" CancelHref="@BackHref" OnSaved="@(_ => Navigation.NavigateTo(BackHref))" />
 </div>
 
 @code {
     /// <summary>Source to edit; absent when adding.</summary>
     [Parameter] public long? Id { get; set; }
+
+    /// <summary>From <c>?edition=id</c>: the source is added on the page of this edition, goes into it and leads back there.</summary>
+    [SupplyParameterFromQuery(Name = "edition")] public string? Edition { get; set; }
+
+    private string? ForEdition => Editions.All.Any(e => e.Id == Edition) ? Edition : null;
+
+    private string BackHref => ForEdition is { } id ? $"editions/{Uri.EscapeDataString(id)}/sources" : "sources";
 }

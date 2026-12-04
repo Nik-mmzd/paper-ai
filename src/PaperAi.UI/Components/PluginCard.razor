@@ -1,4 +1,4 @@
-@* One plugin: its shared settings and step-by-step sign-in. *@
+@* One plugin: its shared settings and step-by-step sign-in, folded away until needed. *@
 @inject ISettingsStore SettingsStore
 @inject ISecretStore Secrets
 @inject ILogger<PluginCard> Logger
@@ -19,13 +19,36 @@
     {
       <a class="badge badge-update" href="@update.Url" target="_blank" rel="noopener">@L["Update_Available", update.LatestVersion]</a>
     }
+    @if (HasBody)
+    {
+      <button type="button" class="btn btn-small plugin-toggle" aria-expanded="@(_open ? "true" : "false")" @onclick="() => _open = !_open">
+        @(_open ? L["PluginsPage_Collapse"] : L["PluginsPage_Expand"])<Icon Name="chevron" Class="@(_open ? "chevron open" : "chevron")" />
+      </button>
+    }
   </div>
   @if (Entry.Plugin.Info.Description is { } description)
   {
     <p class="card-help">@description.Get(Lang.Culture)</p>
   }
 
-  @if (_form is not null)
+  @if (!_open)
+  {
+    @* Folded: only whether the plugin is signed in, the one thing worth seeing every time. *@
+    @if (_auth is { Status: not AuthStatus.NotRequired } folded)
+    {
+      <p class="plugin-status">
+        @if (folded.Status == AuthStatus.Authorized)
+        {
+          <Icon Name="check" />@(folded.Account is { Length: > 0 } name ? L["PluginsPage_Authorized", name] : L["PluginsPage_AuthorizedNoName"])
+        }
+        else
+        {
+          <span class="status-warning">@L["PluginsPage_AuthRequired"]</span>
+        }
+      </p>
+    }
+  }
+  else if (_form is not null)
   {
     <form @onsubmit="SaveAsync" @onsubmit:preventDefault="true">
       <SettingsForm Model="_form" IdPrefix="@($"plugin-{Entry.Plugin.Info.Id}")" Disabled="_busy" />
@@ -39,7 +62,7 @@
     </form>
   }
 
-  @if (_auth is { Status: not AuthStatus.NotRequired } auth)
+  @if (_open && _auth is { Status: not AuthStatus.NotRequired } auth)
   {
     <div class="plugin-auth">
       <h3 class="plugin-subtitle">@L["PluginsPage_AuthTitle"]</h3>
@@ -104,6 +127,10 @@
     private bool _busy;
     private UiMessage? _saveMessage;
     private UiMessage? _authMessage;
+    private bool _open;
+
+    /// <summary>Whether there is anything to unfold: shared settings or a sign-in.</summary>
+    private bool HasBody => _form is not null || _auth is { Status: not AuthStatus.NotRequired };
 
     /// <summary>The plugin.</summary>
     [Parameter, EditorRequired] public PluginEntry Entry { get; set; } = null!;
@@ -127,6 +154,8 @@
         }
 
         await RefreshAuthAsync();
+        // A plugin waiting for a sign-in, or whose settings could not be read, opens by itself.
+        _open = _auth?.Status == AuthStatus.Required || _saveMessage is not null || _authMessage is not null;
     }
 
     private async Task LoadFormAsync()
@@ -144,6 +173,8 @@
 
     private async Task RefreshAuthAsync()
     {
+        // A failure of an earlier check is stale now; a new one reports itself.
+        _authMessage = null;
         try
         {
             // Plugin code runs off the interface thread: a plugin that blocks must not freeze the window.

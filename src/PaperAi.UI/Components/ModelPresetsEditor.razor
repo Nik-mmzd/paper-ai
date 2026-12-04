@@ -21,7 +21,7 @@
         </div>
         <div class="preset-actions">
           <button type="button" class="btn btn-small" disabled="@Disabled" aria-expanded="@(open ? "true" : "false")" @onclick="() => Toggle(current)">
-            <Icon Name="edit" />@(open ? L["ModelPresets_Collapse"] : L["ModelPresets_Edit"])
+            @(open ? L["ModelPresets_Collapse"] : L["ModelPresets_Edit"])<Icon Name="chevron" Class="@(open ? "chevron open" : "chevron")" />
           </button>
           <button type="button" class="btn btn-small btn-quiet-danger" disabled="@Disabled" title="@L["ModelPresets_Remove"]"
                   aria-label="@L["ModelPresets_Remove"]" @onclick="() => RemoveAsync(current)">

@@ -1,0 +1,157 @@
+@* The "Content" tab of an edition page: rubrics, instructions for the editor, the look of the issue and the limits. *@
+
+<section class="card">
+  <h2 class="card-title">@L["ModelPage_ContentTitle"]</h2>
+  @{ var notDefault = Draft.NotDefault; }
+  <Field Label="@L["ModelPage_Rubrics"]" For="rubrics" Help="@L["ModelPage_RubricsHelp"]" Error="@RubricsError">
+    <textarea id="rubrics" rows="10" disabled="@Disabled" @bind="Draft.Rubrics" @bind:event="oninput" @bind:after="OnChangedAsync"></textarea>
+    @if (notDefault.HasFlag(LanguageParts.Rubrics))
+    {
+      <div class="field-actions">
+        <button type="button" class="link-button" disabled="@Disabled" @onclick="() => ReplaceAsync(LanguageParts.Rubrics)">@UseDefaultsText()</button>
+      </div>
+    }
+  </Field>
+  <Field Label="@L["ModelPage_Instructions"]" For="instructions" Help="@L["ModelPage_InstructionsHelp"]">
+    <textarea id="instructions" rows="7" disabled="@Disabled" @bind="Draft.Instructions" @bind:event="oninput" @bind:after="OnChangedAsync"></textarea>
+    @if (notDefault.HasFlag(LanguageParts.Instructions))
+    {
+      <div class="field-actions">
+        <button type="button" class="link-button" disabled="@Disabled" @onclick="() => ReplaceAsync(LanguageParts.Instructions)">@UseDefaultsText()</button>
+      </div>
+    }
+  </Field>
+</section>
+
+<section class="card">
+  <h2 class="card-title">@L["SettingsPage_LookTitle"]</h2>
+  <div class="form-grid">
+    <Field Label="@L["SettingsPage_Template"]" For="template">
+      <select id="template" disabled="@Disabled" @bind="Draft.Template" @bind:after="OnChangedAsync">
+        @foreach (var template in Templates)
+        {
+          <option value="@template.Id">@template.Name.Get(Lang.Culture)</option>
+        }
+        @if (!Templates.Any(t => string.Equals(t.Id, Draft.Template, StringComparison.OrdinalIgnoreCase)))
+        {
+          <option value="@Draft.Template">@Draft.Template</option>
+        }
+      </select>
+    </Field>
+    <Field Label="@L["SettingsPage_PaperSize"]" For="paper-size">
+      <select id="paper-size" disabled="@Disabled" @bind="Draft.PaperSize" @bind:after="OnChangedAsync">
+        @foreach (var size in PaperSizes.Append(Draft.PaperSize).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+          <option value="@size">@size</option>
+        }
+      </select>
+    </Field>
+    <Field Label="@L["SettingsPage_FontSize"]" For="font-size">
+      <select id="font-size" disabled="@Disabled" @bind="Draft.FontScale" @bind:after="OnChangedAsync">
+        @foreach (var scale in FontScales.Append(Draft.FontScale).Distinct().Order())
+        {
+          <option value="@scale">@L["SettingsPage_FontSizeValue", scale]</option>
+        }
+      </select>
+    </Field>
+  </div>
+  <Field Label="@L["SettingsPage_PublicationNames"]" For="publication-names" Help="@L["SettingsPage_PublicationNamesHelp"]">
+    <textarea id="publication-names" rows="5" disabled="@Disabled" @bind="Draft.PublicationNames" @bind:event="oninput" @bind:after="OnNamesChangedAsync"></textarea>
+    @if (notDefault.HasFlag(LanguageParts.PublicationNames))
+    {
+      <div class="field-actions">
+        <button type="button" class="link-button" disabled="@Disabled" @onclick="() => ReplaceAsync(LanguageParts.PublicationNames)">@UseDefaultsText()</button>
+      </div>
+    }
+  </Field>
+  <div class="field" role="radiogroup" aria-label="@L["SettingsPage_NameMode"]">
+    <label class="radio">
+      <input type="radio" name="name-mode" checked="@(!Draft.FixedName)" disabled="@Disabled" @onchange="() => SetNameModeAsync(false)" />
+      <span>@L["SettingsPage_NameEachIssue"]</span>
+    </label>
+    <label class="radio">
+      <input type="radio" name="name-mode" checked="@Draft.FixedName" disabled="@Disabled" @onchange="() => SetNameModeAsync(true)" />
+      <span>@L["SettingsPage_NameFixed"]</span>
+    </label>
+    @if (Draft.FixedName && Draft.FixedPublication.Length > 0)
+    {
+      <div class="field-help check-help">
+        @L["SettingsPage_NameCurrent", Draft.FixedPublication]
+        <button type="button" class="link-button" disabled="@Disabled" @onclick="PickAnotherNameAsync">@L["SettingsPage_NamePickAnother"]</button>
+      </div>
+    }
+  </div>
+</section>
+
+<section class="card">
+  <h2 class="card-title">@L["ModelPage_LimitsTitle"]</h2>
+  <p class="card-help">@L["ModelPage_LimitsHelp"]</p>
+  <div class="limits-grid">
+    <NumberField Id="limit-per-source" Label="@L["Limit_PerSource"]" Help="@L["Limit_PerSourceHelp"]" Min="1" Max="10000"
+                 @bind-Value="Draft.PerSource" @bind-Value:after="OnChangedAsync" Disabled="Disabled" />
+    <NumberField Id="limit-per-run" Label="@L["Limit_PerRun"]" Help="@L["Limit_PerRunHelp"]" Min="1" Max="100000"
+                 @bind-Value="Draft.PerRun" @bind-Value:after="OnChangedAsync" Disabled="Disabled" />
+    <NumberField Id="limit-issue-per-source" Label="@L["Limit_IssuePerSource"]" Help="@L["Limit_IssuePerSourceHelp"]" Min="0" Max="10000"
+                 @bind-Value="Draft.IssuePerSource" @bind-Value:after="OnChangedAsync" Disabled="Disabled" />
+    <NumberField Id="limit-issue-news" Label="@L["Limit_IssueNews"]" Help="@L["Limit_IssueNewsHelp"]" Min="0" Max="100000"
+                 @bind-Value="Draft.IssueNews" @bind-Value:after="OnChangedAsync" Disabled="Disabled" />
+    <NumberField Id="limit-text" Label="@L["Limit_TextChars"]" Help="@L["Limit_TextCharsHelp"]" Min="200" Max="200000"
+                 @bind-Value="Draft.TextChars" @bind-Value:after="OnChangedAsync" Disabled="Disabled" />
+    <NumberField Id="limit-lookback" Label="@L["Limit_Lookback"]" Help="@L["Limit_LookbackHelp"]" Min="1" Max="8760"
+                 @bind-Value="Draft.Lookback" @bind-Value:after="OnChangedAsync" Disabled="Disabled" />
+    <NumberField Id="limit-thread" Label="@L["Limit_ThreadDepth"]" Help="@L["Limit_ThreadDepthHelp"]" Min="0" Max="20"
+                 @bind-Value="Draft.ThreadDepth" @bind-Value:after="OnChangedAsync" Disabled="Disabled" />
+    <NumberField Id="limit-memory" Label="@L["Limit_Memory"]" Help="@L["Limit_MemoryHelp"]" Min="0" Max="365"
+                 @bind-Value="Draft.MemoryDays" @bind-Value:after="OnChangedAsync" Disabled="Disabled" />
+  </div>
+</section>
+
+@code {
+    private static readonly string[] PaperSizes = ["A4", "A5", "Letter"];
+    private static readonly int[] FontScales = [90, 100, 115, 130];
+
+    /// <summary>The edition being edited.</summary>
+    [Parameter, EditorRequired] public EditionDraft Draft { get; set; } = null!;
+
+    /// <summary>Page looks to choose from.</summary>
+    [Parameter] public IReadOnlyList<PageLayout> Templates { get; set; } = [];
+
+    /// <summary>Saving is in progress.</summary>
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Why the rubrics cannot be saved.</summary>
+    [Parameter] public string? RubricsError { get; set; }
+
+    /// <summary>Called after any change.</summary>
+    [Parameter] public EventCallback Changed { get; set; }
+
+    private Task OnChangedAsync() => Changed.InvokeAsync();
+
+    private Task ReplaceAsync(LanguageParts parts)
+    {
+        Draft.ReplaceParts(parts);
+        return Changed.InvokeAsync();
+    }
+
+    private Task OnNamesChangedAsync()
+    {
+        Draft.OnNamesChanged();
+        return Changed.InvokeAsync();
+    }
+
+    private Task SetNameModeAsync(bool fixedName)
+    {
+        Draft.SetNameMode(fixedName);
+        return Changed.InvokeAsync();
+    }
+
+    private Task PickAnotherNameAsync()
+    {
+        Draft.PickAnotherName();
+        return Changed.InvokeAsync();
+    }
+
+    private string UseDefaultsText() => DefaultContent.HasOwnDefaults(Draft.IssueLanguage)
+        ? L["Common_UseDefaultsFor", IssueLanguages.DisplayName(Draft.IssueLanguage)]
+        : L["Common_UseEnglishDefaults"];
+}

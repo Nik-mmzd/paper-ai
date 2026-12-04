@@ -482,7 +482,7 @@ public sealed class RunService(
                     return;
                 }
 
-                // An answer reused from another edition is stored for this one too: its "Filtered" list reads it.
+                // An answer reused from another edition is stored for this one too: its "Left out" list reads it.
                 if (!outcome.FromCache || !cache.IsStoredFor(story.Anchor.Id, editionId, outcome.Hash))
                     await items.SaveAnalysisAsync(story.Anchor.Id, editionId, outcome.Hash, outcome.Analysis.Verdict, outcome.Analysis.ToJson(), ct);
 

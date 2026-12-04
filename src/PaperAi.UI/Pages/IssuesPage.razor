@@ -8,12 +8,22 @@
 
 <div class="page page-fill issues-page">
   <header class="page-header">
-    <h1>@L["Issues_Title"]</h1>
+    <div class="page-title">
+      <h1>@L["Issues_Title"]</h1>
+      @if (Editions.HasSeveral)
+      {
+        @* The edition the screen shows; the tray and notifications open the screen on the edition of their issue. *@
+        <span class="page-title-sep" aria-hidden="true">·</span>
+        <select class="title-select" aria-label="@L["Issues_Edition"]" value="@Editions.Id"
+                @onchange="e => Editions.Select(e.Value as string ?? string.Empty)">
+          @foreach (var edition in Editions.All)
+          {
+            <option value="@edition.Id">@edition.Name</option>
+          }
+        </select>
+      }
+    </div>
   </header>
-  @if (Editions.HasSeveral)
-  {
-    <p class="page-edition">@L["Page_Edition", Editions.Current.Name]</p>
-  }
 
   <CollectCard OnIssueCreated="OnIssueCreatedAsync" />
 
@@ -38,7 +48,7 @@
       else if (!_hasEditionSources)
       {
         <p>@L["Issues_EmptyNoEditionSources"]</p>
-        <a class="btn btn-primary" href="sources"><Icon Name="sources" />@L["Issues_EmptySourcesLink"]</a>
+        <a class="btn btn-primary" href="@($"editions/{Uri.EscapeDataString(_editionId)}/sources")"><Icon Name="sources" />@L["Issues_EmptySourcesLink"]</a>
       }
       else if (!_hasModel)
       {
@@ -48,23 +58,60 @@
       else
       {
         <p>@L["Issues_EmptyReady"]</p>
+        @if (_view != View.LeftOut)
+        {
+          @* A collection that made no issue: what it left out, and why. *@
+          <button type="button" class="link-button" @onclick="() => _view = View.LeftOut">@L["Issues_EmptyLeftOut"]</button>
+        }
       }
     </div>
+    @if (_hasSources && _hasEditionSources && _hasModel && _view == View.LeftOut)
+    {
+      <div class="issues-workspace">
+        <LeftOutList EditionId="@_editionId" />
+      </div>
+    }
   }
   else
   {
     <div class="issues-workspace">
       <IssueList Issues="_issues" SelectedId="_selected?.Id" OnSelect="Select" />
-      @if (_selected is not null)
-      {
-        <IssuePreview Issue="_selected" OnFilesChanged="ReloadSelectedAsync" />
-      }
+      <div class="issue-pane">
+        @* What the right side shows: the issue itself, or what did not make it and why. *@
+        <div class="tabs tabs-pane" role="tablist" aria-label="@L["LeftOut_View"]">
+          <button type="button" role="tab" class="tab@(_view == View.Issue ? " active" : "")" aria-selected="@(_view == View.Issue ? "true" : "false")"
+                  @onclick="() => _view = View.Issue">
+            @L["LeftOut_ShowIssue"]
+          </button>
+          <button type="button" role="tab" class="tab@(_view == View.LeftOut ? " active" : "")" aria-selected="@(_view == View.LeftOut ? "true" : "false")"
+                  @onclick="() => _view = View.LeftOut">
+            @L["LeftOut_ShowLeftOut"]
+          </button>
+        </div>
+        @if (_view == View.LeftOut)
+        {
+          <LeftOutList EditionId="@_editionId" IssueId="_selected?.Id" />
+        }
+        else if (_selected is not null)
+        {
+          <IssuePreview Issue="_selected" OnFilesChanged="ReloadSelectedAsync" />
+        }
+      </div>
     </div>
   }
 </div>
 
 @code {
     private const int ListLimit = 200;
+
+    /// <summary>What the right side shows: the issue itself or what did not make it.</summary>
+    private enum View
+    {
+        Issue,
+        LeftOut,
+    }
+
+    private View _view = View.Issue;
 
     private IReadOnlyList<IssueSummary> _issues = [];
     private IssueSummary? _selected;

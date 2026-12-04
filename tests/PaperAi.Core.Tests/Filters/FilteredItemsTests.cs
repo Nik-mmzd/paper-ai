@@ -39,6 +39,47 @@ public class FilteredItemsTests
     }
 
     [Fact]
+    public async Task Lists_what_an_issue_left_out_by_its_roles()
+    {
+        using var h = new PipelineHarness();
+        h.ChangeSettings(s => s.Editions[0].Collection.IssueMaxNews = 2);
+        await h.AddSourceAsync("https://a.example/rss", "Лента A",
+            Make.News("a1", Now.AddHours(-1), "Выпущено ядро Linux 7.0 [rubric=Технологии] [imp=5]", title: "Linux 7.0", url: "https://a.example/linux"),
+            Make.News("a2", Now.AddHours(-2), "Скидки! erid: 2VtzqvWgxEH", title: "Скидки"),
+            Make.News("a3", Now.AddHours(-3), "Купите курс [ad]", title: "Курс"),
+            Make.News("a4", Now.AddHours(-4), "Котики [skip]", title: "Котики"),
+            Make.News("a5", Now.AddHours(-5), "Мелкая новость [rubric=Технологии] [imp=1]", title: "Мелочь"));
+        await h.AddSourceAsync("https://b.example/rss", "Лента B",
+            Make.News("b1", Now.AddHours(-1), "Выборы в парламент [rubric=Политика] [imp=3]", title: "Выборы"),
+            Make.News("b2", Now.AddMinutes(-30), "Linux 7.0 вышел [rubric=Технологии] [imp=4]", title: "Linux тоже", url: "https://b.example/2",
+                links: ["https://a.example/linux"]));
+        var outcome = await h.RunAsync();
+        Assert.Equal(RunStatus.Succeeded, outcome.Status);
+
+        var left = await h.Items.ListLeftOutAsync(outcome.IssueId!.Value, 100, CancellationToken.None);
+
+        Assert.Equal(["Linux тоже", "Скидки", "Курс", "Котики", "Мелочь"], left.Select(f => f.Title));
+        Assert.Equal(
+            [FilterOutcome.Duplicate, FilterOutcome.AdByRule, FilterOutcome.AdByModel, FilterOutcome.SkippedByModel, FilterOutcome.BelowTheCut],
+            left.Select(f => f.Outcome));
+        Assert.Equal(new RuleReason(RuleReasonKind.EridInText, "2VtzqvWgxEH"), RuleReason.Parse(left[1].RuleReason!));
+        Assert.Equal(["Linux тоже"], (await h.Items.ListLeftOutAsync(outcome.IssueId.Value, 1, CancellationToken.None)).Select(f => f.Title));
+        Assert.Empty(await h.Items.ListLeftOutAsync(outcome.IssueId.Value + 1, 100, CancellationToken.None));
+    }
+
+    [Theory]
+    [InlineData("ad_rule", FilterOutcome.AdByRule)]
+    [InlineData("ad_model", FilterOutcome.AdByModel)]
+    [InlineData("skip", FilterOutcome.SkippedByModel)]
+    [InlineData("duplicate", FilterOutcome.Duplicate)]
+    [InlineData("dropped", FilterOutcome.AlreadyPublished)]
+    [InlineData("cut", FilterOutcome.BelowTheCut)]
+    [InlineData("note", null)]
+    [InlineData("context", null)]
+    [InlineData(null, null)]
+    public void Maps_issue_roles(string? role, FilterOutcome? expected) => Assert.Equal(expected, FilteredItem.FromRole(role));
+
+    [Fact]
     public async Task A_run_without_an_issue_still_shows_what_it_filtered()
     {
         using var h = new PipelineHarness();

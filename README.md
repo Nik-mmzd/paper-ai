@@ -9,13 +9,13 @@ print: a "newspaper" or a "digest" in PDF, plus Markdown.
 
 - **Sources:** RSS, Atom and JSON Feed (full articles are downloaded when a feed gives only a preview) and Telegram
   channels through a plugin. Other kinds of sources can come as plugins.
-- **Ads:** free rules first (the Russian `erid` ad marking, phrases, link addresses), then the model. The "Filters"
-  screen shows what was dropped and why.
+- **Ads:** free rules first (the Russian `erid` ad marking, phrases, link addresses), then the model. Next to each
+  issue you can see what was left out of it and why.
 - **Model:** anything with an OpenAI-compatible API: Ollama on your own computer for free, or online services such as
   OpenRouter, OpenCode or Anthropic. Spending is counted and can be capped.
 - **Issue:** repeats are merged, the most important news go first, rubrics and language are up to you.
 - **Editions:** several newspapers from shared sources, each with its own sources, language, rubrics, models, look,
-  output and schedule.
+  output and schedule, all on the page of the edition.
 - **In the background:** collection on a schedule, and on Windows the tray, notifications and printing with a page
   limit.
 
