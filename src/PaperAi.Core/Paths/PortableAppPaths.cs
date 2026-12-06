@@ -66,10 +66,12 @@ public sealed class PortableAppPaths : IAppPaths
         }
         else
         {
+            // On Linux and macOS ~/.config may not exist yet; without DoNotVerify GetFolderPath then returns an empty
+            // string, which would put the data into the current folder. EnsureCreated creates the folder.
+            var appData = Environment.GetFolderPath(
+                Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.DoNotVerify);
             var portable = Path.Combine(appDirectory, DataFolderName);
-            dataDirectory = isWritable(portable)
-                ? portable
-                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), FallbackFolderName);
+            dataDirectory = isWritable(portable) ? portable : Path.Combine(appData, FallbackFolderName);
         }
 
         var documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);

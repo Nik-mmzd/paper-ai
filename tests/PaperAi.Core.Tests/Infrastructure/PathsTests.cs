@@ -24,10 +24,10 @@ public class PathsTests
 
         var paths = PortableAppPaths.Resolve(temp.Path, isWritable: _ => false);
 
-        var expected = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-            PortableAppPaths.FallbackFolderName);
-        Assert.Equal(expected, paths.DataDirectory);
+        // ~/.config may not exist yet (a new user, a container): the data still goes there, not to the current folder.
+        var appData = Environment.GetFolderPath(
+            Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.DoNotVerify);
+        Assert.Equal(Path.Combine(appData, PortableAppPaths.FallbackFolderName), paths.DataDirectory);
     }
 
     [Fact]
