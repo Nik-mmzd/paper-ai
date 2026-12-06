@@ -27,6 +27,7 @@ dotnet build PaperAi.slnx
 dotnet test --solution PaperAi.slnx
 pwsh build/publish.ps1                        # artifacts/PaperAi-<version>-win-x64.zip
 pwsh build/publish.ps1 -Runtime linux-x64     # tar.gz of the web mode; also linux-arm64, osx-x64, osx-arm64
+build/publish.sh [--runtime osx-arm64]        # the same tar.gz on Linux and macOS without PowerShell
 dotnet run --project src/PaperAi.Cli -- --data <folder> --help
 ```
 

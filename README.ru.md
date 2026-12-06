@@ -140,13 +140,16 @@ PaperAi [--data <папка>] [--port <номер>] [--no-browser] [--run [--edi
 
 ## Сборка из исходников
 
-Нужен .NET SDK 10.0.404 или новее под Windows. Один веб-режим (`src/PaperAi.Web`) собирается и в Linux и macOS.
+Нужен любой .NET SDK 10 (10.0.100 или новее) под Windows. Один веб-режим (`src/PaperAi.Web`) собирается и в Linux
+и macOS.
 
 ```
 dotnet build PaperAi.slnx
 dotnet test --solution PaperAi.slnx
 pwsh build/publish.ps1                       # artifacts\PaperAi-<версия>-win-x64.zip
 pwsh build/publish.ps1 -Runtime linux-x64    # artifacts\PaperAi-<версия>-linux-x64.tar.gz (а также linux-arm64, osx-x64, osx-arm64)
+build/publish.sh                             # тот же tar.gz в Linux и macOS без PowerShell, для этой машины
+                                             # (или --runtime linux-x64, linux-arm64, osx-x64, osx-arm64)
 ```
 
 Портативная сборка самодостаточна и не обрезается (обрезка ломает загрузку плагинов). Чтобы встроить в сборку ключи
