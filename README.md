@@ -149,6 +149,8 @@ dotnet build PaperAi.slnx
 dotnet test --solution PaperAi.slnx
 pwsh build/publish.ps1                       # artifacts\PaperAi-<version>-win-x64.zip
 pwsh build/publish.ps1 -Runtime linux-x64    # artifacts\PaperAi-<version>-linux-x64.tar.gz (also linux-arm64, osx-x64, osx-arm64)
+build/publish.sh                             # the same tar.gz on Linux and macOS without PowerShell, for this machine
+                                             # (or --runtime linux-x64, linux-arm64, osx-x64, osx-arm64)
 ```
 
 The portable build is self-contained and not trimmed (trimming breaks plugin loading). To give a build default
