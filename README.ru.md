@@ -140,7 +140,8 @@ PaperAi [--data <папка>] [--port <номер>] [--no-browser] [--run [--edi
 
 ## Сборка из исходников
 
-Нужен .NET SDK 10.0.404 или новее под Windows. Один веб-режим (`src/PaperAi.Web`) собирается и в Linux и macOS.
+Нужен любой .NET SDK 10 (10.0.100 или новее) под Windows. Один веб-режим (`src/PaperAi.Web`) собирается и в Linux
+и macOS.
 
 ```
 dotnet build PaperAi.slnx

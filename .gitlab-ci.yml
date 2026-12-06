@@ -1,9 +1,11 @@
-# Release archives for Windows x64 and Linux x64, built when a version tag (v1.2.3) is pushed. Both are built on a
-# Linux runner: the Windows application builds there with the Windows targeting packs. Archives go to the generic package
-# registry of the project and are linked from the release.
+# Merge requests, the default branch and version tags (v1.2.3) run the tests. A version tag then builds release archives
+# for Windows x64 and Linux x64. Both are built on a Linux runner: the Windows application builds there with the Windows
+# targeting packs. Archives go to the generic package registry of the project and are linked from the release.
 
 workflow:
   rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
 
 variables:
@@ -11,19 +13,35 @@ variables:
   DOTNET_CLI_TELEMETRY_OPTOUT: "true"
 
 stages:
+  - test
   - package
   - release
+
+test:
+  stage: test
+  image: mcr.microsoft.com/dotnet/sdk:10.0
+  script:
+    - dotnet --version
+    # The Windows application does not build here; every test project does, the web mode included.
+    - |
+      status=0
+      for project in tests/*/*.Tests.csproj; do
+        dotnet test --project "$project" --configuration Release \
+          --report-xunit-junit --results-directory "$CI_PROJECT_DIR/TestResults" || status=1
+      done
+      exit $status
+  artifacts:
+    when: always
+    reports:
+      junit: TestResults/*.junit.xml
+    expire_in: 1 week
 
 .package:
   stage: package
   image: mcr.microsoft.com/dotnet/sdk:10.0
+  rules:
+    - if: $CI_COMMIT_TAG
   before_script:
-    # global.json pins the SDK feature band; install it when the image has another one.
-    - |
-      if ! dotnet --version > /dev/null 2>&1; then
-        curl --fail --silent --show-error --location https://dot.net/v1/dotnet-install.sh --output /tmp/dotnet-install.sh
-        bash /tmp/dotnet-install.sh --jsonfile global.json --install-dir /usr/share/dotnet
-      fi
     - dotnet --version
   script:
     - pwsh build/publish.ps1 -Runtime "$RUNTIME"
@@ -54,6 +72,8 @@ package:linux-x64:
 release:
   stage: release
   image: registry.gitlab.com/gitlab-org/release-cli:latest
+  rules:
+    - if: $CI_COMMIT_TAG
   needs:
     - package:win-x64
     - package:linux-x64
